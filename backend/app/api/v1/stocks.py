@@ -72,6 +72,39 @@ async def list_stocks(
             results.append(quote)
     return results
 
+@router.get("/compare/basic", response_model=dict)
+async def compare_stocks(
+    symbol_a: str = Query(..., description="First stock symbol"),
+    symbol_b: str = Query(..., description="Second stock symbol"),
+    provider: BaseMarketDataProvider = Depends(get_market_provider),
+) -> Any:
+    """
+    Return comparison data for two stock symbols.
+    Includes basic company info and latest quotes for both symbols.
+    """
+    info_a = await provider.get_company_info(symbol_a)
+    quote_a = await provider.get_stock_quote(symbol_a)
+    info_b = await provider.get_company_info(symbol_b)
+    quote_b = await provider.get_stock_quote(symbol_b)
+    if not (info_a and quote_a):
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Stock with symbol '{symbol_a}' not found",
+        )
+    if not (info_b and quote_b):
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Stock with symbol '{symbol_b}' not found",
+        )
+    return {
+        "symbol_a": normalize_symbol(symbol_a),
+        "symbol_b": normalize_symbol(symbol_b),
+        "info_a": info_a,
+        "quote_a": quote_a,
+        "info_b": info_b,
+        "quote_b": quote_b,
+    }
+
 
 @router.get("/{symbol}", response_model=dict)
 async def get_stock_details(

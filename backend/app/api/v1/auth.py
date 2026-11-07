@@ -14,6 +14,7 @@ from app.core.security import (
     create_access_token,
     create_refresh_token,
     decode_token,
+    get_current_active_user,
 )
 from app.database.session import get_async_db
 from app.models.user import User, Wallet, WalletLedger
@@ -57,7 +58,8 @@ async def register(
             detail="You must accept the Terms of Service, Privacy Policy, and Risk Disclaimer to register.",
         )
 
-    existing_user = await db.execute(select(User).where(User.email == user_in.email))
+    norm_email = user_in.email.strip().lower()
+    existing_user = await db.execute(select(User).where(User.email == norm_email))
     if existing_user.scalar_one_or_none():
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
@@ -65,9 +67,9 @@ async def register(
         )
 
     user = User(
-        email=user_in.email,
+        email=norm_email,
         hashed_password=get_password_hash(user_in.password),
-        full_name=user_in.full_name,
+        full_name=user_in.full_name.strip(),
         is_active=True,
         is_verified=False,
     )
@@ -135,7 +137,7 @@ async def register(
     await db.commit()
     await db.refresh(user)
 
-    logger.info(f"User registered successfully: {user.email} (Verification Code: {verification_code})")
+    logger.info(f"User registered successfully: {user.email}")
 
     user_out = UserOut(
         id=user.id,
@@ -173,7 +175,8 @@ async def login(
     credentials: UserLogin,
     db: AsyncSession = Depends(get_async_db),
 ) -> Any:
-    stmt = select(User).where(User.email == credentials.email)
+    norm_email = credentials.email.strip().lower()
+    stmt = select(User).where(User.email == norm_email)
     result = await db.execute(stmt)
     user = result.scalar_one_or_none()
 
@@ -192,7 +195,26 @@ async def login(
     wallet_stmt = select(Wallet).where(Wallet.user_id == user.id)
     wallet_res = await db.execute(wallet_stmt)
     wallet = wallet_res.scalar_one_or_none()
-    balance_paise = wallet.balance_paise if wallet else 50000
+    if not wallet:
+        default_balance = settings.DEFAULT_VIRTUAL_BALANCE_PAISE
+        wallet = Wallet(
+            user_id=user.id,
+            balance_paise=default_balance,
+            currency="INR",
+        )
+        db.add(wallet)
+        await db.flush()
+        ledger_entry = WalletLedger(
+            wallet_id=wallet.id,
+            amount_paise=default_balance,
+            balance_before_paise=0,
+            balance_after_paise=default_balance,
+            transaction_type="DEMO_CREDIT",
+            reference_id=f"INITIAL_DEMO_CREDIT_{user.id[:8]}",
+        )
+        db.add(ledger_entry)
+
+    balance_paise = wallet.balance_paise
 
     access_token = create_access_token(subject=user.id)
     raw_refresh = create_refresh_token(subject=user.id)
@@ -225,6 +247,51 @@ async def login(
         refresh_token=raw_refresh,
         token_type="bearer",
         user=user_out,
+    )
+
+
+@router.get("/me", response_model=UserOut)
+async def get_current_user_me(
+    current_user: User = Depends(get_current_active_user),
+    db: AsyncSession = Depends(get_async_db),
+) -> Any:
+    """Restore authenticated user session and latest wallet balance."""
+    wallet_stmt = select(Wallet).where(Wallet.user_id == current_user.id)
+    wallet_res = await db.execute(wallet_stmt)
+    wallet = wallet_res.scalar_one_or_none()
+
+    if not wallet:
+        default_balance = settings.DEFAULT_VIRTUAL_BALANCE_PAISE
+        wallet = Wallet(
+            user_id=current_user.id,
+            balance_paise=default_balance,
+            currency="INR",
+        )
+        db.add(wallet)
+        await db.flush()
+        ledger_entry = WalletLedger(
+            wallet_id=wallet.id,
+            amount_paise=default_balance,
+            balance_before_paise=0,
+            balance_after_paise=default_balance,
+            transaction_type="DEMO_CREDIT",
+            reference_id=f"INITIAL_DEMO_CREDIT_{current_user.id[:8]}",
+        )
+        db.add(ledger_entry)
+        await db.commit()
+
+    balance = wallet.balance_paise
+
+    return UserOut(
+        id=current_user.id,
+        email=current_user.email,
+        full_name=current_user.full_name,
+        is_active=current_user.is_active,
+        is_verified=current_user.is_verified,
+        is_admin=current_user.is_admin,
+        created_at=current_user.created_at,
+        wallet_balance_paise=balance,
+        wallet_balance_rupees=balance / 100.0,
     )
 
 
@@ -407,7 +474,7 @@ async def forgot_password(
     db.add(reset_entry)
     await db.commit()
 
-    logger.info(f"Password reset token generated for {user.email}: Token={reset_token}")
+    logger.info(f"Password reset token generated for {user.email}")
 
     return {
         "message": "If the email is registered, a password reset link has been issued.",

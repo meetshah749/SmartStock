@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { X, Wallet, ShieldCheck, AlertCircle, CheckCircle2, ArrowRight } from "lucide-react";
 import { useAuth } from "@/lib/auth";
+import { API_BASE_URL } from "@/lib/api";
 
 interface TradeModalProps {
   symbol: string;
@@ -53,7 +54,7 @@ export function TradeModal({
     setSubmitting(true);
 
     try {
-      const endpoint = `http://localhost:8000/api/v1/orders/${orderType}`;
+      const endpoint = `${API_BASE_URL}/api/v1/orders/${orderType}`;
       const res = await fetch(endpoint, {
         method: "POST",
         headers: {

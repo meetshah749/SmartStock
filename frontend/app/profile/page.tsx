@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { useAuth } from "@/lib/auth";
+import { API_BASE_URL } from "@/lib/api";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { User as UserIcon, ShieldCheck, Wallet, Save, CheckCircle2, AlertCircle } from "lucide-react";
 
@@ -24,7 +25,7 @@ function ProfileContent() {
       return;
     }
 
-    fetch("http://localhost:8000/api/v1/users/me/profile", {
+    fetch(`${API_BASE_URL}/api/v1/users/me/profile`, {
       headers: { Authorization: `Bearer ${accessToken}` },
     })
       .then((res) => {
@@ -50,7 +51,7 @@ function ProfileContent() {
     setError(null);
 
     try {
-      const res = await fetch("http://localhost:8000/api/v1/users/me/profile", {
+      const res = await fetch(`${API_BASE_URL}/api/v1/users/me/profile`, {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",

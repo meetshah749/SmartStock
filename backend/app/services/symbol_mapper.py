@@ -8,6 +8,24 @@ from app.services.stock_universe import INDIAN_EQUITY_ALIASES, INDIAN_EQUITY_UNI
 
 # Standardized Instrument Catalog for SmartStock AI
 INSTRUMENT_CATALOG: Dict[str, Dict[str, Any]] = {
+    "TATASTEEL": {
+        "symbol": "TATASTEEL",
+        "company_name": "Tata Steel Limited",
+        "exchange": "NSE",
+        "sector": "Materials",
+        "industry": "Iron & Steel",
+        "isin": "INE081A01020",
+        "truedata_symbol": "TATASTEEL-EQ",
+        "currency": "INR",
+        "base_price": 155.00,
+        "prev_close": 153.50,
+        "high_52w": 184.60,
+        "low_52w": 114.25,
+        "day_high": 156.50,
+        "day_low": 152.00,
+        "volume": 32410500,
+        "description": "Tata Steel Limited is an Indian multinational steel-making company based in Mumbai, Maharashtra, and a subsidiary of the Tata Group.",
+    },
     "RELIANCE": {
         "symbol": "RELIANCE",
         "company_name": "Reliance Industries Limited",

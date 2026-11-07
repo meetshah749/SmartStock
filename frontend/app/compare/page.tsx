@@ -155,14 +155,14 @@ export default function CompareStocksPage() {
                 </span>
                 <span className="flex items-center gap-2 rounded-full border border-border bg-surface-elevated px-3 py-1 text-xs font-semibold text-txt-secondary">
                   <Gauge className="h-3.5 w-3.5 text-ai-light" />
-                  Confidence {result.confidence.toFixed(0)}%
+                  Confidence {(result.confidence ?? 0).toFixed(0)}%
                 </span>
               </div>
             </div>
           </div>
 
           <div className="grid gap-6 lg:grid-cols-2">
-            {result.stocks.map((stock) => {
+            {(result.stocks ?? []).map((stock) => {
               const isPreferred = stock.symbol === result.preferred_stock;
               const trendIsPositive = stock.change_percent >= 0;
 
@@ -186,14 +186,14 @@ export default function CompareStocksPage() {
 
                     <div className={`flex items-center gap-1 rounded-lg px-2 py-1 text-sm font-bold ${trendIsPositive ? "bg-financial-profit/15 text-financial-profit" : "bg-financial-loss/15 text-financial-loss"}`}>
                       {trendIsPositive ? <TrendingUp className="h-4 w-4" /> : <TrendingDown className="h-4 w-4" />}
-                      {trendIsPositive ? "+" : ""}{stock.change_percent.toFixed(2)}%
+                      {trendIsPositive ? "+" : ""}{(stock.change_percent ?? 0).toFixed(2)}%
                     </div>
                   </div>
 
                   <div className="mt-5 flex items-baseline justify-between border-t border-border/50 pt-4">
                     <div>
                       <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-txt-muted">Current Price</p>
-                      <p className="mt-1 text-3xl font-extrabold text-txt-primary font-numeric">₹{stock.price.toFixed(2)}</p>
+                      <p className="mt-1 text-3xl font-extrabold text-txt-primary font-numeric">₹{(stock.price ?? 0).toFixed(2)}</p>
                     </div>
                     <div className="text-right">
                       <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-txt-muted">Score</p>
@@ -204,19 +204,19 @@ export default function CompareStocksPage() {
                   <div className="mt-5 grid gap-3 sm:grid-cols-2">
                     <div className="rounded-xl border border-border bg-surface-elevated p-3">
                       <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-txt-muted">RSI</p>
-                      <p className="mt-2 text-lg font-extrabold text-txt-primary font-numeric">{stock.rsi.toFixed(1)}</p>
+                      <p className="mt-2 text-lg font-extrabold text-txt-primary font-numeric">{(stock.rsi ?? 0).toFixed(1)}</p>
                     </div>
                     <div className="rounded-xl border border-border bg-surface-elevated p-3">
                       <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-txt-muted">5D Momentum</p>
-                      <p className="mt-2 text-lg font-extrabold text-txt-primary font-numeric">{stock.momentum_5d.toFixed(2)}%</p>
+                      <p className="mt-2 text-lg font-extrabold text-txt-primary font-numeric">{(stock.momentum_5d ?? 0).toFixed(2)}%</p>
                     </div>
                     <div className="rounded-xl border border-border bg-surface-elevated p-3">
                       <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-txt-muted">SMA 20</p>
-                      <p className="mt-2 text-lg font-extrabold text-txt-primary font-numeric">₹{stock.sma20.toFixed(2)}</p>
+                      <p className="mt-2 text-lg font-extrabold text-txt-primary font-numeric">₹{(stock.sma20 ?? 0).toFixed(2)}</p>
                     </div>
                     <div className="rounded-xl border border-border bg-surface-elevated p-3">
                       <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-txt-muted">SMA 50</p>
-                      <p className="mt-2 text-lg font-extrabold text-txt-primary font-numeric">₹{stock.sma50.toFixed(2)}</p>
+                      <p className="mt-2 text-lg font-extrabold text-txt-primary font-numeric">₹{(stock.sma50 ?? 0).toFixed(2)}</p>
                     </div>
                   </div>
 
@@ -234,7 +234,7 @@ export default function CompareStocksPage() {
               <h3 className="text-lg font-extrabold text-txt-primary">Decision Rationale</h3>
             </div>
             <ul className="mt-4 space-y-3">
-              {result.rationale.map((point, index) => (
+              {(result.rationale ?? []).map((point, index) => (
                 <li key={index} className="flex gap-3 rounded-xl border border-border bg-surface-elevated px-4 py-3 text-sm text-txt-secondary">
                   <span className="mt-0.5 inline-flex h-5 w-5 items-center justify-center rounded-full bg-brand-primary/15 text-[10px] font-bold text-brand-bright">
                     {index + 1}

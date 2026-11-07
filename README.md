@@ -28,7 +28,28 @@ SmartStock-AI/
 ├── docs/            # Architecture, database schema, and payment specifications
 └── docker-compose.yml
 ```
+## How SmartStock Works
 
+**Data Flow**:
+1. **Frontend (Next.js)** sends HTTP requests to the **FastAPI** backend.
+2. The backend routes the request to the appropriate service (market data, portfolio, AI assistant, etc.).
+3. **Market data** is fetched from external providers (Yahoo Finance, TrueData) or from the Redis cache.
+4. Business logic updates the **PostgreSQL** database (users, wallets, orders, backtest results).
+5. All state‑changing actions are recorded in the **wallet ledger** and emitted as structured events for audit.
+6. The **AI assistant** calls the configured LLM endpoint and returns a response to the frontend.
+
+**Feature Details**:
+- **Market Intelligence** – real‑time quotes, historical prices, news feeds, and AI‑driven sentiment analysis.
+- **Virtual Trading** – simulated order execution using integer paise accounting, with full P&L tracking.
+- **AI Predictions & Explainability** – model predicts price direction; explanations include feature importance and confidence scores.
+- **Backtesting Engine** – run custom Python strategies against historical data; results include Sharpe ratio, drawdown, and win‑rate.
+- **User Management** – secure JWT authentication, email verification, password reset, role‑based access control.
+- **Caching & Async Tasks** – Redis stores session data & market cache; background workers handle heavy tasks (e.g., data ingestion).
+- **Extensible ML Pipeline** – located in `ml/`, can be trained and deployed without modifying core services.
+
+**Running Locally vs Docker**:
+- **Local mode** uses a Python virtual environment and npm for fast iteration.
+- **Docker Compose** provides isolated services (Postgres, Redis, backend, frontend) for production‑like testing.
 ---
 
 ## 🚀 Quickstart (Local Development)

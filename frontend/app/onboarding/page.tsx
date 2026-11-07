@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Sparkles, Compass, ShieldCheck, Wallet, ArrowRight, ArrowLeft, CheckCircle2 } from "lucide-react";
 import { useAuth } from "@/lib/auth";
+import { API_BASE_URL } from "@/lib/api";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 
 function OnboardingContent() {
@@ -20,7 +21,7 @@ function OnboardingContent() {
     setSubmitting(true);
     try {
       if (accessToken) {
-        await fetch("http://localhost:8000/api/v1/onboarding", {
+        await fetch(`${API_BASE_URL}/api/v1/onboarding`, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",

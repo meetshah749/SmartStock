@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { ResponsiveContainer, PieChart, Pie, Cell, Tooltip } from "recharts";
 import { useAuth } from "@/lib/auth";
+import { API_BASE_URL } from "@/lib/api";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { TradeModal } from "@/components/TradeModal";
 
@@ -61,10 +62,10 @@ function PortfolioContent() {
     setLoading(true);
 
     Promise.all([
-      fetch("http://localhost:8000/api/v1/portfolio", {
+      fetch(`${API_BASE_URL}/api/v1/portfolio`, {
         headers: { Authorization: `Bearer ${accessToken}` },
       }).then((res) => (res.ok ? res.json() : null)),
-      fetch("http://localhost:8000/api/v1/portfolio/holdings", {
+      fetch(`${API_BASE_URL}/api/v1/portfolio/holdings`, {
         headers: { Authorization: `Bearer ${accessToken}` },
       }).then((res) => (res.ok ? res.json() : [])),
     ])

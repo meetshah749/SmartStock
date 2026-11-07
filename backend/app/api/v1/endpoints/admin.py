@@ -67,7 +67,7 @@ async def get_system_analytics(
     orders_count = (await db.execute(select(func.count(Order.id)))).scalar() or 0
 
     # Total trading volume in rupees
-    volume_paise = (await db.execute(select(func.sum(VirtualTrade.total_value_paise)))).scalar() or 0
+    volume_paise = (await db.execute(select(func.sum(Order.total_amount_paise)))).scalar() or 0
     volume_rupees = volume_paise / 100.0
 
     # Total demo balances issued
@@ -239,11 +239,11 @@ async def list_system_orders(
                 order_id=order.id,
                 user_id=order.user_id,
                 user_email=email,
-                ticker_symbol=order.ticker_symbol,
+                ticker_symbol=order.symbol,
                 order_type=order.order_type,
-                side=order.side,
+                side=order.order_type,
                 quantity=order.quantity,
-                price_rupees=order.price_paise / 100.0,
+                price_rupees=order.execution_price_paise / 100.0,
                 status=order.status,
                 created_at=order.created_at,
             )

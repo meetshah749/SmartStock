@@ -1,12 +1,33 @@
-import os
+from pathlib import Path
 from typing import List, Union
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+BACKEND_DIR = Path(__file__).resolve().parent.parent.parent
+ROOT_DIR = BACKEND_DIR.parent
+
+
+def _resolve_sqlite_url(url: str) -> str:
+    for prefix in ("sqlite+aiosqlite:///", "sqlite:///"):
+        if url.startswith(prefix):
+            raw_path = url[len(prefix) :]
+            if raw_path.startswith("./") or raw_path.startswith(".\\"):
+                raw_path = raw_path[2:]
+            p = Path(raw_path)
+            if not p.is_absolute():
+                abs_path = (BACKEND_DIR / p).resolve().as_posix()
+                return f"{prefix}{abs_path}"
+            return f"{prefix}{p.as_posix()}"
+    return url
+
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
-        env_file=".env",
+        env_file=(
+            str(ROOT_DIR / ".env"),
+            str(BACKEND_DIR / ".env"),
+            ".env",
+        ),
         env_file_encoding="utf-8",
         extra="ignore",
         case_sensitive=True,
@@ -48,6 +69,11 @@ class Settings(BaseSettings):
     DATABASE_URL_SYNC: str = Field(
         default="sqlite:///./smartstock_dev.db"
     )
+
+    @field_validator("DATABASE_URL", "DATABASE_URL_SYNC", mode="after")
+    @classmethod
+    def normalize_database_url(cls, v: str) -> str:
+        return _resolve_sqlite_url(v)
 
     # Redis
     REDIS_HOST: str = "localhost"

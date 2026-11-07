@@ -181,6 +181,7 @@ async def sell_virtual_shares(
     realized_pnl_paise = total_proceeds_paise - cost_basis_paise
 
     portfolio.realized_pnl_paise += realized_pnl_paise
+    portfolio.total_invested_paise = max(0, portfolio.total_invested_paise - cost_basis_paise)
 
     # Update holding
     if holding.quantity == order_in.quantity:
@@ -191,7 +192,9 @@ async def sell_virtual_shares(
 
     # 4. Credit Wallet & Ledger
     wallet_res = await db.execute(select(Wallet).where(Wallet.user_id == current_user.id))
-    wallet = wallet_res.scalar_one()
+    wallet = wallet_res.scalar_one_or_none()
+    if not wallet:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="User wallet not found")
 
     balance_before = wallet.balance_paise
     wallet.balance_paise += total_proceeds_paise

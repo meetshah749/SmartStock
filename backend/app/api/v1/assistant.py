@@ -23,7 +23,8 @@ InvestmentHorizon = Literal["short", "medium", "long"]
 
 class ConversationTurn(BaseModel):
     role: Literal["user", "assistant"]
-    content: str = Field(min_length=1, max_length=1000)
+    # Allow longer assistant replies while keeping a sensible cap.
+    content: str = Field(min_length=1, max_length=5000)
 
 
 class AssistantChatRequest(BaseModel):
@@ -31,6 +32,25 @@ class AssistantChatRequest(BaseModel):
     conversation: list[ConversationTurn] = Field(default_factory=list, max_length=8)
     risk_profile: RiskProfile | None = None
     investment_horizon: InvestmentHorizon | None = None
+
+    @classmethod
+    def __get_validators__(cls):
+        # Preserve default validators and add custom after them.
+        yield from super().__get_validators__()
+        yield cls.validate_total_size
+
+    @staticmethod
+    def validate_total_size(values: dict) -> dict:
+        # Total characters allowed for the whole request payload (user message + all prior turns).
+        total = len(values.get("message", ""))
+        for turn in values.get("conversation", []):
+            total += len(turn.content)
+        # Allow up to 8000 chars which should be well within reasonable limits.
+        if total > 8000:
+            raise ValueError(
+                f"Combined length of message and conversation exceeds allowed limit of 8000 characters (got {total})."
+            )
+        return values
 
 
 def _symbols_in_text(text: str) -> list[str]:
