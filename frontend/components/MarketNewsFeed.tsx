@@ -62,7 +62,7 @@ export function MarketNewsFeed({ tickerSymbol }: { tickerSymbol?: string }) {
             <h3 className="font-bold text-base text-txt-primary">
               {tickerSymbol ? `${tickerSymbol} Market News & Sentiment` : "Financial News & Sentiment Engine"}
             </h3>
-            <p className="text-xs text-txt-muted">Real-time market headlines with AI sentiment classification</p>
+            <p className="text-xs text-txt-muted">Demonstration articles and sample sentiment. Not a live news feed.</p>
           </div>
         </div>
 

@@ -64,7 +64,7 @@ export function AIPredictionCard({ symbol }: { symbol: string }) {
     return (
       <div className="p-6 rounded-2xl bg-surface-card border border-border flex items-center justify-center gap-3">
         <RefreshCw className="w-5 h-5 text-ai-light animate-spin" />
-        <span className="text-xs font-semibold text-txt-muted">Running Quant ML Prediction Model...</span>
+        <span className="text-xs font-semibold text-txt-muted">Calculating technical signals...</span>
       </div>
     );
   }
@@ -101,7 +101,7 @@ export function AIPredictionCard({ symbol }: { symbol: string }) {
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h3 className="font-bold text-base text-txt-primary">SmartStock AI Prediction Engine</h3>
+              <h3 className="font-bold text-base text-txt-primary">SmartStock Technical Signal Engine</h3>
               <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-ai-violet/20 text-ai-light border border-ai-violet/30">
                 XAI MODEL
               </span>
@@ -113,7 +113,7 @@ export function AIPredictionCard({ symbol }: { symbol: string }) {
         <button
           onClick={fetchPrediction}
           className="p-2 rounded-lg bg-surface-main border border-border hover:border-brand-primary text-txt-muted hover:text-txt-primary transition-colors"
-          title="Recalculate AI Prediction"
+          title="Recalculate Technical Signal"
         >
           <RefreshCw className="w-3.5 h-3.5" />
         </button>
@@ -145,10 +145,10 @@ export function AIPredictionCard({ symbol }: { symbol: string }) {
           <span className="text-[10px] opacity-75">Based on multi-factor technical indicators</span>
         </div>
 
-        {/* Model Confidence Meter */}
+        {/* Rule Strength Meter */}
         <div className="p-4 rounded-xl bg-surface-main border border-border flex flex-col justify-between gap-2">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-txt-muted">Model Confidence</span>
+            <span className="text-[11px] font-bold uppercase tracking-wider text-txt-muted">Rule Strength</span>
             <span className="text-xs font-bold text-brand-bright">{prediction.confidence_percent}%</span>
           </div>
           <div className="w-full bg-surface-card h-2.5 rounded-full overflow-hidden border border-border/50">

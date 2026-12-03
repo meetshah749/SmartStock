@@ -5,7 +5,7 @@ from app.services.prediction_service import StockComparisonEngine
 
 def test_market_provider_factory_uses_yahoo_for_live_real_data(monkeypatch):
     monkeypatch.setattr(market_data.settings, "MARKET_DATA_PROVIDER", "yahoo")
-    market_data._singleton_provider = None
+    monkeypatch.setattr(market_data, "_singleton_provider", None)
 
     provider = market_data.get_market_provider()
 
@@ -14,7 +14,13 @@ def test_market_provider_factory_uses_yahoo_for_live_real_data(monkeypatch):
 
 
 def test_stock_compare_returns_preferred_stock_and_reasoning():
+    class Provider:
+        async def get_stock_quote(self, symbol):
+            return {"price": 159, "change_percent": 1}
+        async def get_historical_prices(self, symbol, timeframe):
+            return [{"close": 100 + index} for index in range(60)]
     engine = StockComparisonEngine()
+    engine.provider = Provider()
     result = engine.compare_symbols("RELIANCE", "TCS")
 
     assert "preferred_stock" in result
@@ -28,3 +34,15 @@ def test_yahoo_symbol_mapping_supports_broader_nse_and_bse_universe():
     assert YahooFinanceProvider.map_symbol("TATAPOWER") == "TATAPOWER.NS"
     assert YahooFinanceProvider.map_symbol("M&M") == "M&M.NS"
     assert YahooFinanceProvider.map_symbol("TATAPOWER.BO") == "TATAPOWER.BO"
+
+
+def test_comparison_route_is_not_shadowed(monkeypatch):
+    from fastapi.testclient import TestClient
+    from app.main import app
+    from app.api.v1.endpoints import predictions
+    async def compare(*args):
+        return {"preferred_stock": "TCS"}
+    monkeypatch.setattr(predictions.comparison_engine, "compare_stocks", compare)
+    response = TestClient(app).get("/api/v1/stocks/compare?symbol_a=RELIANCE&symbol_b=TCS")
+    assert response.status_code == 200
+    assert response.json()["preferred_stock"] == "TCS"
