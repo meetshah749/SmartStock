@@ -47,17 +47,12 @@ SmartStock-AI/
 - **Caching & Async Tasks** – Redis stores session data & market cache; background workers handle heavy tasks (e.g., data ingestion).
 - **Extensible ML Pipeline** – located in `ml/`, can be trained and deployed without modifying core services.
 
-**Running Locally vs Docker**:
-- **Local mode** uses a Python virtual environment and npm for fast iteration.
-- **Docker Compose** provides isolated services (Postgres, Redis, backend, frontend) for production‑like testing.
----
-
 ## 🚀 Quickstart (Local Development)
 
 ### 1. Prerequisites
-- Node.js 18+ & npm 9+
+- Node.js 20+ & npm 9+
 - Python 3.11+
-- PostgreSQL & Redis (or Docker Compose)
+- SQLite (default); PostgreSQL optional
 
 ### 2. Backend Setup
 ```bash
@@ -69,6 +64,7 @@ python -m venv .venv
 # source .venv/bin/activate
 
 pip install -r requirements.txt
+# Optional: copy ../.env.example to .env before starting
 uvicorn app.main:app --reload --port 8000
 ```
 Backend API will be live at `http://localhost:8000`. OpenAPI docs available at `http://localhost:8000/docs`.
@@ -76,15 +72,15 @@ Backend API will be live at `http://localhost:8000`. OpenAPI docs available at `
 ### 3. Frontend Setup
 ```bash
 cd frontend
-npm install
+npm ci
 npm run dev
 ```
 Frontend will be live at `http://localhost:3000`.
 
 ### Optional: Generative AI Assistant
-The floating stock assistant can explain common market concepts and use available quote/history data without an AI credential. To enable free-form generative responses, set `AI_API_KEY` in `backend/.env` for local development, or in the root `.env` when using Docker Compose (optionally set `AI_BASE_URL` and `AI_MODEL` for an OpenAI-compatible API). Keep the key on the backend; never add it to a `NEXT_PUBLIC_*` variable. The assistant's risk-profile watchlist is an educational volatility screen, not a personalized suitability assessment or a buy recommendation.
+The floating stock assistant can explain common market concepts and use available quote/history data without an AI credential. To enable free-form generative responses, set `AI_API_KEY` in `backend/.env` (optionally set `AI_BASE_URL` and `AI_MODEL` for an OpenAI-compatible API). Keep the key on the backend; never add it to a `NEXT_PUBLIC_*` variable. The assistant's risk-profile watchlist is an educational volatility screen, not a personalized suitability assessment or a buy recommendation.
 
-### 4. Running with Docker Compose
+## 4. Running with Docker Compose
 ```bash
 docker-compose up --build
 ```
@@ -117,8 +113,8 @@ npm run type-check
 
 ## 📄 Documentation
 
-- [Architecture Overview](file:///c:/Users/USER/Desktop/SmartStock/docs/architecture.md)
-- [Database Schema Specification](file:///c:/Users/USER/Desktop/SmartStock/docs/database.md)
+- [Architecture Overview](docs/architecture.md)
+- [Database Schema Specification](docs/database.md)
 
 ---
 

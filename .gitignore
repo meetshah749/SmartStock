@@ -41,8 +41,10 @@ yarn-error.log*
 .DS_Store
 Thumbs.db
 
-# Docker / Temporary
+# Local databases and temporary files
 *.sqlite
 *.db
 tmp/
 scratch/
+
+*.db.bak
