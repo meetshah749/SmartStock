@@ -11,6 +11,21 @@ class UserRegister(BaseModel):
     privacy_policy: bool = Field(..., description="Consent to Privacy Policy")
     risk_disclaimer: bool = Field(..., description="Acknowledgement of Risk Disclaimer")
 
+    @field_validator("password")
+    @classmethod
+    def validate_password_bytes(cls, value: str) -> str:
+        if len(value.encode("utf-8")) > 72:
+            raise ValueError("Password must be at most 72 UTF-8 bytes")
+        return value
+
+    @field_validator("full_name")
+    @classmethod
+    def validate_full_name(cls, value: str) -> str:
+        value = value.strip()
+        if len(value) < 2:
+            raise ValueError("Name must contain at least two non-whitespace characters")
+        return value
+
     @field_validator("email", mode="before")
     @classmethod
     def normalize_email(cls, v: str) -> str:
@@ -98,6 +113,11 @@ class ForgotPasswordRequest(BaseModel):
 class ResetPasswordRequest(BaseModel):
     token: str
     new_password: str = Field(..., min_length=8)
+
+    @field_validator("new_password")
+    @classmethod
+    def validate_password_bytes(cls, value: str) -> str:
+        return UserRegister.validate_password_bytes(value)
 
 
 class UserProfileUpdate(BaseModel):

@@ -1,13 +1,14 @@
-import random
+import secrets
 import hashlib
 from datetime import datetime, timedelta, timezone
 from typing import Any
 from fastapi import APIRouter, Depends, HTTPException, Request, status
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.core.logging import logger
+from app.services.email_service import send_email
 from app.core.security import (
     get_password_hash,
     verify_password,
@@ -114,11 +115,11 @@ async def register(
     )
     db.add(consent)
 
-    verification_code = f"{random.randint(100000, 999999)}"
+    verification_code = f"{secrets.randbelow(900000) + 100000}"
     verification = EmailVerification(
         user_id=user.id,
         code=verification_code,
-        token=hashlib.sha256(f"{user.id}:{verification_code}".encode()).hexdigest(),
+        token=secrets.token_urlsafe(32),
         expires_at=datetime.now(timezone.utc) + timedelta(hours=24),
     )
     db.add(verification)
@@ -150,12 +151,12 @@ async def register(
         wallet_balance_rupees=wallet.balance_paise / 100.0,
     )
 
-    smtp_active = bool(settings.SMTP_HOST and settings.SMTP_USER)
-    email_status = "sent" if smtp_active else "not_configured"
+    smtp_active = await send_email(user.email, "Verify your SmartStock email", f"Your verification code is {verification_code}. It expires in 24 hours.")
+    email_status = "sent" if smtp_active else ("delivery_failed" if settings.SMTP_HOST else "not_configured")
     dev_msg = (
         "Verification email dispatched to your inbox."
         if smtp_active
-        else "Email service not configured — development verification mode."
+        else "Verification email unavailable. Please try resending later."
     )
 
     return TokenResponse(
@@ -164,8 +165,8 @@ async def register(
         token_type="bearer",
         user=user_out,
         email_status=email_status,
-        dev_verification_code=verification_code if not smtp_active else None,
-        dev_verification_token=verification.token if not smtp_active else None,
+        dev_verification_code=verification_code if settings.DEBUG and settings.ENVIRONMENT == "development" and not smtp_active else None,
+        dev_verification_token=verification.token if settings.DEBUG and settings.ENVIRONMENT == "development" and not smtp_active else None,
         message=dev_msg,
     )
 
@@ -427,8 +428,11 @@ async def resend_verification(
     if user.is_verified:
         return {"message": "Email is already verified.", "is_verified": True}
 
-    verification_code = f"{random.randint(100000, 999999)}"
-    token = hashlib.sha256(f"{user.id}:{verification_code}".encode()).hexdigest()
+    verification_code = f"{secrets.randbelow(900000) + 100000}"
+    token = secrets.token_urlsafe(32)
+    await db.execute(update(EmailVerification).where(
+        EmailVerification.user_id == user.id, EmailVerification.is_used == False,
+    ).values(is_used=True))
     verification = EmailVerification(
         user_id=user.id,
         code=verification_code,
@@ -438,16 +442,16 @@ async def resend_verification(
     db.add(verification)
     await db.commit()
 
-    smtp_active = bool(settings.SMTP_HOST and settings.SMTP_USER)
+    smtp_active = await send_email(user.email, "Verify your SmartStock email", f"Your verification code is {verification_code}. It expires in 24 hours.")
     return {
         "message": (
             "Verification email dispatched to your inbox."
             if smtp_active
-            else "Email service not configured — development verification mode."
+            else "Verification email unavailable. Please try resending later."
         ),
-        "email_status": "sent" if smtp_active else "not_configured",
-        "dev_verification_code": verification_code if not smtp_active else None,
-        "dev_verification_token": token if not smtp_active else None,
+        "email_status": "sent" if smtp_active else ("delivery_failed" if settings.SMTP_HOST else "not_configured"),
+        "dev_verification_code": verification_code if settings.DEBUG and settings.ENVIRONMENT == "development" and not smtp_active else None,
+        "dev_verification_token": token if settings.DEBUG and settings.ENVIRONMENT == "development" and not smtp_active else None,
     }
 
 
@@ -463,8 +467,10 @@ async def forgot_password(
     if not user:
         return {"message": "If the email is registered, a password reset link has been issued."}
 
-    reset_code = f"{random.randint(100000, 999999)}"
-    reset_token = hashlib.sha256(f"{user.id}:{reset_code}".encode()).hexdigest()
+    reset_token = secrets.token_urlsafe(32)
+    await db.execute(update(PasswordResetToken).where(
+        PasswordResetToken.user_id == user.id, PasswordResetToken.is_used == False,
+    ).values(is_used=True))
 
     reset_entry = PasswordResetToken(
         user_id=user.id,
@@ -475,10 +481,11 @@ async def forgot_password(
     await db.commit()
 
     logger.info(f"Password reset token generated for {user.email}")
+    await send_email(user.email, "Reset your SmartStock password", f"Open {settings.FRONTEND_URL.rstrip('/')}/reset-password?token={reset_token} to reset your password. This link expires in one hour.")
 
     return {
         "message": "If the email is registered, a password reset link has been issued.",
-        "dev_reset_token": reset_token if settings.DEBUG else None,
+        "dev_reset_token": reset_token if settings.DEBUG and settings.ENVIRONMENT == "development" else None,
     }
 
 
@@ -503,6 +510,8 @@ async def reset_password(
 
     user.hashed_password = get_password_hash(req.new_password)
     reset_record.is_used = True
+    await db.execute(update(RefreshToken).where(RefreshToken.user_id == user.id).values(is_revoked=True))
+    await db.execute(update(PasswordResetToken).where(PasswordResetToken.user_id == user.id).values(is_used=True))
     await db.commit()
 
     return {"message": "Password reset successfully. You may now log in with your new password."}

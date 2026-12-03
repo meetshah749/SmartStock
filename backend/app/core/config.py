@@ -1,6 +1,6 @@
 from pathlib import Path
 from typing import List, Union
-from pydantic import Field, field_validator
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent.parent
@@ -107,6 +107,15 @@ class Settings(BaseSettings):
 
     # Default Wallet Configuration
     DEFAULT_VIRTUAL_BALANCE_PAISE: int = 50000  # ₹500.00
+
+    @model_validator(mode="after")
+    def validate_production_security(self):
+        if self.ENVIRONMENT.lower() == "production":
+            if self.DEBUG:
+                raise ValueError("DEBUG must be false in production")
+            if len(self.SECRET_KEY) < 32 or self.SECRET_KEY.startswith(("development-", "change-this")):
+                raise ValueError("Set a strong, unique SECRET_KEY in production")
+        return self
 
 
 settings = Settings()
