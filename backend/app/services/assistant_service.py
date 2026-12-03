@@ -1,18 +1,22 @@
+import asyncio
 import logging
 import re
 import statistics
-import asyncio
 from datetime import datetime, timezone
 from typing import Any
 
 import httpx
 
 from app.core.config import settings
-from app.services.market_data_service import get_market_provider
-from app.market.symbols import INSTRUMENT_CATALOG, SYMBOL_ALIASES
 from app.market.equity_universe import INDIAN_EQUITY_UNIVERSE
-
-from app.schemas.assistant import AssistantChatRequest, ConversationTurn, RiskProfile, InvestmentHorizon
+from app.market.symbols import INSTRUMENT_CATALOG, SYMBOL_ALIASES
+from app.schemas.assistant import (
+    AssistantChatRequest,
+    ConversationTurn,
+    InvestmentHorizon,
+    RiskProfile,
+)
+from app.services.market_data_service import get_market_provider
 
 logger = logging.getLogger(__name__)
 
@@ -21,7 +25,9 @@ def _symbols_in_text(text: str) -> list[str]:
     normalized_text = re.sub(r"[^A-Z0-9]+", " ", text.upper()).strip()
     matches: list[tuple[int, int, str]] = []
     aliases = dict(SYMBOL_ALIASES)
-    aliases.update({info["company_name"].upper(): symbol for symbol, info in INSTRUMENT_CATALOG.items()})
+    aliases.update(
+        {info["company_name"].upper(): symbol for symbol, info in INSTRUMENT_CATALOG.items()}
+    )
 
     for alias, canonical in aliases.items():
         if canonical not in INSTRUMENT_CATALOG and canonical not in INDIAN_EQUITY_UNIVERSE:
@@ -51,12 +57,76 @@ async def _market_call(awaitable, label: str, timeout_seconds: float = 12.0):
 
 
 _NON_TICKER_WORDS = {
-    "A", "AN", "AND", "ABOUT", "AFTER", "ANALYSE", "ANALYZE", "ARE", "AS", "AT", "BANK", "BETWEEN",
-    "BUY", "CAN", "COMPARE", "COMPANY", "COULD", "CURRENT", "DATA", "DETAILS", "DIFFERENCE", "DO", "DOES",
-    "EXPLAIN", "FOR", "FROM", "GIVE", "GOOD", "HELP", "HDFC", "HOW", "I", "ICICI", "INFO", "INFORMATION",
-    "IS", "IT", "LATEST", "LOOK", "MARKET", "ME", "NEWS", "OF", "ON", "OR", "PLEASE", "PRICE", "PROS",
-    "RECOMMEND", "REPORT", "RISK", "RSI", "SEARCH", "SHOULD", "SHOW", "STOCK", "STOCKS", "SUGGEST", "TELL",
-    "THE", "THIS", "TO", "TODAY", "WHAT", "WHICH", "WHO", "WHY", "WITH", "WOULD", "YESTERDAY",
+    "A",
+    "AN",
+    "AND",
+    "ABOUT",
+    "AFTER",
+    "ANALYSE",
+    "ANALYZE",
+    "ARE",
+    "AS",
+    "AT",
+    "BANK",
+    "BETWEEN",
+    "BUY",
+    "CAN",
+    "COMPARE",
+    "COMPANY",
+    "COULD",
+    "CURRENT",
+    "DATA",
+    "DETAILS",
+    "DIFFERENCE",
+    "DO",
+    "DOES",
+    "EXPLAIN",
+    "FOR",
+    "FROM",
+    "GIVE",
+    "GOOD",
+    "HELP",
+    "HDFC",
+    "HOW",
+    "I",
+    "ICICI",
+    "INFO",
+    "INFORMATION",
+    "IS",
+    "IT",
+    "LATEST",
+    "LOOK",
+    "MARKET",
+    "ME",
+    "NEWS",
+    "OF",
+    "ON",
+    "OR",
+    "PLEASE",
+    "PRICE",
+    "PROS",
+    "RECOMMEND",
+    "REPORT",
+    "RISK",
+    "RSI",
+    "SEARCH",
+    "SHOULD",
+    "SHOW",
+    "STOCK",
+    "STOCKS",
+    "SUGGEST",
+    "TELL",
+    "THE",
+    "THIS",
+    "TO",
+    "TODAY",
+    "WHAT",
+    "WHICH",
+    "WHO",
+    "WHY",
+    "WITH",
+    "WOULD",
+    "YESTERDAY",
 }
 
 
@@ -75,7 +145,12 @@ def _stock_query_parts(message: str) -> list[str]:
             part,
             flags=re.IGNORECASE,
         )
-        query = re.sub(r"\b(?:stock|share|ticker|report|reports|company|details|please|financials?|fundamentals?|quote|price|performance|analysis|overview|news)\b", " ", query, flags=re.IGNORECASE)
+        query = re.sub(
+            r"\b(?:stock|share|ticker|report|reports|company|details|please|financials?|fundamentals?|quote|price|performance|analysis|overview|news)\b",
+            " ",
+            query,
+            flags=re.IGNORECASE,
+        )
         query = re.sub(r"[^A-Za-z0-9.$-]+", " ", query).strip()
         query = re.sub(r"\s+", " ", query)
         if query:
@@ -86,12 +161,18 @@ def _stock_query_parts(message: str) -> list[str]:
 def _looks_like_stock_lookup(message: str) -> bool:
     if _symbols_in_text(message):
         return True
-    if re.search(r"\b(stock|stocks|share|shares|ticker|quote|company|report|reports|compare|versus|\bvs\b|find|market price|price|valuation|fundamentals?|financials?|listed|equity|analy[sz]e|invest|return|earnings|revenue|dividend|volatility|news|outlook)\b|\b(?:tell me about|who is|what about|look up)\b|^\s*(?:please\s+)?search(?:\s+for)?\s+", message, re.IGNORECASE):
+    if re.search(
+        r"\b(stock|stocks|share|shares|ticker|quote|company|report|reports|compare|versus|\bvs\b|find|market price|price|valuation|fundamentals?|financials?|listed|equity|analy[sz]e|invest|return|earnings|revenue|dividend|volatility|news|outlook)\b|\b(?:tell me about|who is|what about|look up)\b|^\s*(?:please\s+)?search(?:\s+for)?\s+",
+        message,
+        re.IGNORECASE,
+    ):
         return True
     return len(message.strip().split()) == 1
 
 
-async def _resolve_stock_symbols(message: str, conversation: list[ConversationTurn]) -> tuple[list[str], bool, list[str]]:
+async def _resolve_stock_symbols(
+    message: str, conversation: list[ConversationTurn]
+) -> tuple[list[str], bool, list[str]]:
     """Resolve catalog aliases, explicit tickers, or company names via provider search."""
     current_parts = _stock_query_parts(message)
     if not _looks_like_stock_lookup(message):
@@ -106,7 +187,9 @@ async def _resolve_stock_symbols(message: str, conversation: list[ConversationTu
             return known[0]
 
         # Explicit all-caps tickers, and a single lower-case ticker typed in isolation.
-        raw_candidates = re.findall(r"(?<![A-Za-z0-9])\$?([A-Z][A-Z0-9.-]{0,14})(?![A-Za-z0-9])", part)
+        raw_candidates = re.findall(
+            r"(?<![A-Za-z0-9])\$?([A-Z][A-Z0-9.-]{0,14})(?![A-Za-z0-9])", part
+        )
         if len(part.split()) == 1 and not raw_candidates:
             raw_candidates = [part.upper()]
         for candidate in raw_candidates:
@@ -114,7 +197,9 @@ async def _resolve_stock_symbols(message: str, conversation: list[ConversationTu
             if candidate in _NON_TICKER_WORDS or len(candidate) < 2:
                 continue
             try:
-                quote = await _market_call(provider.get_stock_quote(candidate), f"quote {candidate}", 8.0)
+                quote = await _market_call(
+                    provider.get_stock_quote(candidate), f"quote {candidate}", 8.0
+                )
             except Exception:
                 quote = None
             if quote:
@@ -163,14 +248,20 @@ async def _resolve_stock_symbols(message: str, conversation: list[ConversationTu
     return [], True, unresolved
 
 
-async def _get_stock_snapshot(symbol: str, include_fundamentals: bool = True) -> dict[str, Any] | None:
+async def _get_stock_snapshot(
+    symbol: str, include_fundamentals: bool = True
+) -> dict[str, Any] | None:
     provider = get_market_provider()
     fundamentals_method = getattr(provider, "get_fundamental_data", None)
     quote, company, bars, annual_bars = await asyncio.gather(
         _market_call(provider.get_stock_quote(symbol), f"quote {symbol}"),
         _market_call(provider.get_company_info(symbol), f"company {symbol}"),
-        _market_call(provider.get_historical_prices(symbol, timeframe="1M"), f"1M history {symbol}"),
-        _market_call(provider.get_historical_prices(symbol, timeframe="1Y"), f"1Y history {symbol}"),
+        _market_call(
+            provider.get_historical_prices(symbol, timeframe="1M"), f"1M history {symbol}"
+        ),
+        _market_call(
+            provider.get_historical_prices(symbol, timeframe="1Y"), f"1Y history {symbol}"
+        ),
     )
     if not quote:
         return None
@@ -191,16 +282,26 @@ async def _get_stock_snapshot(symbol: str, include_fundamentals: bool = True) ->
         for index in range(1, len(closes))
         if closes[index - 1]
     ]
-    one_month_change = ((closes[-1] / closes[0]) - 1) * 100 if len(closes) > 1 and closes[0] else None
+    one_month_change = (
+        ((closes[-1] / closes[0]) - 1) * 100 if len(closes) > 1 and closes[0] else None
+    )
     daily_volatility = statistics.pstdev(returns) if len(returns) > 1 else None
     recent_closes = closes[-15:]
-    gains = [max(recent_closes[index] - recent_closes[index - 1], 0.0) for index in range(1, len(recent_closes))]
-    losses = [max(recent_closes[index - 1] - recent_closes[index], 0.0) for index in range(1, len(recent_closes))]
+    gains = [
+        max(recent_closes[index] - recent_closes[index - 1], 0.0)
+        for index in range(1, len(recent_closes))
+    ]
+    losses = [
+        max(recent_closes[index - 1] - recent_closes[index], 0.0)
+        for index in range(1, len(recent_closes))
+    ]
     average_gain = sum(gains) / len(gains) if gains else 0.0
     average_loss = sum(losses) / len(losses) if losses else 0.0
     rsi_14 = (
-        100.0 if average_loss == 0 and average_gain > 0
-        else 50.0 if average_loss == 0
+        100.0
+        if average_loss == 0 and average_gain > 0
+        else 50.0
+        if average_loss == 0
         else round(100 - (100 / (1 + average_gain / average_loss)), 2)
     )
     sma20 = round(sum(annual_closes[-20:]) / 20, 2) if len(annual_closes) >= 20 else None
@@ -244,15 +345,20 @@ async def _get_stock_snapshot(symbol: str, include_fundamentals: bool = True) ->
         "data_status": quote.get("data_status", "UNKNOWN"),
         "source": quote.get("source", "Market data provider"),
         "timestamp": quote.get("timestamp"),
-        "one_month_change_percent": round(one_month_change, 2) if one_month_change is not None else None,
+        "one_month_change_percent": round(one_month_change, 2)
+        if one_month_change is not None
+        else None,
         "one_year_change_percent": (
             round(((annual_closes[-1] / annual_closes[0]) - 1) * 100, 2)
-            if len(annual_closes) > 1 and annual_closes[0] else None
+            if len(annual_closes) > 1 and annual_closes[0]
+            else None
         ),
         "observed_one_year_high": round(max(annual_closes), 2) if annual_closes else None,
         "observed_one_year_low": round(min(annual_closes), 2) if annual_closes else None,
         "annual_history_points": len(annual_closes),
-        "daily_volatility_percent": round(daily_volatility, 2) if daily_volatility is not None else None,
+        "daily_volatility_percent": round(daily_volatility, 2)
+        if daily_volatility is not None
+        else None,
         "volatility_band": volatility_band,
         "history_points": len(closes),
     }
@@ -263,8 +369,12 @@ def _build_comparison(snapshots: list[dict[str, Any]]) -> dict[str, Any] | None:
         return None
     first, second = snapshots
     performance = [item for item in (first, second) if item["one_month_change_percent"] is not None]
-    annual_performance = [item for item in (first, second) if item["one_year_change_percent"] is not None]
-    less_volatile = [item for item in (first, second) if item["daily_volatility_percent"] is not None]
+    annual_performance = [
+        item for item in (first, second) if item["one_year_change_percent"] is not None
+    ]
+    less_volatile = [
+        item for item in (first, second) if item["daily_volatility_percent"] is not None
+    ]
     comparable_currency = first["currency"] == second["currency"]
     return {
         "symbols": [first["symbol"], second["symbol"]],
@@ -272,17 +382,22 @@ def _build_comparison(snapshots: list[dict[str, Any]]) -> dict[str, Any] | None:
         "currency_comparable": comparable_currency,
         "one_month_performance_leader": (
             max(performance, key=lambda item: item["one_month_change_percent"])["symbol"]
-            if len(performance) == 2 else None
+            if len(performance) == 2
+            else None
         ),
         "one_year_performance_leader": (
             max(annual_performance, key=lambda item: item["one_year_change_percent"])["symbol"]
-            if len(annual_performance) == 2 else None
+            if len(annual_performance) == 2
+            else None
         ),
         "lower_observed_volatility": (
             min(less_volatile, key=lambda item: item["daily_volatility_percent"])["symbol"]
-            if len(less_volatile) == 2 else None
+            if len(less_volatile) == 2
+            else None
         ),
-        "price_difference": round(abs(first["price"] - second["price"]), 2) if comparable_currency else None,
+        "price_difference": round(abs(first["price"] - second["price"]), 2)
+        if comparable_currency
+        else None,
         "note": "These are separate historical measures, not a personalized suitability or buy recommendation. Past performance and lower observed volatility do not guarantee future results.",
     }
 
@@ -306,21 +421,30 @@ def _risk_guidance(profile: RiskProfile | None, horizon: InvestmentHorizon | Non
 
 def _is_recommendation_request(message: str) -> bool:
     lowered = message.lower()
-    return any(term in lowered for term in ("recommend", "suggest", "which stock", "what should i buy", "stocks for me"))
+    return any(
+        term in lowered
+        for term in ("recommend", "suggest", "which stock", "what should i buy", "stocks for me")
+    )
 
 
 async def _build_risk_watchlist(profile: RiskProfile) -> list[dict[str, Any]]:
     """Build research candidates ranked only by recent realized volatility and sector variety."""
     symbols = list(INSTRUMENT_CATALOG.keys())
-    snapshots = await asyncio.gather(*(_get_stock_snapshot(symbol, include_fundamentals=False) for symbol in symbols))
-    available = [item for item in snapshots if item and item["daily_volatility_percent"] is not None]
+    snapshots = await asyncio.gather(
+        *(_get_stock_snapshot(symbol, include_fundamentals=False) for symbol in symbols)
+    )
+    available = [
+        item for item in snapshots if item and item["daily_volatility_percent"] is not None
+    ]
     available.sort(key=lambda item: item["daily_volatility_percent"])
 
     if profile == "growth":
         ranked = list(reversed(available))
     elif profile == "balanced" and available:
         median_vol = statistics.median(item["daily_volatility_percent"] for item in available)
-        ranked = sorted(available, key=lambda item: abs(item["daily_volatility_percent"] - median_vol))
+        ranked = sorted(
+            available, key=lambda item: abs(item["daily_volatility_percent"] - median_vol)
+        )
     else:
         ranked = available
 
@@ -339,28 +463,39 @@ async def _build_risk_watchlist(profile: RiskProfile) -> list[dict[str, Any]]:
 def _market_context(snapshots: list[dict[str, Any]]) -> str:
     if not snapshots:
         return "No stock-specific market data could be identified from this message. Do not invent prices, company facts, or performance."
-    return "Verified market-data snapshots (cite the source/status and timestamp when useful):\n" + "\n".join(
-        f"- {item['symbol']} / {item['company_name']}, sector {item['sector']}: "
-        f"{item['currency']} {item['price']:.2f}, today's change {item['change_percent']:+.2f}%, "
-        f"exchange {item['exchange']}, industry {item['industry']}, company description {item['description']}, "
-        f"vendor-reported fundamentals {item.get('fundamentals')}, "
-        f"RSI-14 {item['rsi_14']}, SMA-20 {item['sma20']}, SMA-50 {item['sma50']}, "
-        f"one-month change {item['one_month_change_percent']}%, one-year change {item['one_year_change_percent']}%, "
-        f"observed one-year high/low {item['observed_one_year_high']}/{item['observed_one_year_low']}, "
-        f"open/high/low/previous close {item['open']}/{item['high']}/{item['low']}/{item['prev_close']}, "
-        f"volume {item['volume']}, recent daily volatility "
-        f"{item['daily_volatility_percent']}% ({item['volatility_band']}), "
-        f"data status {item['data_status']}, source {item['source']}, timestamp {item['timestamp']}."
-        for item in snapshots
+    return (
+        "Verified market-data snapshots (cite the source/status and timestamp when useful):\n"
+        + "\n".join(
+            f"- {item['symbol']} / {item['company_name']}, sector {item['sector']}: "
+            f"{item['currency']} {item['price']:.2f}, today's change {item['change_percent']:+.2f}%, "
+            f"exchange {item['exchange']}, industry {item['industry']}, company description {item['description']}, "
+            f"vendor-reported fundamentals {item.get('fundamentals')}, "
+            f"RSI-14 {item['rsi_14']}, SMA-20 {item['sma20']}, SMA-50 {item['sma50']}, "
+            f"one-month change {item['one_month_change_percent']}%, one-year change {item['one_year_change_percent']}%, "
+            f"observed one-year high/low {item['observed_one_year_high']}/{item['observed_one_year_low']}, "
+            f"open/high/low/previous close {item['open']}/{item['high']}/{item['low']}/{item['prev_close']}, "
+            f"volume {item['volume']}, recent daily volatility "
+            f"{item['daily_volatility_percent']}% ({item['volatility_band']}), "
+            f"data status {item['data_status']}, source {item['source']}, timestamp {item['timestamp']}."
+            for item in snapshots
+        )
     )
 
 
-def _fallback_reply(message: str, profile: RiskProfile | None, horizon: InvestmentHorizon | None, snapshots: list[dict[str, Any]]) -> str:
+def _fallback_reply(
+    message: str,
+    profile: RiskProfile | None,
+    horizon: InvestmentHorizon | None,
+    snapshots: list[dict[str, Any]],
+) -> str:
     risk = {
         "conservative": "Since you selected conservative, pay particular attention to drawdowns, diversification, and whether you may need the money soon. A lower observed volatility is not a guarantee of lower future risk.",
         "balanced": "Since you selected balanced, compare both the potential for growth and the size of losses you could tolerate. Diversification and time horizon matter alongside a stock's recent trend.",
         "growth": "Since you selected growth, remember that accepting more price swings does not mean you can afford every loss. Avoid concentrating money you need for essential expenses.",
-    }.get(profile, "Set a risk profile above if you want the discussion framed around conservative, balanced, or growth preferences.")
+    }.get(
+        profile,
+        "Set a risk profile above if you want the discussion framed around conservative, balanced, or growth preferences.",
+    )
     horizon_text = {
         "short": " Your selected short horizon also means money needed within a year may not belong in volatile shares.",
         "medium": " Your selected medium horizon does not prevent short-term losses.",
@@ -372,7 +507,9 @@ def _fallback_reply(message: str, profile: RiskProfile | None, horizon: Investme
             f"{item['symbol']} ({item['volatility_band']}, {item['daily_volatility_percent']:.2f}% recent daily volatility)"
             for item in snapshots
         )
-        risk_label = {"conservative": "lower", "balanced": "middle-range", "growth": "higher"}[profile]
+        risk_label = {"conservative": "lower", "balanced": "middle-range", "growth": "higher"}[
+            profile
+        ]
         return (
             f"I screened the supported-stock catalog for a small research watchlist with {risk_label} recent volatility "
             f"and different sectors: {candidates}. This is a volatility-based starting point only—not a suitability ranking or buy recommendation. "
@@ -381,7 +518,10 @@ def _fallback_reply(message: str, profile: RiskProfile | None, horizon: Investme
 
     if len(snapshots) == 2:
         first, second = snapshots
-        comparable = first["one_month_change_percent"] is not None and second["one_month_change_percent"] is not None
+        comparable = (
+            first["one_month_change_percent"] is not None
+            and second["one_month_change_percent"] is not None
+        )
         performance = (
             f"Over the available one-month history, {first['symbol']} changed {first['one_month_change_percent']:+.2f}% and "
             f"{second['symbol']} changed {second['one_month_change_percent']:+.2f}%. "
@@ -395,14 +535,17 @@ def _fallback_reply(message: str, profile: RiskProfile | None, horizon: Investme
         annual_performance = (
             f"One-year history: {first['symbol']} {first['one_year_change_percent']:+.2f}% vs "
             f"{second['symbol']} {second['one_year_change_percent']:+.2f}%. "
-            if first["one_year_change_percent"] is not None and second["one_year_change_percent"] is not None
+            if first["one_year_change_percent"] is not None
+            and second["one_year_change_percent"] is not None
             else "One-year comparison is unavailable from the current history feed. "
         )
         comparison_note = (
             f"By one-month return alone, {max((first, second), key=lambda item: item['one_month_change_percent'])['symbol']} had the stronger observed month; "
             f"{min((first, second), key=lambda item: item['daily_volatility_percent'] if item['daily_volatility_percent'] is not None else float('inf'))['symbol']} had lower observed daily volatility. "
-            if first["one_month_change_percent"] is not None and second["one_month_change_percent"] is not None
-            and first["daily_volatility_percent"] is not None and second["daily_volatility_percent"] is not None
+            if first["one_month_change_percent"] is not None
+            and second["one_month_change_percent"] is not None
+            and first["daily_volatility_percent"] is not None
+            and second["daily_volatility_percent"] is not None
             else "The available history is incomplete for a complete relative comparison. "
         )
         return (
@@ -431,7 +574,10 @@ def _fallback_reply(message: str, profile: RiskProfile | None, horizon: Investme
         day_range = (
             f" Day range: {stock['low']:.2f}–{stock['high']:.2f}; open {stock['open']:.2f}; "
             f"previous close {stock['prev_close']:.2f}; volume {stock['volume']:,}."
-            if all(stock.get(key) is not None for key in ("low", "high", "open", "prev_close", "volume"))
+            if all(
+                stock.get(key) is not None
+                for key in ("low", "high", "open", "prev_close", "volume")
+            )
             else " Some intraday quote details are not available."
         )
         indicator_values = []
@@ -442,7 +588,9 @@ def _fallback_reply(message: str, profile: RiskProfile | None, horizon: Investme
         if stock.get("sma50") is not None:
             indicator_values.append(f"SMA-50 {stock['sma50']:.2f}")
         if stock.get("daily_volatility_percent") is not None:
-            indicator_values.append(f"observed daily volatility {stock['daily_volatility_percent']:.2f}%")
+            indicator_values.append(
+                f"observed daily volatility {stock['daily_volatility_percent']:.2f}%"
+            )
         technicals = (
             f" Technical overview from available daily history: {', '.join(indicator_values)}."
             if indicator_values
@@ -480,8 +628,8 @@ def _fallback_reply(message: str, profile: RiskProfile | None, horizon: Investme
         fundamentals_text = (
             f" Vendor-reported fundamentals ({stock['fundamentals']['source']}): "
             f"{'; '.join(formatted_metrics)}. Retrieved {stock['fundamentals']['retrieved_at']}."
-            if formatted_metrics and stock.get("fundamentals") else
-            " Vendor fundamentals were not returned by the current market-data provider."
+            if formatted_metrics and stock.get("fundamentals")
+            else " Vendor fundamentals were not returned by the current market-data provider."
         )
         return (
             f"{stock['company_name']} ({stock['symbol']}) is listed on {stock['exchange']} in {stock['sector']} "
@@ -554,7 +702,12 @@ async def _ask_configured_model(
             response = await client.post(
                 f"{settings.AI_BASE_URL.rstrip('/')}/chat/completions",
                 headers={"Authorization": f"Bearer {settings.AI_API_KEY}"},
-                json={"model": settings.AI_MODEL, "messages": messages, "temperature": 0.3, "max_tokens": 450},
+                json={
+                    "model": settings.AI_MODEL,
+                    "messages": messages,
+                    "temperature": 0.3,
+                    "max_tokens": 450,
+                },
             )
             response.raise_for_status()
             answer = response.json()["choices"][0]["message"]["content"]
@@ -566,17 +719,16 @@ async def _ask_configured_model(
 
 async def answer_message(payload: AssistantChatRequest) -> dict[str, Any]:
     """Answer general questions and ground supported-stock questions in available quote data."""
-    symbols, stock_lookup_requested, unresolved_stocks = await _resolve_stock_symbols(payload.message, payload.conversation)
+    symbols, stock_lookup_requested, unresolved_stocks = await _resolve_stock_symbols(
+        payload.message, payload.conversation
+    )
     try:
         if symbols:
             snapshot_results = await asyncio.gather(
                 *(_get_stock_snapshot(symbol) for symbol in symbols),
                 return_exceptions=True,
             )
-            snapshots = [
-                item for item in snapshot_results
-                if isinstance(item, dict)
-            ]
+            snapshots = [item for item in snapshot_results if isinstance(item, dict)]
         elif payload.risk_profile and _is_recommendation_request(payload.message):
             snapshots = await _build_risk_watchlist(payload.risk_profile)
         else:
@@ -598,9 +750,13 @@ async def answer_message(payload: AssistantChatRequest) -> dict[str, Any]:
     )
     mode = "llm" if answer else "market-aware"
     if not answer:
-        answer = _fallback_reply(payload.message, payload.risk_profile, payload.investment_horizon, snapshots)
+        answer = _fallback_reply(
+            payload.message, payload.risk_profile, payload.investment_horizon, snapshots
+        )
     if stock_lookup_requested and not snapshots:
-        answer = _fallback_reply(payload.message, payload.risk_profile, payload.investment_horizon, snapshots)
+        answer = _fallback_reply(
+            payload.message, payload.risk_profile, payload.investment_horizon, snapshots
+        )
     elif unresolved_stocks:
         missing = ", ".join(unresolved_stocks)
         answer += f" I could not verify {missing} with the current market-data provider, so its comparison data is unavailable. Check the exact company name or exchange ticker."

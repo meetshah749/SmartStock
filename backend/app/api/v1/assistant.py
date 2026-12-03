@@ -1,5 +1,7 @@
 """Assistant HTTP entrypoint. Research and LLM orchestration live in services."""
+
 from fastapi import APIRouter
+
 from app.schemas.assistant import AssistantChatRequest
 from app.services.assistant_service import answer_message
 

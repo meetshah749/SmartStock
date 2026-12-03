@@ -1,7 +1,8 @@
 """Fetch market inputs; delegate numerical analysis to the ML package."""
+
+from app.services.market_data_service import get_market_provider
 from smartstock_ml.inference.stock_comparison import StockComparisonModel
 from smartstock_ml.inference.technical_signal import TechnicalSignalModel
-from app.services.market_data_service import get_market_provider
 
 
 class StockComparisonService:

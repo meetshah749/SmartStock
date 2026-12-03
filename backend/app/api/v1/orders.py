@@ -1,6 +1,8 @@
 from typing import Any, List
+
 from fastapi import APIRouter, Depends, status
 from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.core.security import get_current_active_user
 from app.database.session import get_async_db
 from app.models.users import User
@@ -9,6 +11,7 @@ from app.services import trading_service
 
 router = APIRouter(prefix="/orders", tags=["Virtual Trading Engine"])
 
+
 @router.post("/buy", response_model=OrderOut, status_code=status.HTTP_201_CREATED)
 async def buy_virtual_shares(
     order_in: OrderCreate,
@@ -16,7 +19,9 @@ async def buy_virtual_shares(
     db: AsyncSession = Depends(get_async_db),
 ) -> Any:
     # 1. Fetch current market quote
-    return await trading_service.buy_virtual_shares(order_in=order_in, current_user=current_user, db=db)
+    return await trading_service.buy_virtual_shares(
+        order_in=order_in, current_user=current_user, db=db
+    )
 
 
 @router.post("/sell", response_model=OrderOut, status_code=status.HTTP_201_CREATED)
@@ -26,7 +31,9 @@ async def sell_virtual_shares(
     db: AsyncSession = Depends(get_async_db),
 ) -> Any:
     # 1. Fetch quote
-    return await trading_service.sell_virtual_shares(order_in=order_in, current_user=current_user, db=db)
+    return await trading_service.sell_virtual_shares(
+        order_in=order_in, current_user=current_user, db=db
+    )
 
 
 @router.get("", response_model=List[OrderOut])
@@ -35,5 +42,3 @@ async def list_user_orders(
     db: AsyncSession = Depends(get_async_db),
 ) -> Any:
     return await trading_service.list_user_orders(current_user=current_user, db=db)
-
-

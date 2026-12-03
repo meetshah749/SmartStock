@@ -1,25 +1,28 @@
 from typing import Any
+
 from fastapi import APIRouter, Depends, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.core.security import (
     get_current_active_user,
 )
 from app.database.session import get_async_db
 from app.models.users import User
 from app.schemas.auth import (
-    UserRegister,
-    UserLogin,
-    TokenResponse,
-    UserOut,
-    RefreshTokenRequest,
-    VerifyEmailRequest,
-    ResendVerificationRequest,
     ForgotPasswordRequest,
+    RefreshTokenRequest,
+    ResendVerificationRequest,
     ResetPasswordRequest,
+    TokenResponse,
+    UserLogin,
+    UserOut,
+    UserRegister,
+    VerifyEmailRequest,
 )
 from app.services import auth_service
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
+
 
 @router.post("/register", response_model=TokenResponse, status_code=status.HTTP_201_CREATED)
 async def register(
@@ -92,5 +95,3 @@ async def reset_password(
     db: AsyncSession = Depends(get_async_db),
 ) -> Any:
     return await auth_service.reset_password(req=req, db=db)
-
-

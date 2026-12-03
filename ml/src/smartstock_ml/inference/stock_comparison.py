@@ -1,7 +1,9 @@
 """Pure two-stock scoring with caller-supplied market data."""
+
 import math
 from datetime import datetime, timezone
 from typing import Any, Dict, List
+
 
 class StockComparisonModel:
     def calculate_rsi(self, prices: List[float], period: int = 14) -> float:
@@ -29,12 +31,18 @@ class StockComparisonModel:
         return sum(prices[-period:]) / period
 
     def _build_history(self, quote: Dict[str, Any], history: List[Dict[str, Any]]) -> List[float]:
-        closes = [float(item.get("close", 0.0)) for item in history if isinstance(item, dict) and item.get("close") is not None]
+        closes = [
+            float(item.get("close", 0.0))
+            for item in history
+            if isinstance(item, dict) and item.get("close") is not None
+        ]
         if len(closes) < 50 or any(not math.isfinite(value) or value <= 0 for value in closes):
             raise ValueError("At least 50 valid historical closes are required for comparison")
         return closes
 
-    def _score_stock(self, symbol: str, quote: Dict[str, Any], history: List[Dict[str, Any]]) -> Dict[str, Any]:
+    def _score_stock(
+        self, symbol: str, quote: Dict[str, Any], history: List[Dict[str, Any]]
+    ) -> Dict[str, Any]:
         closes = self._build_history(quote, history)
         price = float(quote.get("price", closes[-1] if closes else 0.0))
         current_price = price
@@ -98,7 +106,15 @@ class StockComparisonModel:
             ),
         }
 
-    def compare(self, symbol_a_norm: str, quote_a: dict, history_a: list, symbol_b_norm: str, quote_b: dict, history_b: list) -> dict:
+    def compare(
+        self,
+        symbol_a_norm: str,
+        quote_a: dict,
+        history_a: list,
+        symbol_b_norm: str,
+        quote_b: dict,
+        history_b: list,
+    ) -> dict:
         stock_a = self._score_stock(symbol_a_norm, quote_a, history_a)
         stock_b = self._score_stock(symbol_b_norm, quote_b, history_b)
 
@@ -134,4 +150,3 @@ class StockComparisonModel:
             "generated_at": datetime.now(timezone.utc).isoformat(),
             "disclaimer": "This recommendation is an AI-assisted stock comparison for research only and is not personalized financial advice.",
         }
-

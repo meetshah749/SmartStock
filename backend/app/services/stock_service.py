@@ -1,12 +1,16 @@
 """Stocks service: data access and application behavior."""
-import json
+
 import asyncio
+import json
 from typing import Any, Optional
-from fastapi import HTTPException, status, WebSocket, WebSocketDisconnect
-from app.services.market_data_service import get_market_provider, BaseMarketDataProvider
-from smartstock_ml.technical_indicators import compute_indicators_series
-from app.market.symbols import normalize_symbol
+
+from fastapi import HTTPException, WebSocket, WebSocketDisconnect, status
+
 from app.market.equity_universe import list_indian_equities
+from app.market.symbols import normalize_symbol
+from app.services.market_data_service import BaseMarketDataProvider, get_market_provider
+from smartstock_ml.technical_indicators import compute_indicators_series
+
 
 async def get_market_operational_status(provider: BaseMarketDataProvider) -> Any:
     """Return exchange operating status (OPEN, CLOSED, PRE-OPEN) and data provider health."""
@@ -29,7 +33,8 @@ async def list_stock_universe(q: Optional[str], exchange: Optional[str], limit: 
     if q:
         query = q.casefold().strip()
         entries = [
-            item for item in entries
+            item
+            for item in entries
             if query in item["symbol"].casefold()
             or query in item["company_name"].casefold()
             or query in item["sector"].casefold()
@@ -101,7 +106,9 @@ async def get_stock_quote(symbol: str, provider: BaseMarketDataProvider) -> Any:
     return quote
 
 
-async def get_stock_historical_prices(symbol: str, timeframe: str, provider: BaseMarketDataProvider) -> Any:
+async def get_stock_historical_prices(
+    symbol: str, timeframe: str, provider: BaseMarketDataProvider
+) -> Any:
     history = await provider.get_historical_prices(symbol, timeframe=timeframe)
     if not history:
         raise HTTPException(
@@ -111,7 +118,9 @@ async def get_stock_historical_prices(symbol: str, timeframe: str, provider: Bas
     return history
 
 
-async def get_stock_indicators(symbol: str, timeframe: str, provider: BaseMarketDataProvider) -> Any:
+async def get_stock_indicators(
+    symbol: str, timeframe: str, provider: BaseMarketDataProvider
+) -> Any:
     history = await provider.get_historical_prices(symbol, timeframe=timeframe)
     if not history:
         raise HTTPException(
@@ -203,5 +212,3 @@ async def market_data_websocket(websocket: WebSocket):
         hb_task.cancel()
         if subscribed_symbols:
             await provider.unsubscribe_realtime(list(subscribed_symbols))
-
-

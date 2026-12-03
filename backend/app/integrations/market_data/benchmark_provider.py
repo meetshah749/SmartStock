@@ -8,16 +8,19 @@ Guarantees:
 - Never claims LIVE (strictly labeled DEVELOPMENT DATA or HISTORICAL)
 """
 
-from typing import List, Dict, Any, Optional
+from typing import Any, Dict, List, Optional
 
 from app.integrations.market_data.base import BaseMarketDataProvider
+from app.integrations.market_data.fixtures.benchmark_candles import (
+    BENCHMARK_BASE_DT,
+    generate_benchmark_candles,
+)
+from app.market.session_calendar import format_ist_timestamp, get_ist_now, get_market_status
 from app.market.symbols import (
-    INSTRUMENT_CATALOG,
     INDICES_CATALOG,
+    INSTRUMENT_CATALOG,
     normalize_symbol,
 )
-from app.market.session_calendar import get_market_status, format_ist_timestamp, get_ist_now
-from app.integrations.market_data.fixtures.benchmark_candles import generate_benchmark_candles, BENCHMARK_BASE_DT
 
 
 class FallbackBenchmarkProvider(BaseMarketDataProvider):
@@ -103,17 +106,19 @@ class FallbackBenchmarkProvider(BaseMarketDataProvider):
     async def get_market_indices(self) -> List[Dict[str, Any]]:
         indices: List[Dict[str, Any]] = []
         for sym, item in INDICES_CATALOG.items():
-            indices.append({
-                "symbol": sym,
-                "name": item["canonical_name"],
-                "exchange": item["exchange"],
-                "price": item["price"],
-                "change": item["change"],
-                "change_percent": item["change_percent"],
-                "currency": item["currency"],
-                "data_status": "DEVELOPMENT DATA",
-                "source": "Benchmark Reference",
-            })
+            indices.append(
+                {
+                    "symbol": sym,
+                    "name": item["canonical_name"],
+                    "exchange": item["exchange"],
+                    "price": item["price"],
+                    "change": item["change"],
+                    "change_percent": item["change_percent"],
+                    "currency": item["currency"],
+                    "data_status": "DEVELOPMENT DATA",
+                    "source": "Benchmark Reference",
+                }
+            )
         return indices
 
     async def get_company_info(self, symbol: str) -> Optional[Dict[str, Any]]:

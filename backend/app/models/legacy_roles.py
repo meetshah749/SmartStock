@@ -1,6 +1,8 @@
 """Retained for existing database schema compatibility; authorization uses User.is_admin."""
+
 from sqlalchemy import ForeignKey, String
 from sqlalchemy.orm import Mapped, mapped_column
+
 from app.models.base import BaseModel
 
 
@@ -14,7 +16,9 @@ class Role(BaseModel):
 class UserRole(BaseModel):
     __tablename__ = "user_roles"
 
-    user_id: Mapped[str] = mapped_column(String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
-    role_id: Mapped[str] = mapped_column(String(36), ForeignKey("roles.id", ondelete="CASCADE"), nullable=False)
-
-
+    user_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    role_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("roles.id", ondelete="CASCADE"), nullable=False
+    )

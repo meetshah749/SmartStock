@@ -5,7 +5,8 @@ based on empirical assessment of time horizon, risk tolerance, drawdown capacity
 Includes strict regulatory disclaimer that this is risk preference alignment, not guaranteed financial advice.
 """
 
-from typing import Dict, Any, Tuple
+from typing import Any, Dict, Tuple
+
 from app.schemas.auth import OnboardingCreate
 
 

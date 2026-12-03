@@ -1,10 +1,14 @@
 """Wallet application workflows; HTTP dependency wiring lives in api/v1."""
+
 from typing import Any
+
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.models.users import User
 from app.models.wallets import Wallet, WalletLedger
 from app.schemas.trading import WalletLedgerOut
+
 
 async def get_wallet_balance(current_user: User, db: AsyncSession) -> Any:
     stmt = select(Wallet).where(Wallet.user_id == current_user.id)
@@ -28,7 +32,11 @@ async def get_wallet_ledger(current_user: User, db: AsyncSession) -> Any:
     if not wallet:
         return []
 
-    stmt = select(WalletLedger).where(WalletLedger.wallet_id == wallet.id).order_by(WalletLedger.created_at.desc())
+    stmt = (
+        select(WalletLedger)
+        .where(WalletLedger.wallet_id == wallet.id)
+        .order_by(WalletLedger.created_at.desc())
+    )
     res = await db.execute(stmt)
     entries = res.scalars().all()
 
@@ -47,5 +55,3 @@ async def get_wallet_ledger(current_user: User, db: AsyncSession) -> Any:
         )
         for entry in entries
     ]
-
-

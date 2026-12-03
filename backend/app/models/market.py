@@ -1,13 +1,17 @@
 from datetime import datetime, timezone
+
 from sqlalchemy import BigInteger, Boolean, DateTime, Float, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
+
 from app.models.base import BaseModel
 
 
 class Exchange(BaseModel):
     __tablename__ = "exchanges"
 
-    code: Mapped[str] = mapped_column(String(20), unique=True, index=True, nullable=False)  # NSE, BSE, NASDAQ
+    code: Mapped[str] = mapped_column(
+        String(20), unique=True, index=True, nullable=False
+    )  # NSE, BSE, NASDAQ
     name: Mapped[str] = mapped_column(String(255), nullable=False)
     currency: Mapped[str] = mapped_column(String(10), default="INR", nullable=False)
     timezone: Mapped[str] = mapped_column(String(50), default="Asia/Kolkata", nullable=False)
@@ -37,15 +41,21 @@ class StockPrice(BaseModel):
     change_paise: Mapped[int] = mapped_column(BigInteger, nullable=False)
     change_percent: Mapped[float] = mapped_column(Float, nullable=False)
     volume: Mapped[int] = mapped_column(BigInteger, default=0, nullable=False)
-    data_status: Mapped[str] = mapped_column(String(20), default="DELAYED", nullable=False)  # LIVE, DELAYED, HISTORICAL, UNAVAILABLE
-    timestamp: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False)
+    data_status: Mapped[str] = mapped_column(
+        String(20), default="DELAYED", nullable=False
+    )  # LIVE, DELAYED, HISTORICAL, UNAVAILABLE
+    timestamp: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False
+    )
 
 
 class HistoricalPrice(BaseModel):
     __tablename__ = "historical_prices"
 
     symbol: Mapped[str] = mapped_column(String(20), index=True, nullable=False)
-    timeframe: Mapped[str] = mapped_column(String(10), default="1D", nullable=False)  # 1D, 1W, 1M, 3M, 6M, 1Y, 5Y
+    timeframe: Mapped[str] = mapped_column(
+        String(10), default="1D", nullable=False
+    )  # 1D, 1W, 1M, 3M, 6M, 1Y, 5Y
     timestamp: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     open: Mapped[float] = mapped_column(Float, nullable=False)
     high: Mapped[float] = mapped_column(Float, nullable=False)

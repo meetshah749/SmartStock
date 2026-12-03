@@ -1,8 +1,11 @@
 from typing import Any, Optional
+
 from fastapi import APIRouter, Query
+
 from app.services import stock_analysis_service
 
 router = APIRouter(prefix="", tags=["AI Predictions & Market News"])
+
 
 @router.get("/stocks/{symbol}/prediction")
 async def get_stock_ai_prediction(symbol: str) -> Any:
@@ -25,5 +28,3 @@ async def compare_two_stocks(
 @router.get("/news")
 async def get_macro_market_news(category: Optional[str] = Query(None)) -> Any:
     return await stock_analysis_service.get_macro_market_news(category=category)
-
-

@@ -1,23 +1,23 @@
+from app.models.auth_tokens import EmailVerification, PasswordResetToken, RefreshToken
+from app.models.backtesting import BacktestRun
 from app.models.base import BaseModel
-from app.models.users import User
-from app.models.wallets import Wallet, WalletLedger
-from app.models.legacy_roles import Role, UserRole
-from app.models.auth_tokens import RefreshToken, EmailVerification, PasswordResetToken
-from app.models.user_profiles import UserProfile, OnboardingAnswer
 from app.models.consents import ConsentRecord
+from app.models.legacy_roles import Role, UserRole
 from app.models.market import (
     Exchange,
+    HistoricalPrice,
     Stock,
     StockPrice,
-    HistoricalPrice,
 )
 from app.models.trading import (
-    Portfolio,
     Holding,
     Order,
+    Portfolio,
     VirtualTrade,
 )
-from app.models.backtesting import BacktestRun
+from app.models.user_profiles import OnboardingAnswer, UserProfile
+from app.models.users import User
+from app.models.wallets import Wallet, WalletLedger
 
 __all__ = [
     "BaseModel",

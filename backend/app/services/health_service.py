@@ -1,11 +1,15 @@
 """Health service: data access and application behavior."""
+
 from datetime import datetime, timezone
-from typing import Dict, Any
+from typing import Any, Dict
+
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.core.config import settings
 from app.core.logging import logger
 from app.schemas.health import ComponentStatus
+
 
 async def check_health(db: AsyncSession) -> Dict[str, Any]:
     components = {}
@@ -35,6 +39,7 @@ async def check_health(db: AsyncSession) -> Dict[str, Any]:
     # 2. Redis Check
     try:
         import redis.asyncio as aioredis
+
         r = aioredis.from_url(settings.REDIS_URL, socket_timeout=1.0)
         await r.ping()
         await r.aclose()
@@ -61,5 +66,3 @@ async def check_health(db: AsyncSession) -> Dict[str, Any]:
         "timestamp": datetime.now(timezone.utc).isoformat(),
         "components": components,
     }
-
-

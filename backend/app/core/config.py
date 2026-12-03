@@ -1,5 +1,6 @@
 from pathlib import Path
 from typing import List, Union
+
 from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -63,12 +64,8 @@ class Settings(BaseSettings):
         return ["http://localhost:3000"]
 
     # Database
-    DATABASE_URL: str = Field(
-        default="sqlite+aiosqlite:///./smartstock_dev.db"
-    )
-    DATABASE_URL_SYNC: str = Field(
-        default="sqlite:///./smartstock_dev.db"
-    )
+    DATABASE_URL: str = Field(default="sqlite+aiosqlite:///./smartstock_dev.db")
+    DATABASE_URL_SYNC: str = Field(default="sqlite:///./smartstock_dev.db")
 
     @field_validator("DATABASE_URL", "DATABASE_URL_SYNC", mode="after")
     @classmethod
@@ -110,7 +107,9 @@ class Settings(BaseSettings):
         if self.ENVIRONMENT.lower() == "production":
             if self.DEBUG:
                 raise ValueError("DEBUG must be false in production")
-            if len(self.SECRET_KEY) < 32 or self.SECRET_KEY.startswith(("development-", "change-this")):
+            if len(self.SECRET_KEY) < 32 or self.SECRET_KEY.startswith(
+                ("development-", "change-this")
+            ):
                 raise ValueError("Set a strong, unique SECRET_KEY in production")
         return self
 

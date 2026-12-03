@@ -5,9 +5,10 @@ Contains strictly NO random walks, NO synthetic noise, and NO cross-symbol mixin
 All data is explicitly marked as HISTORICAL.
 """
 
-from typing import List, Dict, Any
-from datetime import datetime, timezone, timedelta
-from app.market.symbols import INSTRUMENT_CATALOG, INDICES_CATALOG, normalize_symbol
+from datetime import datetime, timedelta, timezone
+from typing import Any, Dict, List
+
+from app.market.symbols import INDICES_CATALOG, INSTRUMENT_CATALOG, normalize_symbol
 
 # Benchmark Reference Session Date (Recorded End of Day Session in IST)
 BENCHMARK_DATE_STR = "2024-10-04"
@@ -16,41 +17,178 @@ BENCHMARK_BASE_DT = datetime(2024, 10, 4, 15, 30, tzinfo=timezone.utc)
 # Deterministic relative price trajectory factors for Indian equities (52w history curves)
 # Expressed as multipliers relative to the base closing price
 TRAJECTORY_FACTORS_1D = [
-    0.988, 0.990, 0.992, 0.991, 0.994, 0.996, 0.995, 0.998,
-    1.001, 1.003, 1.000, 0.998, 0.997, 0.999, 1.002, 1.004,
-    1.002, 1.001, 1.003, 1.005, 1.004, 1.002, 1.001, 1.000
+    0.988,
+    0.990,
+    0.992,
+    0.991,
+    0.994,
+    0.996,
+    0.995,
+    0.998,
+    1.001,
+    1.003,
+    1.000,
+    0.998,
+    0.997,
+    0.999,
+    1.002,
+    1.004,
+    1.002,
+    1.001,
+    1.003,
+    1.005,
+    1.004,
+    1.002,
+    1.001,
+    1.000,
 ]
 
 TRAJECTORY_FACTORS_1W = [0.985, 0.988, 0.992, 0.996, 1.000]
 
 TRAJECTORY_FACTORS_1M = [
-    0.965, 0.968, 0.970, 0.966, 0.969, 0.972, 0.975, 0.973, 0.978, 0.981,
-    0.980, 0.984, 0.987, 0.985, 0.988, 0.991, 0.994, 0.992, 0.995, 0.998,
-    0.997, 1.000
+    0.965,
+    0.968,
+    0.970,
+    0.966,
+    0.969,
+    0.972,
+    0.975,
+    0.973,
+    0.978,
+    0.981,
+    0.980,
+    0.984,
+    0.987,
+    0.985,
+    0.988,
+    0.991,
+    0.994,
+    0.992,
+    0.995,
+    0.998,
+    0.997,
+    1.000,
 ]
 
 TRAJECTORY_FACTORS_3M = [
-    0.930, 0.935, 0.940, 0.938, 0.945, 0.950, 0.948, 0.955, 0.960, 0.958,
-    0.962, 0.966, 0.970, 0.968, 0.974, 0.978, 0.982, 0.980, 0.985, 0.990,
-    0.988, 0.992, 0.995, 0.998, 1.000
+    0.930,
+    0.935,
+    0.940,
+    0.938,
+    0.945,
+    0.950,
+    0.948,
+    0.955,
+    0.960,
+    0.958,
+    0.962,
+    0.966,
+    0.970,
+    0.968,
+    0.974,
+    0.978,
+    0.982,
+    0.980,
+    0.985,
+    0.990,
+    0.988,
+    0.992,
+    0.995,
+    0.998,
+    1.000,
 ]
 
 TRAJECTORY_FACTORS_6M = [
-    0.885, 0.892, 0.900, 0.905, 0.898, 0.912, 0.920, 0.915, 0.928, 0.935,
-    0.940, 0.938, 0.945, 0.952, 0.958, 0.955, 0.962, 0.970, 0.975, 0.972,
-    0.980, 0.986, 0.991, 0.995, 0.998, 1.000
+    0.885,
+    0.892,
+    0.900,
+    0.905,
+    0.898,
+    0.912,
+    0.920,
+    0.915,
+    0.928,
+    0.935,
+    0.940,
+    0.938,
+    0.945,
+    0.952,
+    0.958,
+    0.955,
+    0.962,
+    0.970,
+    0.975,
+    0.972,
+    0.980,
+    0.986,
+    0.991,
+    0.995,
+    0.998,
+    1.000,
 ]
 
 TRAJECTORY_FACTORS_1Y = [
-    0.810, 0.822, 0.835, 0.828, 0.840, 0.852, 0.860, 0.855, 0.868, 0.875,
-    0.882, 0.878, 0.890, 0.898, 0.905, 0.912, 0.908, 0.920, 0.926, 0.932,
-    0.940, 0.936, 0.944, 0.950, 0.958, 0.962, 0.955, 0.966, 0.972, 0.978,
-    0.982, 0.979, 0.985, 0.990, 0.988, 0.992, 0.995, 0.998, 1.000
+    0.810,
+    0.822,
+    0.835,
+    0.828,
+    0.840,
+    0.852,
+    0.860,
+    0.855,
+    0.868,
+    0.875,
+    0.882,
+    0.878,
+    0.890,
+    0.898,
+    0.905,
+    0.912,
+    0.908,
+    0.920,
+    0.926,
+    0.932,
+    0.940,
+    0.936,
+    0.944,
+    0.950,
+    0.958,
+    0.962,
+    0.955,
+    0.966,
+    0.972,
+    0.978,
+    0.982,
+    0.979,
+    0.985,
+    0.990,
+    0.988,
+    0.992,
+    0.995,
+    0.998,
+    1.000,
 ]
 
 TRAJECTORY_FACTORS_5Y = [
-    0.540, 0.565, 0.580, 0.610, 0.635, 0.660, 0.690, 0.720, 0.745, 0.770,
-    0.800, 0.825, 0.850, 0.880, 0.910, 0.935, 0.960, 0.980, 1.000
+    0.540,
+    0.565,
+    0.580,
+    0.610,
+    0.635,
+    0.660,
+    0.690,
+    0.720,
+    0.745,
+    0.770,
+    0.800,
+    0.825,
+    0.850,
+    0.880,
+    0.910,
+    0.935,
+    0.960,
+    0.980,
+    1.000,
 ]
 
 
@@ -83,17 +221,19 @@ def generate_benchmark_candles(symbol: str, timeframe: str = "1D") -> List[Dict[
             o = round(close_price * prev_f, 2)
             h = round(max(o, c) * 1.002, 2)
             l = round(min(o, c) * 0.998, 2)
-            candles.append({
-                "timestamp": bar_time.isoformat(),
-                "time_label": bar_time.strftime("%H:%M"),
-                "open": o,
-                "high": h,
-                "low": l,
-                "close": c,
-                "volume": int(vol_base / num_bars * (0.8 + 0.4 * (i % 3))),
-                "data_status": "HISTORICAL",
-                "source": "Benchmark Historical Session",
-            })
+            candles.append(
+                {
+                    "timestamp": bar_time.isoformat(),
+                    "time_label": bar_time.strftime("%H:%M"),
+                    "open": o,
+                    "high": h,
+                    "low": l,
+                    "close": c,
+                    "volume": int(vol_base / num_bars * (0.8 + 0.4 * (i % 3))),
+                    "data_status": "HISTORICAL",
+                    "source": "Benchmark Historical Session",
+                }
+            )
 
     elif tf == "1W":
         # 5 trading days
@@ -105,17 +245,19 @@ def generate_benchmark_candles(symbol: str, timeframe: str = "1D") -> List[Dict[
             o = round(close_price * prev_f, 2)
             h = round(max(o, c) * 1.008, 2)
             l = round(min(o, c) * 0.992, 2)
-            candles.append({
-                "timestamp": bar_time.isoformat(),
-                "time_label": bar_time.strftime("%a %d"),
-                "open": o,
-                "high": h,
-                "low": l,
-                "close": c,
-                "volume": int(vol_base * (0.9 + 0.2 * (i % 2))),
-                "data_status": "HISTORICAL",
-                "source": "Benchmark Historical Session",
-            })
+            candles.append(
+                {
+                    "timestamp": bar_time.isoformat(),
+                    "time_label": bar_time.strftime("%a %d"),
+                    "open": o,
+                    "high": h,
+                    "low": l,
+                    "close": c,
+                    "volume": int(vol_base * (0.9 + 0.2 * (i % 2))),
+                    "data_status": "HISTORICAL",
+                    "source": "Benchmark Historical Session",
+                }
+            )
 
     elif tf == "1M":
         factors = TRAJECTORY_FACTORS_1M
@@ -126,17 +268,19 @@ def generate_benchmark_candles(symbol: str, timeframe: str = "1D") -> List[Dict[
             o = round(close_price * prev_f, 2)
             h = round(max(o, c) * 1.009, 2)
             l = round(min(o, c) * 0.991, 2)
-            candles.append({
-                "timestamp": bar_time.isoformat(),
-                "time_label": bar_time.strftime("%b %d"),
-                "open": o,
-                "high": h,
-                "low": l,
-                "close": c,
-                "volume": int(vol_base * (0.85 + 0.3 * (i % 4))),
-                "data_status": "HISTORICAL",
-                "source": "Benchmark Historical Session",
-            })
+            candles.append(
+                {
+                    "timestamp": bar_time.isoformat(),
+                    "time_label": bar_time.strftime("%b %d"),
+                    "open": o,
+                    "high": h,
+                    "low": l,
+                    "close": c,
+                    "volume": int(vol_base * (0.85 + 0.3 * (i % 4))),
+                    "data_status": "HISTORICAL",
+                    "source": "Benchmark Historical Session",
+                }
+            )
 
     elif tf == "3M":
         factors = TRAJECTORY_FACTORS_3M
@@ -147,17 +291,19 @@ def generate_benchmark_candles(symbol: str, timeframe: str = "1D") -> List[Dict[
             o = round(close_price * prev_f, 2)
             h = round(max(o, c) * 1.012, 2)
             l = round(min(o, c) * 0.988, 2)
-            candles.append({
-                "timestamp": bar_time.isoformat(),
-                "time_label": bar_time.strftime("%b %d"),
-                "open": o,
-                "high": h,
-                "low": l,
-                "close": c,
-                "volume": int(vol_base * (0.85 + 0.3 * (i % 3))),
-                "data_status": "HISTORICAL",
-                "source": "Benchmark Historical Session",
-            })
+            candles.append(
+                {
+                    "timestamp": bar_time.isoformat(),
+                    "time_label": bar_time.strftime("%b %d"),
+                    "open": o,
+                    "high": h,
+                    "low": l,
+                    "close": c,
+                    "volume": int(vol_base * (0.85 + 0.3 * (i % 3))),
+                    "data_status": "HISTORICAL",
+                    "source": "Benchmark Historical Session",
+                }
+            )
 
     elif tf == "6M":
         factors = TRAJECTORY_FACTORS_6M
@@ -168,17 +314,19 @@ def generate_benchmark_candles(symbol: str, timeframe: str = "1D") -> List[Dict[
             o = round(close_price * prev_f, 2)
             h = round(max(o, c) * 1.015, 2)
             l = round(min(o, c) * 0.985, 2)
-            candles.append({
-                "timestamp": bar_time.isoformat(),
-                "time_label": bar_time.strftime("%b %y"),
-                "open": o,
-                "high": h,
-                "low": l,
-                "close": c,
-                "volume": int(vol_base * 4 * (0.8 + 0.4 * (i % 3))),
-                "data_status": "HISTORICAL",
-                "source": "Benchmark Historical Session",
-            })
+            candles.append(
+                {
+                    "timestamp": bar_time.isoformat(),
+                    "time_label": bar_time.strftime("%b %y"),
+                    "open": o,
+                    "high": h,
+                    "low": l,
+                    "close": c,
+                    "volume": int(vol_base * 4 * (0.8 + 0.4 * (i % 3))),
+                    "data_status": "HISTORICAL",
+                    "source": "Benchmark Historical Session",
+                }
+            )
 
     elif tf in ("1Y", "3Y"):
         factors = TRAJECTORY_FACTORS_1Y
@@ -189,17 +337,19 @@ def generate_benchmark_candles(symbol: str, timeframe: str = "1D") -> List[Dict[
             o = round(close_price * prev_f, 2)
             h = round(max(o, c) * 1.018, 2)
             l = round(min(o, c) * 0.982, 2)
-            candles.append({
-                "timestamp": bar_time.isoformat(),
-                "time_label": bar_time.strftime("%b %y"),
-                "open": o,
-                "high": h,
-                "low": l,
-                "close": c,
-                "volume": int(vol_base * 5 * (0.8 + 0.3 * (i % 4))),
-                "data_status": "HISTORICAL",
-                "source": "Benchmark Historical Session",
-            })
+            candles.append(
+                {
+                    "timestamp": bar_time.isoformat(),
+                    "time_label": bar_time.strftime("%b %y"),
+                    "open": o,
+                    "high": h,
+                    "low": l,
+                    "close": c,
+                    "volume": int(vol_base * 5 * (0.8 + 0.3 * (i % 4))),
+                    "data_status": "HISTORICAL",
+                    "source": "Benchmark Historical Session",
+                }
+            )
 
     else:  # 5Y / MAX
         factors = TRAJECTORY_FACTORS_5Y
@@ -210,17 +360,19 @@ def generate_benchmark_candles(symbol: str, timeframe: str = "1D") -> List[Dict[
             o = round(close_price * prev_f, 2)
             h = round(max(o, c) * 1.025, 2)
             l = round(min(o, c) * 0.975, 2)
-            candles.append({
-                "timestamp": bar_time.isoformat(),
-                "time_label": bar_time.strftime("%Y"),
-                "open": o,
-                "high": h,
-                "low": l,
-                "close": c,
-                "volume": int(vol_base * 20 * (0.8 + 0.4 * (i % 3))),
-                "data_status": "HISTORICAL",
-                "source": "Benchmark Historical Session",
-            })
+            candles.append(
+                {
+                    "timestamp": bar_time.isoformat(),
+                    "time_label": bar_time.strftime("%Y"),
+                    "open": o,
+                    "high": h,
+                    "low": l,
+                    "close": c,
+                    "volume": int(vol_base * 20 * (0.8 + 0.4 * (i % 3))),
+                    "data_status": "HISTORICAL",
+                    "source": "Benchmark Historical Session",
+                }
+            )
 
     # Ensure the final candle matches the base quote price precisely
     if candles:

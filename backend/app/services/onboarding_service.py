@@ -1,15 +1,21 @@
 """Onboarding application workflows; HTTP dependency wiring lives in api/v1."""
-from typing import Any
+
 from datetime import datetime, timezone
+from typing import Any
+
 from fastapi import HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-from app.models.users import User
+
 from app.models.user_profiles import OnboardingAnswer, UserProfile
+from app.models.users import User
 from app.schemas.auth import OnboardingCreate
 from app.services.risk_profile import calculate_investor_risk_profile
 
-async def record_onboarding_answers(answers: OnboardingCreate, current_user: User, db: AsyncSession) -> Any:
+
+async def record_onboarding_answers(
+    answers: OnboardingCreate, current_user: User, db: AsyncSession
+) -> Any:
     risk_cat, risk_score, breakdown = calculate_investor_risk_profile(answers)
 
     # 2. Update or insert OnboardingAnswer
@@ -89,5 +95,3 @@ async def get_onboarding_status(current_user: User, db: AsyncSession) -> Any:
             detail="Onboarding survey not completed yet",
         )
     return onboarding
-
-

@@ -1,14 +1,18 @@
 """Portfolio application workflows; HTTP dependency wiring lives in api/v1."""
+
 from typing import Any
+
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-from app.services.market_data_service import get_market_provider
+
+from app.models.trading import Holding, Portfolio
 from app.models.users import User
 from app.models.wallets import Wallet
-from app.models.trading import Portfolio, Holding
 from app.schemas.trading import HoldingOut, PortfolioSummaryOut
+from app.services.market_data_service import get_market_provider
 
 market_provider = get_market_provider()
+
 
 async def get_portfolio_summary(current_user: User, db: AsyncSession) -> Any:
     wallet_res = await db.execute(select(Wallet).where(Wallet.user_id == current_user.id))
@@ -96,5 +100,3 @@ async def get_portfolio_holdings(current_user: User, db: AsyncSession) -> Any:
         )
 
     return results
-
-

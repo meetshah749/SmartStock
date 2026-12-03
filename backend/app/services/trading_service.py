@@ -1,20 +1,26 @@
 """Orders application workflows; HTTP dependency wiring lives in api/v1."""
+
+from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from typing import Any
+
 from fastapi import HTTPException, status
-from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
-from app.services.market_data_service import get_market_provider
+
+from app.models.trading import Holding, Order, Portfolio, VirtualTrade
 from app.models.users import User
 from app.models.wallets import Wallet, WalletLedger
-from app.models.trading import Portfolio, Holding, Order, VirtualTrade
 from app.schemas.trading import OrderCreate, OrderOut
+from app.services.market_data_service import get_market_provider
 
 market_provider = get_market_provider()
 
+
 def execution_price_paise(quote: dict) -> int:
     if quote.get("currency", "INR") != "INR":
-        raise HTTPException(status_code=400, detail="Only INR stocks can be traded with the INR virtual wallet")
+        raise HTTPException(
+            status_code=400, detail="Only INR stocks can be traded with the INR virtual wallet"
+        )
     try:
         price = Decimal(str(quote["price"]))
         if not price.is_finite() or price <= 0:
@@ -26,11 +32,13 @@ def execution_price_paise(quote: dict) -> int:
     except (KeyError, InvalidOperation, ValueError, OverflowError):
         raise HTTPException(status_code=503, detail="A valid execution quote is unavailable")
 
+
 async def lock_wallet(db: AsyncSession, user_id: str) -> Wallet:
     # An UPDATE acquires a write lock on SQLite and a row lock on PostgreSQL.
     # Always acquire this before reading holdings to serialize each user's orders.
     result = await db.execute(
-        update(Wallet).where(Wallet.user_id == user_id)
+        update(Wallet)
+        .where(Wallet.user_id == user_id)
         .values(balance_paise=Wallet.balance_paise)
         .returning(Wallet)
         .execution_options(populate_existing=True)
@@ -39,6 +47,7 @@ async def lock_wallet(db: AsyncSession, user_id: str) -> Wallet:
     if wallet is None:
         raise HTTPException(status_code=400, detail="User wallet not found")
     return wallet
+
 
 async def buy_virtual_shares(order_in: OrderCreate, current_user: User, db: AsyncSession) -> Any:
     quote = await market_provider.get_stock_quote(order_in.symbol)
@@ -160,7 +169,9 @@ async def buy_virtual_shares(order_in: OrderCreate, current_user: User, db: Asyn
 async def sell_virtual_shares(order_in: OrderCreate, current_user: User, db: AsyncSession) -> Any:
     quote = await market_provider.get_stock_quote(order_in.symbol)
     if not quote:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Stock '{order_in.symbol}' not found")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail=f"Stock '{order_in.symbol}' not found"
+        )
 
     exec_price_paise = execution_price_paise(quote)
     total_proceeds_paise = exec_price_paise * order_in.quantity
@@ -172,7 +183,10 @@ async def sell_virtual_shares(order_in: OrderCreate, current_user: User, db: Asy
     portfolio = port_res.scalar_one_or_none()
 
     if not portfolio:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="You do not own any shares of this stock")
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="You do not own any shares of this stock",
+        )
 
     hold_stmt = select(Holding).where(
         Holding.portfolio_id == portfolio.id,
@@ -286,5 +300,3 @@ async def list_user_orders(current_user: User, db: AsyncSession) -> Any:
         )
         for o in orders
     ]
-
-

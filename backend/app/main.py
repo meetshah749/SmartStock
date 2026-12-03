@@ -1,14 +1,16 @@
 from contextlib import asynccontextmanager
+
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
+import app.models  # noqa: F401 -- register ORM tables and relationships
 from app.api.v1.router import api_router
-
 from app.core.config import settings
 from app.core.logging import logger
 from app.database.schema import ensure_db_schema
-import app.models  # noqa: F401 -- register ORM tables and relationships
+from app.database.session import async_engine
+from app.services.market_data_service import close_market_provider
 
 
 @asynccontextmanager
@@ -16,8 +18,12 @@ async def lifespan(app: FastAPI):
     logger.info(f"Starting {settings.PROJECT_NAME} backend in [{settings.ENVIRONMENT}] mode...")
     await ensure_db_schema()
     logger.info("Database schemas and migrations initialized.")
-    yield
-    logger.info("Shutting down backend services...")
+    try:
+        yield
+    finally:
+        await close_market_provider()
+        await async_engine.dispose()
+        logger.info("Shutting down backend services...")
 
 
 app = FastAPI(
@@ -54,6 +60,7 @@ async def global_exception_handler(request: Request, exc: Exception):
 
 
 app.include_router(api_router, prefix=settings.API_V1_STR)
+
 
 @app.get("/", include_in_schema=False)
 async def root():

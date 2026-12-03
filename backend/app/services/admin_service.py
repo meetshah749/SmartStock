@@ -1,19 +1,27 @@
 """Admin application workflows; HTTP dependency wiring lives in api/v1."""
+
 from typing import Any
+
 from fastapi import HTTPException
-from sqlalchemy import select, func, desc
+from sqlalchemy import desc, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.models.trading import Order
 from app.models.users import User
 from app.models.wallets import Wallet, WalletLedger
-from app.models.trading import Order
-from app.schemas.admin import AdminUserOut, WalletAdjustRequest, SystemAnalyticsOut, SystemOrderOut
+from app.schemas.admin import AdminUserOut, SystemAnalyticsOut, SystemOrderOut, WalletAdjustRequest
+
 
 async def get_system_analytics(admin: User, db: AsyncSession) -> Any:
     """Get high-level system analytics for the SmartStock AI platform."""
     # User counts
     users_total = (await db.execute(select(func.count(User.id)))).scalar() or 0
-    users_active = (await db.execute(select(func.count(User.id)).where(User.is_active == True))).scalar() or 0
-    users_admin = (await db.execute(select(func.count(User.id)).where(User.is_admin == True))).scalar() or 0
+    users_active = (
+        await db.execute(select(func.count(User.id)).where(User.is_active == True))
+    ).scalar() or 0
+    users_admin = (
+        await db.execute(select(func.count(User.id)).where(User.is_admin == True))
+    ).scalar() or 0
 
     # Orders count
     orders_count = (await db.execute(select(func.count(Order.id)))).scalar() or 0
@@ -102,7 +110,9 @@ async def toggle_user_admin_privilege(user_id: str, admin: User, db: AsyncSessio
     return {"message": f"User {user.email} is now an {role_str}.", "is_admin": user.is_admin}
 
 
-async def adjust_user_wallet_balance(user_id: str, payload: WalletAdjustRequest, admin: User, db: AsyncSession) -> Any:
+async def adjust_user_wallet_balance(
+    user_id: str, payload: WalletAdjustRequest, admin: User, db: AsyncSession
+) -> Any:
     """Adjust or set demo wallet balance in Rupees for a specified user."""
     stmt = select(Wallet).where(Wallet.user_id == user_id)
     res = await db.execute(stmt)
@@ -138,7 +148,7 @@ async def adjust_user_wallet_balance(user_id: str, payload: WalletAdjustRequest,
     await db.refresh(wallet)
 
     return {
-        "message": f"Successfully updated wallet balance.",
+        "message": "Successfully updated wallet balance.",
         "user_id": user_id,
         "new_balance_rupees": wallet.balance_paise / 100.0,
     }
@@ -173,5 +183,3 @@ async def list_system_orders(skip: int, limit: int, admin: User, db: AsyncSessio
             )
         )
     return out
-
-

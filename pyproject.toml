@@ -1,0 +1,12 @@
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+src = ["backend", "ml/src"]
+extend-exclude = ["backend/alembic/versions"]
+
+[tool.ruff.lint]
+select = ["E4", "E9", "F", "I"]
+
+[tool.ruff.lint.per-file-ignores]
+# Test environment must be set before importing settings or the application.
+"backend/tests/conftest.py" = ["E402"]

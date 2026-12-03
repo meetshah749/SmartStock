@@ -5,11 +5,24 @@ from typing import Literal
 from pydantic import BaseModel, Field, model_validator
 
 Indicator = Literal[
-    "SMA20", "SMA50", "SMA200", "EMA20", "EMA50", "RSI", "MACD", "MACD_SIGNAL",
-    "BOLLINGER_UPPER", "BOLLINGER_MIDDLE", "BOLLINGER_LOWER", "ATR", "VOLUME",
+    "SMA20",
+    "SMA50",
+    "SMA200",
+    "EMA20",
+    "EMA50",
+    "RSI",
+    "MACD",
+    "MACD_SIGNAL",
+    "BOLLINGER_UPPER",
+    "BOLLINGER_MIDDLE",
+    "BOLLINGER_LOWER",
+    "ATR",
+    "VOLUME",
 ]
 Operator = Literal[">", "<", ">=", "<=", "crosses_above", "crosses_below"]
-StrategyType = Literal["golden_cross", "rsi_momentum", "macd_trend", "conservative_trend", "buy_hold", "custom"]
+StrategyType = Literal[
+    "golden_cross", "rsi_momentum", "macd_trend", "conservative_trend", "buy_hold", "custom"
+]
 
 
 class CustomCondition(BaseModel):
@@ -64,10 +77,18 @@ class BacktestRequest(BaseModel):
         if self.start_date >= self.end_date:
             raise ValueError("Start date must be earlier than end date.")
         if self.end_date >= date.today():
-            raise ValueError("End date must be before today because the backtest uses completed historical candles.")
+            raise ValueError(
+                "End date must be before today because the backtest uses completed historical candles."
+            )
         if (self.end_date - self.start_date).days > 365 * 15:
-            raise ValueError("Backtest periods are limited to 15 years to keep provider requests and simulations bounded.")
-        if not self.initial_capital.is_finite() or not self.transaction_cost_pct.is_finite() or not self.slippage_pct.is_finite():
+            raise ValueError(
+                "Backtest periods are limited to 15 years to keep provider requests and simulations bounded."
+            )
+        if (
+            not self.initial_capital.is_finite()
+            or not self.transaction_cost_pct.is_finite()
+            or not self.slippage_pct.is_finite()
+        ):
             raise ValueError("Capital, costs, and slippage must be finite numbers.")
         return self
 

@@ -1,5 +1,5 @@
-from datetime import datetime, timezone, timedelta, time
-from typing import Dict, Any
+from datetime import datetime, time, timedelta, timezone
+from typing import Any, Dict
 
 # Indian Standard Time (IST) offset: UTC + 5:30
 IST_OFFSET = timedelta(hours=5, minutes=30)
@@ -7,18 +7,18 @@ IST_TZ = timezone(IST_OFFSET, name="Asia/Kolkata")
 
 # Standard recognized NSE/BSE public holidays (month, day)
 NSE_HOLIDAYS_MM_DD = {
-    (1, 26),   # Republic Day
-    (3, 8),    # Mahashivratri (approx)
-    (3, 25),   # Holi (approx)
-    (3, 29),   # Good Friday (approx)
-    (4, 11),   # Eid-ul-Fitr (approx)
-    (4, 17),   # Ram Navami (approx)
-    (5, 1),    # Maharashtra Day
-    (6, 17),   # Bakri Eid (approx)
-    (7, 17),   # Muharram (approx)
-    (8, 15),   # Independence Day
-    (10, 2),   # Mahatma Gandhi Jayanti
-    (11, 1),   # Diwali Laxmi Pujan (approx)
+    (1, 26),  # Republic Day
+    (3, 8),  # Mahashivratri (approx)
+    (3, 25),  # Holi (approx)
+    (3, 29),  # Good Friday (approx)
+    (4, 11),  # Eid-ul-Fitr (approx)
+    (4, 17),  # Ram Navami (approx)
+    (5, 1),  # Maharashtra Day
+    (6, 17),  # Bakri Eid (approx)
+    (7, 17),  # Muharram (approx)
+    (8, 15),  # Independence Day
+    (10, 2),  # Mahatma Gandhi Jayanti
+    (11, 1),  # Diwali Laxmi Pujan (approx)
     (11, 15),  # Gurunanak Jayanti (approx)
     (12, 25),  # Christmas
 }
@@ -34,7 +34,9 @@ def format_ist_timestamp(dt: datetime) -> str:
     return dt.strftime("%H:%M:%S IST")
 
 
-def get_market_status(provider_is_live: bool = False, provider_name: str = "TrueData") -> Dict[str, Any]:
+def get_market_status(
+    provider_is_live: bool = False, provider_name: str = "TrueData"
+) -> Dict[str, Any]:
     """
     Calculate the accurate market status for Indian stock exchanges (NSE/BSE).
     Returns operational phase, formatted timestamp, schedule notes, and provider status.
@@ -79,7 +81,9 @@ def get_market_status(provider_is_live: bool = False, provider_name: str = "True
             is_trading_active = False
         elif market_open <= current_time <= market_close:
             market_phase = "MARKET OPEN"
-            phase_description = "Continuous trading session active on NSE & BSE (09:15 AM - 03:30 PM IST)."
+            phase_description = (
+                "Continuous trading session active on NSE & BSE (09:15 AM - 03:30 PM IST)."
+            )
             is_trading_active = True
         elif market_close < current_time <= post_market_end:
             market_phase = "POST-MARKET"
@@ -87,7 +91,9 @@ def get_market_status(provider_is_live: bool = False, provider_name: str = "True
             is_trading_active = False
         else:
             market_phase = "MARKET CLOSED"
-            phase_description = "Trading session closed for the day. Resumes next business day at 09:15 AM IST."
+            phase_description = (
+                "Trading session closed for the day. Resumes next business day at 09:15 AM IST."
+            )
             is_trading_active = False
 
     # Provider health and live availability flag

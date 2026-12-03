@@ -1,42 +1,47 @@
 """Auth application workflows; HTTP dependency wiring lives in api/v1."""
-import secrets
+
 import hashlib
+import secrets
 from datetime import datetime, timedelta, timezone
 from typing import Any
+
 from fastapi import HTTPException, Request, status
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.core.config import settings
 from app.core.logging import logger
-from app.services.email_service import send_email
 from app.core.security import (
-    get_password_hash,
-    verify_password,
     create_access_token,
     create_refresh_token,
     decode_token,
+    get_password_hash,
+    verify_password,
 )
+from app.models.auth_tokens import EmailVerification, PasswordResetToken, RefreshToken
+from app.models.consents import ConsentRecord
+from app.models.user_profiles import UserProfile
 from app.models.users import User
 from app.models.wallets import Wallet, WalletLedger
-from app.models.consents import ConsentRecord
-from app.models.auth_tokens import EmailVerification, PasswordResetToken, RefreshToken
-from app.models.user_profiles import UserProfile
 from app.schemas.auth import (
-    UserRegister,
-    UserLogin,
-    TokenResponse,
-    UserOut,
-    RefreshTokenRequest,
-    VerifyEmailRequest,
-    ResendVerificationRequest,
     ForgotPasswordRequest,
+    RefreshTokenRequest,
+    ResendVerificationRequest,
     ResetPasswordRequest,
+    TokenResponse,
+    UserLogin,
+    UserOut,
+    UserRegister,
+    VerifyEmailRequest,
 )
+from app.services.email_service import send_email
+
 
 def ensure_utc(dt: datetime) -> datetime:
     if dt.tzinfo is None:
         return dt.replace(tzinfo=timezone.utc)
     return dt
+
 
 async def register(user_in: UserRegister, request: Request, db: AsyncSession) -> Any:
     if not (user_in.terms_of_service and user_in.privacy_policy and user_in.risk_disclaimer):
@@ -137,8 +142,14 @@ async def register(user_in: UserRegister, request: Request, db: AsyncSession) ->
         wallet_balance_rupees=wallet.balance_paise / 100.0,
     )
 
-    smtp_active = await send_email(user.email, "Verify your SmartStock email", f"Your verification code is {verification_code}. It expires in 24 hours.")
-    email_status = "sent" if smtp_active else ("delivery_failed" if settings.SMTP_HOST else "not_configured")
+    smtp_active = await send_email(
+        user.email,
+        "Verify your SmartStock email",
+        f"Your verification code is {verification_code}. It expires in 24 hours.",
+    )
+    email_status = (
+        "sent" if smtp_active else ("delivery_failed" if settings.SMTP_HOST else "not_configured")
+    )
     dev_msg = (
         "Verification email dispatched to your inbox."
         if smtp_active
@@ -151,8 +162,12 @@ async def register(user_in: UserRegister, request: Request, db: AsyncSession) ->
         token_type="bearer",
         user=user_out,
         email_status=email_status,
-        dev_verification_code=verification_code if settings.DEBUG and settings.ENVIRONMENT == "development" and not smtp_active else None,
-        dev_verification_token=verification.token if settings.DEBUG and settings.ENVIRONMENT == "development" and not smtp_active else None,
+        dev_verification_code=verification_code
+        if settings.DEBUG and settings.ENVIRONMENT == "development" and not smtp_active
+        else None,
+        dev_verification_token=verification.token
+        if settings.DEBUG and settings.ENVIRONMENT == "development" and not smtp_active
+        else None,
         message=dev_msg,
     )
 
@@ -282,20 +297,29 @@ async def refresh_token(req: RefreshTokenRequest, db: AsyncSession) -> Any:
     user_id = payload.get("sub")
     token_hash = hashlib.sha256(req.refresh_token.encode()).hexdigest()
 
-    stmt = update(RefreshToken).where(
-        RefreshToken.token_hash == token_hash,
-        RefreshToken.is_revoked == False,
-        RefreshToken.user_id == user_id,
-    ).values(is_revoked=True).returning(RefreshToken)
+    stmt = (
+        update(RefreshToken)
+        .where(
+            RefreshToken.token_hash == token_hash,
+            RefreshToken.is_revoked == False,
+            RefreshToken.user_id == user_id,
+        )
+        .values(is_revoked=True)
+        .returning(RefreshToken)
+    )
     result = await db.execute(stmt)
     db_token = result.scalar_one_or_none()
 
     if not db_token or ensure_utc(db_token.expires_at) < datetime.now(timezone.utc):
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Refresh token expired or revoked")
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED, detail="Refresh token expired or revoked"
+        )
 
     user = await db.get(User, user_id)
     if not user or not user.is_active:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found or inactive")
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found or inactive"
+        )
 
     new_access = create_access_token(subject=user.id)
     new_raw_refresh = create_refresh_token(subject=user.id)
@@ -355,11 +379,13 @@ async def verify_email(req: VerifyEmailRequest, db: AsyncSession) -> Any:
         return {"message": "Email is already verified.", "is_verified": True}
 
     if req.code:
-        verif_cond = (EmailVerification.code == req.code)
+        verif_cond = EmailVerification.code == req.code
     elif req.token:
-        verif_cond = (EmailVerification.token == req.token)
+        verif_cond = EmailVerification.token == req.token
     else:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Verification code or token required")
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail="Verification code or token required"
+        )
 
     verif_stmt = select(EmailVerification).where(
         EmailVerification.user_id == user.id,
@@ -370,7 +396,9 @@ async def verify_email(req: VerifyEmailRequest, db: AsyncSession) -> Any:
     verif = verif_res.scalar_one_or_none()
 
     if not verif or ensure_utc(verif.expires_at) < datetime.now(timezone.utc):
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid or expired verification code")
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid or expired verification code"
+        )
 
     verif.is_used = True
     user.is_verified = True
@@ -391,9 +419,14 @@ async def resend_verification(req: ResendVerificationRequest, db: AsyncSession) 
 
     verification_code = f"{secrets.randbelow(900000) + 100000}"
     token = secrets.token_urlsafe(32)
-    await db.execute(update(EmailVerification).where(
-        EmailVerification.user_id == user.id, EmailVerification.is_used == False,
-    ).values(is_used=True))
+    await db.execute(
+        update(EmailVerification)
+        .where(
+            EmailVerification.user_id == user.id,
+            EmailVerification.is_used == False,
+        )
+        .values(is_used=True)
+    )
     verification = EmailVerification(
         user_id=user.id,
         code=verification_code,
@@ -403,16 +436,26 @@ async def resend_verification(req: ResendVerificationRequest, db: AsyncSession) 
     db.add(verification)
     await db.commit()
 
-    smtp_active = await send_email(user.email, "Verify your SmartStock email", f"Your verification code is {verification_code}. It expires in 24 hours.")
+    smtp_active = await send_email(
+        user.email,
+        "Verify your SmartStock email",
+        f"Your verification code is {verification_code}. It expires in 24 hours.",
+    )
     return {
         "message": (
             "Verification email dispatched to your inbox."
             if smtp_active
             else "Verification email unavailable. Please try resending later."
         ),
-        "email_status": "sent" if smtp_active else ("delivery_failed" if settings.SMTP_HOST else "not_configured"),
-        "dev_verification_code": verification_code if settings.DEBUG and settings.ENVIRONMENT == "development" and not smtp_active else None,
-        "dev_verification_token": token if settings.DEBUG and settings.ENVIRONMENT == "development" and not smtp_active else None,
+        "email_status": "sent"
+        if smtp_active
+        else ("delivery_failed" if settings.SMTP_HOST else "not_configured"),
+        "dev_verification_code": verification_code
+        if settings.DEBUG and settings.ENVIRONMENT == "development" and not smtp_active
+        else None,
+        "dev_verification_token": token
+        if settings.DEBUG and settings.ENVIRONMENT == "development" and not smtp_active
+        else None,
     }
 
 
@@ -424,9 +467,14 @@ async def forgot_password(req: ForgotPasswordRequest, db: AsyncSession) -> Any:
         return {"message": "If the email is registered, a password reset link has been issued."}
 
     reset_token = secrets.token_urlsafe(32)
-    await db.execute(update(PasswordResetToken).where(
-        PasswordResetToken.user_id == user.id, PasswordResetToken.is_used == False,
-    ).values(is_used=True))
+    await db.execute(
+        update(PasswordResetToken)
+        .where(
+            PasswordResetToken.user_id == user.id,
+            PasswordResetToken.is_used == False,
+        )
+        .values(is_used=True)
+    )
 
     reset_entry = PasswordResetToken(
         user_id=user.id,
@@ -437,11 +485,17 @@ async def forgot_password(req: ForgotPasswordRequest, db: AsyncSession) -> Any:
     await db.commit()
 
     logger.info(f"Password reset token generated for {user.email}")
-    await send_email(user.email, "Reset your SmartStock password", f"Open {settings.FRONTEND_URL.rstrip('/')}/reset-password?token={reset_token} to reset your password. This link expires in one hour.")
+    await send_email(
+        user.email,
+        "Reset your SmartStock password",
+        f"Open {settings.FRONTEND_URL.rstrip('/')}/reset-password?token={reset_token} to reset your password. This link expires in one hour.",
+    )
 
     return {
         "message": "If the email is registered, a password reset link has been issued.",
-        "dev_reset_token": reset_token if settings.DEBUG and settings.ENVIRONMENT == "development" else None,
+        "dev_reset_token": reset_token
+        if settings.DEBUG and settings.ENVIRONMENT == "development"
+        else None,
     }
 
 
@@ -454,7 +508,9 @@ async def reset_password(req: ResetPasswordRequest, db: AsyncSession) -> Any:
     reset_record = res.scalar_one_or_none()
 
     if not reset_record or ensure_utc(reset_record.expires_at) < datetime.now(timezone.utc):
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid or expired reset token")
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid or expired reset token"
+        )
 
     user = await db.get(User, reset_record.user_id)
     if not user:
@@ -462,10 +518,12 @@ async def reset_password(req: ResetPasswordRequest, db: AsyncSession) -> Any:
 
     user.hashed_password = get_password_hash(req.new_password)
     reset_record.is_used = True
-    await db.execute(update(RefreshToken).where(RefreshToken.user_id == user.id).values(is_revoked=True))
-    await db.execute(update(PasswordResetToken).where(PasswordResetToken.user_id == user.id).values(is_used=True))
+    await db.execute(
+        update(RefreshToken).where(RefreshToken.user_id == user.id).values(is_revoked=True)
+    )
+    await db.execute(
+        update(PasswordResetToken).where(PasswordResetToken.user_id == user.id).values(is_used=True)
+    )
     await db.commit()
 
     return {"message": "Password reset successfully. You may now log in with your new password."}
-
-

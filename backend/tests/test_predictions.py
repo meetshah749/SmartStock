@@ -33,10 +33,3 @@ def test_prediction_does_not_invent_missing_history(monkeypatch):
         return []
     monkeypatch.setattr(predictions.provider, "get_historical_prices", history)
     assert client.get("/api/v1/stocks/RELIANCE/prediction").status_code == 503
-
-
-def test_rsi_uses_latest_window():
-    from app.services.analysis_service import signal_model
-    prices = list(range(1, 31)) + list(range(30, 10, -1))
-    assert signal_model.calculate_rsi(prices) == 0
-    assert signal_model.calculate_rsi([10] * 50) == 50

@@ -1,6 +1,8 @@
 from typing import Any, List
+
 from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.core.security import get_current_active_user
 from app.database.session import get_async_db
 from app.models.users import User
@@ -8,6 +10,7 @@ from app.schemas.trading import HoldingOut, PortfolioSummaryOut
 from app.services import portfolio_service
 
 router = APIRouter(prefix="/portfolio", tags=["Portfolio & Holdings"])
+
 
 @router.get("", response_model=PortfolioSummaryOut)
 async def get_portfolio_summary(
@@ -24,5 +27,3 @@ async def get_portfolio_holdings(
     db: AsyncSession = Depends(get_async_db),
 ) -> Any:
     return await portfolio_service.get_portfolio_holdings(current_user=current_user, db=db)
-
-

@@ -3,7 +3,8 @@ Canonical Symbol Mapping for Indian Stock Exchanges (NSE/BSE).
 Normalizes tickers, handles user search variations, and maps to external provider instruments.
 """
 
-from typing import Dict, Any
+from typing import Any, Dict
+
 from app.market.equity_universe import INDIAN_EQUITY_ALIASES, INDIAN_EQUITY_UNIVERSE
 
 # Standardized Instrument Catalog for SmartStock AI
@@ -237,10 +238,9 @@ SYMBOL_ALIASES: Dict[str, str] = {
     "NIFTY BANK": "BANKNIFTY",
 }
 SYMBOL_ALIASES.update(INDIAN_EQUITY_ALIASES)
-SYMBOL_ALIASES.update({
-    details["company_name"].upper(): symbol
-    for symbol, details in INDIAN_EQUITY_UNIVERSE.items()
-})
+SYMBOL_ALIASES.update(
+    {details["company_name"].upper(): symbol for symbol, details in INDIAN_EQUITY_UNIVERSE.items()}
+)
 
 
 def normalize_symbol(query: str) -> str:

@@ -1,54 +1,99 @@
 """Backtesting application workflows; HTTP dependency wiring lives in api/v1."""
+
 import asyncio
 import logging
 from datetime import datetime, time, timedelta, timezone
 from decimal import Decimal
 from typing import Any
 from uuid import uuid4
+
 import httpx
 from fastapi import HTTPException
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.core.config import settings
 from app.integrations.market_data.yahoo_provider import YahooFinanceProvider
 from app.models.backtesting import BacktestRun
 from app.models.users import User
 from app.schemas.backtesting import BacktestAnalysisRequest, BacktestRequest
-from smartstock_ml.backtesting.engine import run_backtest, validate_candles
 from app.services.market_data_service import get_market_provider
+from smartstock_ml.backtesting.engine import run_backtest, validate_candles
 
 logger = logging.getLogger(__name__)
 
 PRESETS: dict[str, dict[str, Any]] = {
-    "golden_cross": {"type": "golden_cross", "name": "Golden Cross", "entry_text": "SMA20 crosses above SMA50", "exit_text": "SMA20 crosses below SMA50"},
-    "rsi_momentum": {"type": "rsi_momentum", "name": "RSI Momentum", "entry_text": "RSI crosses above 30", "exit_text": "RSI crosses above 70"},
-    "macd_trend": {"type": "macd_trend", "name": "MACD Trend", "entry_text": "MACD crosses above Signal", "exit_text": "MACD crosses below Signal"},
-    "conservative_trend": {"type": "conservative_trend", "name": "Conservative Trend", "entry_text": "SMA50 > SMA200 and RSI is 40–65", "exit_text": "SMA50 < SMA200"},
-    "buy_hold": {"type": "buy_hold", "name": "Buy & Hold", "entry_text": "Buy at the first period open", "exit_text": "Liquidate at the final period close"},
+    "golden_cross": {
+        "type": "golden_cross",
+        "name": "Golden Cross",
+        "entry_text": "SMA20 crosses above SMA50",
+        "exit_text": "SMA20 crosses below SMA50",
+    },
+    "rsi_momentum": {
+        "type": "rsi_momentum",
+        "name": "RSI Momentum",
+        "entry_text": "RSI crosses above 30",
+        "exit_text": "RSI crosses above 70",
+    },
+    "macd_trend": {
+        "type": "macd_trend",
+        "name": "MACD Trend",
+        "entry_text": "MACD crosses above Signal",
+        "exit_text": "MACD crosses below Signal",
+    },
+    "conservative_trend": {
+        "type": "conservative_trend",
+        "name": "Conservative Trend",
+        "entry_text": "SMA50 > SMA200 and RSI is 40–65",
+        "exit_text": "SMA50 < SMA200",
+    },
+    "buy_hold": {
+        "type": "buy_hold",
+        "name": "Buy & Hold",
+        "entry_text": "Buy at the first period open",
+        "exit_text": "Liquidate at the final period close",
+    },
 }
 
+
 def _serialize_strategy(config) -> dict[str, Any]:
-    strategy = {"type": config.type, "name": config.name or PRESETS.get(config.type, {}).get("name", "Custom strategy")}
+    strategy = {
+        "type": config.type,
+        "name": config.name or PRESETS.get(config.type, {}).get("name", "Custom strategy"),
+    }
     if config.type == "custom":
         strategy["entry"] = {
             "join": config.entry.join,
             "conditions": [
-                {"left": item.left, "operator": item.operator,
-                 "right": {"indicator": item.right_indicator} if item.right_indicator else float(item.right_value)}
+                {
+                    "left": item.left,
+                    "operator": item.operator,
+                    "right": {"indicator": item.right_indicator}
+                    if item.right_indicator
+                    else float(item.right_value),
+                }
                 for item in config.entry.conditions
             ],
         }
         strategy["exit"] = {
             "join": config.exit.join,
             "conditions": [
-                {"left": item.left, "operator": item.operator,
-                 "right": {"indicator": item.right_indicator} if item.right_indicator else float(item.right_value)}
+                {
+                    "left": item.left,
+                    "operator": item.operator,
+                    "right": {"indicator": item.right_indicator}
+                    if item.right_indicator
+                    else float(item.right_value),
+                }
                 for item in config.exit.conditions
             ],
         }
     return strategy
 
-async def _fetch_daily_history(symbol: str, exchange: str | None, start_date, end_date) -> tuple[list[dict[str, Any]], str]:
+
+async def _fetch_daily_history(
+    symbol: str, exchange: str | None, start_date, end_date
+) -> tuple[list[dict[str, Any]], str]:
     provider = get_market_provider()
     provider_name = provider.provider_name()
     if not isinstance(provider, YahooFinanceProvider):
@@ -60,14 +105,22 @@ async def _fetch_daily_history(symbol: str, exchange: str | None, start_date, en
     try:
         quote = await asyncio.wait_for(provider.get_stock_quote(symbol), timeout=15)
     except asyncio.TimeoutError as exc:
-        raise HTTPException(status_code=504, detail="Quote lookup timed out before the historical simulation could start.") from exc
+        raise HTTPException(
+            status_code=504,
+            detail="Quote lookup timed out before the historical simulation could start.",
+        ) from exc
     except Exception as exc:
         logger.exception("Backtest quote lookup failed for %s", symbol)
-        raise HTTPException(status_code=502, detail="The market-data provider failed to verify this stock.") from exc
+        raise HTTPException(
+            status_code=502, detail="The market-data provider failed to verify this stock."
+        ) from exc
     if not quote:
         raise HTTPException(status_code=422, detail=f"No verified quote was returned for {symbol}.")
     if quote.get("currency") != "INR":
-        raise HTTPException(status_code=422, detail="The Backtesting Lab currently supports INR-denominated NSE/BSE equities only.")
+        raise HTTPException(
+            status_code=422,
+            detail="The Backtesting Lab currently supports INR-denominated NSE/BSE equities only.",
+        )
 
     ticker_symbol = symbol.strip().upper()
     is_index = ticker_symbol == "NIFTY50"
@@ -89,14 +142,26 @@ async def _fetch_daily_history(symbol: str, exchange: str | None, start_date, en
             timeout=45,
         )
     except asyncio.TimeoutError as exc:
-        raise HTTPException(status_code=504, detail="Historical market-data request timed out. Please retry with a shorter period.") from exc
+        raise HTTPException(
+            status_code=504,
+            detail="Historical market-data request timed out. Please retry with a shorter period.",
+        ) from exc
     except Exception as exc:
         logger.exception("Backtest history retrieval failed for %s", ticker_symbol)
-        raise HTTPException(status_code=502, detail="The historical-data provider failed to retrieve this period.") from exc
+        raise HTTPException(
+            status_code=502, detail="The historical-data provider failed to retrieve this period."
+        ) from exc
 
-    real_rows = [row for row in candles if row.get("source") == "Yahoo Finance" and row.get("data_status") != "DEVELOPMENT DATA"]
+    real_rows = [
+        row
+        for row in candles
+        if row.get("source") == "Yahoo Finance" and row.get("data_status") != "DEVELOPMENT DATA"
+    ]
     if not real_rows:
-        raise HTTPException(status_code=422, detail="Backtest unavailable because real historical OHLCV data for the selected stock/period is unavailable.")
+        raise HTTPException(
+            status_code=422,
+            detail="Backtest unavailable because real historical OHLCV data for the selected stock/period is unavailable.",
+        )
     selected = []
     for row in real_rows:
         try:
@@ -107,24 +172,58 @@ async def _fetch_daily_history(symbol: str, exchange: str | None, start_date, en
         if start_date <= row_date <= end_date:
             selected.append(row)
     if len(selected) < 2:
-        raise HTTPException(status_code=422, detail="Backtest unavailable because fewer than two real daily candles exist in the selected period.")
+        raise HTTPException(
+            status_code=422,
+            detail="Backtest unavailable because fewer than two real daily candles exist in the selected period.",
+        )
     return real_rows, ticker_symbol
 
+
 async def list_strategies(_: User) -> list[dict[str, Any]]:
-    return list(PRESETS.values()) + [{"type": "custom", "name": "Custom Strategy", "entry_text": "Build your own conditions", "exit_text": "Build your own conditions"}]
+    return list(PRESETS.values()) + [
+        {
+            "type": "custom",
+            "name": "Custom Strategy",
+            "entry_text": "Build your own conditions",
+            "exit_text": "Build your own conditions",
+        }
+    ]
 
 
-async def run_historical_backtest(payload: BacktestRequest, current_user: User, db: AsyncSession) -> dict[str, Any]:
+async def run_historical_backtest(
+    payload: BacktestRequest, current_user: User, db: AsyncSession
+) -> dict[str, Any]:
     """Run an authenticated deterministic backtest using real date-bounded daily candles."""
     strategy = _serialize_strategy(payload.strategy)
     if strategy["type"] == "custom":
-        allowed = {"SMA20", "SMA50", "SMA200", "EMA20", "EMA50", "RSI", "MACD", "MACD_SIGNAL", "BOLLINGER_UPPER", "BOLLINGER_MIDDLE", "BOLLINGER_LOWER", "ATR", "VOLUME"}
+        allowed = {
+            "SMA20",
+            "SMA50",
+            "SMA200",
+            "EMA20",
+            "EMA50",
+            "RSI",
+            "MACD",
+            "MACD_SIGNAL",
+            "BOLLINGER_UPPER",
+            "BOLLINGER_MIDDLE",
+            "BOLLINGER_LOWER",
+            "ATR",
+            "VOLUME",
+        }
         for group in (strategy["entry"], strategy["exit"]):
             for condition in group["conditions"]:
-                if condition["left"] not in allowed or (isinstance(condition["right"], dict) and condition["right"]["indicator"] not in allowed):
-                    raise HTTPException(status_code=422, detail="Custom strategy contains an unsupported indicator.")
+                if condition["left"] not in allowed or (
+                    isinstance(condition["right"], dict)
+                    and condition["right"]["indicator"] not in allowed
+                ):
+                    raise HTTPException(
+                        status_code=422, detail="Custom strategy contains an unsupported indicator."
+                    )
 
-    candles, market_symbol = await _fetch_daily_history(payload.symbol, payload.exchange, payload.start_date, payload.end_date)
+    candles, market_symbol = await _fetch_daily_history(
+        payload.symbol, payload.exchange, payload.start_date, payload.end_date
+    )
     start_dt = datetime.combine(payload.start_date, time.min, tzinfo=timezone.utc)
     end_dt = datetime.combine(payload.end_date + timedelta(days=1), time.min, tzinfo=timezone.utc)
     initial_capital = Decimal(payload.initial_capital).quantize(Decimal("0.01"))
@@ -133,26 +232,51 @@ async def run_historical_backtest(payload: BacktestRequest, current_user: User, 
     position_pct = Decimal(payload.position_pct)
 
     try:
-        result = run_backtest(candles, market_symbol, strategy, start_dt, end_dt, initial_capital, costs, slippage, position_pct)
+        result = run_backtest(
+            candles,
+            market_symbol,
+            strategy,
+            start_dt,
+            end_dt,
+            initial_capital,
+            costs,
+            slippage,
+            position_pct,
+        )
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
     # A same-asset buy-and-hold baseline uses the exact same daily candles,
     # costs, slippage, execution and cash constraints.
     baseline_strategy = {"type": "buy_hold", "name": "Buy & Hold"}
-    baseline = run_backtest(candles, market_symbol, baseline_strategy, start_dt, end_dt, initial_capital, costs, slippage, Decimal("100"))
+    baseline = run_backtest(
+        candles,
+        market_symbol,
+        baseline_strategy,
+        start_dt,
+        end_dt,
+        initial_capital,
+        costs,
+        slippage,
+        Decimal("100"),
+    )
     benchmark_metrics = None
     benchmark_map: dict[str, float] = {}
     try:
-        benchmark_candles, _ = await _fetch_daily_history("NIFTY50", "NSE", payload.start_date, payload.end_date)
+        benchmark_candles, _ = await _fetch_daily_history(
+            "NIFTY50", "NSE", payload.start_date, payload.end_date
+        )
         benchmark_rows = [
-            row for row in validate_candles(benchmark_candles)
+            row
+            for row in validate_candles(benchmark_candles)
             if start_dt <= row["timestamp"] < end_dt
         ]
         if len(benchmark_rows) >= 2 and benchmark_rows[0]["close"] > 0:
             base_close = benchmark_rows[0]["close"]
             benchmark_map = {
-                row["timestamp"].date().isoformat(): float(initial_capital) * row["close"] / base_close
+                row["timestamp"].date().isoformat(): float(initial_capital)
+                * row["close"]
+                / base_close
                 for row in benchmark_rows
             }
             benchmark_final = benchmark_map[benchmark_rows[-1]["timestamp"].date().isoformat()]
@@ -175,7 +299,10 @@ async def run_historical_backtest(payload: BacktestRequest, current_user: User, 
             point["benchmark_value"] = float(initial_capital) if benchmark_metrics else None
             continue
         point["buy_hold_value"] = baseline_map.get(point["date"])
-        while benchmark_cursor < len(benchmark_dates) and benchmark_dates[benchmark_cursor] <= point["date"]:
+        while (
+            benchmark_cursor < len(benchmark_dates)
+            and benchmark_dates[benchmark_cursor] <= point["date"]
+        ):
             benchmark_last_value = benchmark_map[benchmark_dates[benchmark_cursor]]
             benchmark_cursor += 1
         point["benchmark_value"] = benchmark_last_value
@@ -187,8 +314,14 @@ async def run_historical_backtest(payload: BacktestRequest, current_user: User, 
         "buy_hold_return_pct": buy_hold_return,
         "outperformance_vs_buy_hold_pct_points": round(strategy_return - buy_hold_return, 4),
         "nifty50_return_pct": benchmark_metrics["total_return_pct"] if benchmark_metrics else None,
-        "outperformance_vs_nifty50_pct_points": round(strategy_return - benchmark_metrics["total_return_pct"], 4) if benchmark_metrics else None,
-        "nifty50_unavailable_reason": None if benchmark_metrics else "NIFTY 50 benchmark unavailable for this period from the configured real-data provider.",
+        "outperformance_vs_nifty50_pct_points": round(
+            strategy_return - benchmark_metrics["total_return_pct"], 4
+        )
+        if benchmark_metrics
+        else None,
+        "nifty50_unavailable_reason": None
+        if benchmark_metrics
+        else "NIFTY 50 benchmark unavailable for this period from the configured real-data provider.",
     }
 
     strategy_comparison = []
@@ -196,17 +329,26 @@ async def run_historical_backtest(payload: BacktestRequest, current_user: User, 
         for preset in PRESETS.values():
             try:
                 compared = run_backtest(
-                    candles, market_symbol, {"type": preset["type"], "name": preset["name"]},
-                    start_dt, end_dt, initial_capital, costs, slippage, position_pct,
+                    candles,
+                    market_symbol,
+                    {"type": preset["type"], "name": preset["name"]},
+                    start_dt,
+                    end_dt,
+                    initial_capital,
+                    costs,
+                    slippage,
+                    position_pct,
                 )
-                strategy_comparison.append({
-                    "strategy": preset["name"],
-                    "return_pct": compared["metrics"]["total_return_pct"],
-                    "max_drawdown_pct": compared["metrics"]["max_drawdown_pct"],
-                    "sharpe_ratio": compared["metrics"]["sharpe_ratio"],
-                    "win_rate_pct": compared["metrics"]["win_rate_pct"],
-                    "total_trades": compared["metrics"]["total_trades"],
-                })
+                strategy_comparison.append(
+                    {
+                        "strategy": preset["name"],
+                        "return_pct": compared["metrics"]["total_return_pct"],
+                        "max_drawdown_pct": compared["metrics"]["max_drawdown_pct"],
+                        "sharpe_ratio": compared["metrics"]["sharpe_ratio"],
+                        "win_rate_pct": compared["metrics"]["win_rate_pct"],
+                        "total_trades": compared["metrics"]["total_trades"],
+                    }
+                )
             except ValueError:
                 continue
         strategy_comparison.sort(key=lambda row: row["return_pct"], reverse=True)
@@ -244,24 +386,31 @@ async def run_historical_backtest(payload: BacktestRequest, current_user: User, 
             "source": "Yahoo Finance historical OHLCV",
             "status": "HISTORICAL",
             "price_adjustment": "Yahoo Finance auto-adjusted OHLC (adjusted for provider-reported corporate actions; volume is as reported).",
-            "requested_period": {"start": payload.start_date.isoformat(), "end": payload.end_date.isoformat()},
+            "requested_period": {
+                "start": payload.start_date.isoformat(),
+                "end": payload.end_date.isoformat(),
+            },
             "warmup_days": 450,
             "retrieved_at": datetime.now(timezone.utc).isoformat(),
         },
         "notice": "Historical simulation only. Past backtest performance does not guarantee future results.",
     }
-    db.add(BacktestRun(
-        id=response_data["backtest_id"],
-        user_id=current_user.id,
-        symbol=market_symbol,
-        strategy_type=strategy["type"],
-        result_json=response_data,
-    ))
+    db.add(
+        BacktestRun(
+            id=response_data["backtest_id"],
+            user_id=current_user.id,
+            symbol=market_symbol,
+            strategy_type=strategy["type"],
+            result_json=response_data,
+        )
+    )
     await db.commit()
     return response_data
 
 
-async def analyze_backtest(payload: BacktestAnalysisRequest, current_user: User, db: AsyncSession) -> dict[str, Any]:
+async def analyze_backtest(
+    payload: BacktestAnalysisRequest, current_user: User, db: AsyncSession
+) -> dict[str, Any]:
     """Explain engine-calculated results; the model is not asked to calculate metrics."""
     query = select(BacktestRun).where(
         BacktestRun.id == payload.backtest_id,
@@ -273,7 +422,10 @@ async def analyze_backtest(payload: BacktestAnalysisRequest, current_user: User,
     result = record.result_json
     metrics = result.get("metrics")
     if not isinstance(metrics, dict) or not result.get("symbol") or not result.get("strategy"):
-        raise HTTPException(status_code=422, detail="A complete engine-generated backtest result is required for analysis.")
+        raise HTTPException(
+            status_code=422,
+            detail="A complete engine-generated backtest result is required for analysis.",
+        )
     comparison = result.get("comparison") or {}
     if not settings.AI_API_KEY:
         return {
@@ -291,9 +443,11 @@ async def analyze_backtest(payload: BacktestAnalysisRequest, current_user: User,
         "best_and_worst_trade_records": sorted(
             [trade for trade in result.get("trades", []) if trade.get("realized_pnl") is not None],
             key=lambda trade: trade["realized_pnl"],
-        )[:1] + sorted(
+        )[:1]
+        + sorted(
             [trade for trade in result.get("trades", []) if trade.get("realized_pnl") is not None],
-            key=lambda trade: trade["realized_pnl"], reverse=True,
+            key=lambda trade: trade["realized_pnl"],
+            reverse=True,
         )[:1],
     }
     system = (
@@ -314,7 +468,10 @@ async def analyze_backtest(payload: BacktestAnalysisRequest, current_user: User,
                     "max_tokens": 700,
                     "messages": [
                         {"role": "system", "content": system},
-                        {"role": "user", "content": f"Explain these verified backtest results using the required headings. Do not recalculate them:\n{grounded}"},
+                        {
+                            "role": "user",
+                            "content": f"Explain these verified backtest results using the required headings. Do not recalculate them:\n{grounded}",
+                        },
                     ],
                 },
             )
@@ -324,15 +481,25 @@ async def analyze_backtest(payload: BacktestAnalysisRequest, current_user: User,
                 raise ValueError("The AI provider returned an empty analysis.")
     except (httpx.HTTPError, KeyError, IndexError, TypeError, ValueError) as exc:
         logger.exception("Backtest AI analysis failed for user %s", current_user.id)
-        raise HTTPException(status_code=502, detail="SmartStock AI could not analyze this result right now.") from exc
+        raise HTTPException(
+            status_code=502, detail="SmartStock AI could not analyze this result right now."
+        ) from exc
     analysis = analysis.strip()
-    required_notice = "Past backtest performance does not guarantee future results. This is not financial advice."
+    required_notice = (
+        "Past backtest performance does not guarantee future results. This is not financial advice."
+    )
     if required_notice not in analysis:
         analysis = f"{analysis}\n\n{required_notice}"
-    return {"analysis": analysis, "backtest_id": result.get("backtest_id"), "mode": "AI explanation of server-calculated metrics"}
+    return {
+        "analysis": analysis,
+        "backtest_id": result.get("backtest_id"),
+        "mode": "AI explanation of server-calculated metrics",
+    }
 
 
-def _metrics_based_analysis(result: dict[str, Any], metrics: dict[str, Any], comparison: dict[str, Any]) -> str:
+def _metrics_based_analysis(
+    result: dict[str, Any], metrics: dict[str, Any], comparison: dict[str, Any]
+) -> str:
     """Honest no-key explanation generated only from persisted simulation metrics."""
     strategy_return = float(metrics.get("total_return_pct", 0))
     max_drawdown = float(metrics.get("max_drawdown_pct", 0))
@@ -342,25 +509,32 @@ def _metrics_based_analysis(result: dict[str, Any], metrics: dict[str, Any], com
     outperformance = comparison.get("outperformance_vs_buy_hold_pct_points")
     period = result.get("data", {}).get("requested_period") or {}
     period_text = f"{period.get('start', 'unknown start')} to {period.get('end', 'unknown end')}"
-    result_line = "positive" if strategy_return > 0 else "negative" if strategy_return < 0 else "flat"
+    result_line = (
+        "positive" if strategy_return > 0 else "negative" if strategy_return < 0 else "flat"
+    )
     buy_hold_line = (
         f"The strategy {'outperformed' if float(outperformance) > 0 else 'underperformed' if float(outperformance) < 0 else 'matched'} "
         f"same-stock Buy & Hold by {abs(float(outperformance)):.2f} percentage points."
-        if outperformance is not None else "A same-stock Buy & Hold comparison was not available."
+        if outperformance is not None
+        else "A same-stock Buy & Hold comparison was not available."
     )
     risk_line = (
         f"Maximum peak-to-trough drawdown was {max_drawdown:.2f}% (amount {metrics.get('max_drawdown_amount')}). "
         f"The annualized Sharpe ratio was {float(sharpe):.2f}."
-        if sharpe is not None else
-        f"Maximum peak-to-trough drawdown was {max_drawdown:.2f}% (amount {metrics.get('max_drawdown_amount')}). Sharpe is unavailable because the equity-return series was insufficient or had zero variation."
+        if sharpe is not None
+        else f"Maximum peak-to-trough drawdown was {max_drawdown:.2f}% (amount {metrics.get('max_drawdown_amount')}). Sharpe is unavailable because the equity-return series was insufficient or had zero variation."
     )
     trade_line = (
         f"The simulation closed {trades} round trips with a win rate of {float(win_rate):.2f}%."
-        if win_rate is not None else f"The simulation closed {trades} round trips; win rate is unavailable because there were no closed trades."
+        if win_rate is not None
+        else f"The simulation closed {trades} round trips; win rate is unavailable because there were no closed trades."
     )
-    strategy_name = result.get("strategy", {}).get("name", result.get("strategy", {}).get("type", "strategy"))
+    strategy_name = result.get("strategy", {}).get(
+        "name", result.get("strategy", {}).get("type", "strategy")
+    )
     weak_periods = [
-        trade for trade in result.get("trades", [])
+        trade
+        for trade in result.get("trades", [])
         if trade.get("action") == "SELL" and trade.get("realized_pnl") is not None
     ]
     trade_observation = ""
@@ -378,10 +552,14 @@ def _metrics_based_analysis(result: dict[str, Any], metrics: dict[str, Any], com
         "conservative_trend": "The SMA200 filter can delay entries and exits; this run still represents one stock and one selected period.",
         "buy_hold": "Buy & Hold remains exposed to the selected stock's full drawdowns and concentration risk.",
         "custom": "Custom rules may be overfit to the selected history; this single backtest is not independent validation.",
-    }.get(result.get("strategy", {}).get("type"), "A historical simulation cannot establish future performance.")
+    }.get(
+        result.get("strategy", {}).get("type"),
+        "A historical simulation cannot establish future performance.",
+    )
     benchmark_text = (
         f" NIFTY 50 price-index return was {comparison['nifty50_return_pct']:.2f}% under the stated index-return convention."
-        if comparison.get("nifty50_return_pct") is not None else " NIFTY 50 comparison was unavailable for this period."
+        if comparison.get("nifty50_return_pct") is not None
+        else " NIFTY 50 comparison was unavailable for this period."
     )
     return (
         f"Overall Assessment\n{strategy_name} produced a {result_line} historical return of {strategy_return:.2f}% "
@@ -394,8 +572,14 @@ def _metrics_based_analysis(result: dict[str, Any], metrics: dict[str, Any], com
         "Past backtest performance does not guarantee future results. This is not financial advice."
     )
 
+
 async def list_my_backtests(current_user: User, db: AsyncSession) -> list[dict[str, Any]]:
-    query = select(BacktestRun).where(BacktestRun.user_id == current_user.id).order_by(BacktestRun.created_at.desc()).limit(25)
+    query = (
+        select(BacktestRun)
+        .where(BacktestRun.user_id == current_user.id)
+        .order_by(BacktestRun.created_at.desc())
+        .limit(25)
+    )
     rows = (await db.execute(query)).scalars().all()
     return [
         {
@@ -412,10 +596,10 @@ async def list_my_backtests(current_user: User, db: AsyncSession) -> list[dict[s
 
 
 async def get_my_backtest(backtest_id: str, current_user: User, db: AsyncSession) -> dict[str, Any]:
-    query = select(BacktestRun).where(BacktestRun.id == backtest_id, BacktestRun.user_id == current_user.id)
+    query = select(BacktestRun).where(
+        BacktestRun.id == backtest_id, BacktestRun.user_id == current_user.id
+    )
     record = (await db.execute(query)).scalar_one_or_none()
     if record is None:
         raise HTTPException(status_code=404, detail="Backtest result not found for this account.")
     return record.result_json
-
-

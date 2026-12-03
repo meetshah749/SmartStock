@@ -34,7 +34,12 @@ INDIAN_EQUITY_ROWS = [
     ("TATASTEEL", "Tata Steel Limited", "Materials", "Steel"),
     ("JSWSTEEL", "JSW Steel Limited", "Materials", "Steel"),
     ("ADANIENT", "Adani Enterprises Limited", "Industrials", "Infrastructure & Trading"),
-    ("ADANIPORTS", "Adani Ports and Special Economic Zone Limited", "Industrials", "Ports & Logistics"),
+    (
+        "ADANIPORTS",
+        "Adani Ports and Special Economic Zone Limited",
+        "Industrials",
+        "Ports & Logistics",
+    ),
     ("ADANIPOWER", "Adani Power Limited", "Utilities", "Power Generation"),
     ("COALINDIA", "Coal India Limited", "Energy", "Coal Mining"),
     ("TATAPOWER", "Tata Power Company Limited", "Utilities", "Power & Renewables"),
@@ -68,13 +73,33 @@ INDIAN_EQUITY_ROWS = [
     ("IDFCFIRSTB", "IDFC First Bank Limited", "Financial Services", "Private Banking"),
     ("FEDERALBNK", "The Federal Bank Limited", "Financial Services", "Private Banking"),
     ("BANDHANBNK", "Bandhan Bank Limited", "Financial Services", "Private Banking"),
-    ("CHOLAFIN", "Cholamandalam Investment and Finance Company Limited", "Financial Services", "NBFC"),
+    (
+        "CHOLAFIN",
+        "Cholamandalam Investment and Finance Company Limited",
+        "Financial Services",
+        "NBFC",
+    ),
     ("SHRIRAMFIN", "Shriram Finance Limited", "Financial Services", "NBFC"),
-    ("BAJAJHLDNG", "Bajaj Holdings & Investment Limited", "Financial Services", "Investment Company"),
+    (
+        "BAJAJHLDNG",
+        "Bajaj Holdings & Investment Limited",
+        "Financial Services",
+        "Investment Company",
+    ),
     ("SBILIFE", "SBI Life Insurance Company Limited", "Financial Services", "Life Insurance"),
     ("HDFCLIFE", "HDFC Life Insurance Company Limited", "Financial Services", "Life Insurance"),
-    ("ICICIGI", "ICICI Lombard General Insurance Company Limited", "Financial Services", "General Insurance"),
-    ("ICICIPRULI", "ICICI Prudential Life Insurance Company Limited", "Financial Services", "Life Insurance"),
+    (
+        "ICICIGI",
+        "ICICI Lombard General Insurance Company Limited",
+        "Financial Services",
+        "General Insurance",
+    ),
+    (
+        "ICICIPRULI",
+        "ICICI Prudential Life Insurance Company Limited",
+        "Financial Services",
+        "Life Insurance",
+    ),
     ("TATACAP", "Tata Capital Limited", "Financial Services", "Financial Services"),
     ("BEL", "Bharat Electronics Limited", "Industrials", "Defence Electronics"),
     ("HAL", "Hindustan Aeronautics Limited", "Industrials", "Aerospace & Defence"),
@@ -97,8 +122,18 @@ INDIAN_EQUITY_ROWS = [
     ("BPCL", "Bharat Petroleum Corporation Limited", "Energy", "Oil & Gas"),
     ("GAIL", "GAIL (India) Limited", "Energy", "Natural Gas"),
     ("PETRONET", "Petronet LNG Limited", "Energy", "Natural Gas"),
-    ("IRCTC", "Indian Railway Catering and Tourism Corporation Limited", "Consumer Services", "Travel Services"),
-    ("IRFC", "Indian Railway Finance Corporation Limited", "Financial Services", "Infrastructure Finance"),
+    (
+        "IRCTC",
+        "Indian Railway Catering and Tourism Corporation Limited",
+        "Consumer Services",
+        "Travel Services",
+    ),
+    (
+        "IRFC",
+        "Indian Railway Finance Corporation Limited",
+        "Financial Services",
+        "Infrastructure Finance",
+    ),
     ("RVNL", "Rail Vikas Nigam Limited", "Industrials", "Rail Infrastructure"),
     ("RECLTD", "REC Limited", "Financial Services", "Infrastructure Finance"),
     ("PFC", "Power Finance Corporation Limited", "Financial Services", "Infrastructure Finance"),
@@ -176,6 +211,7 @@ INDIAN_EQUITY_ALIASES = {
     "ZOMATO": "ETERNAL",
     "MACROTECH": "LODHA",
 }
+
 
 def list_indian_equities() -> list[dict[str, Any]]:
     """Return a copy of the curated Indian equity directory."""

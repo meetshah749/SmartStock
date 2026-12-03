@@ -1,6 +1,8 @@
 from typing import Any
+
 from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.core.security import get_current_active_user
 from app.database.session import get_async_db
 from app.models.users import User
@@ -8,6 +10,7 @@ from app.schemas.backtesting import BacktestAnalysisRequest, BacktestRequest
 from app.services import backtesting_service
 
 router = APIRouter(prefix="/backtesting", tags=["Backtesting Lab"])
+
 
 @router.get("/strategies")
 async def list_strategies(_: User = Depends(get_current_active_user)) -> list[dict[str, Any]]:
@@ -20,7 +23,9 @@ async def run_historical_backtest(
     current_user: User = Depends(get_current_active_user),
     db: AsyncSession = Depends(get_async_db),
 ) -> dict[str, Any]:
-    return await backtesting_service.run_historical_backtest(payload=payload, current_user=current_user, db=db)
+    return await backtesting_service.run_historical_backtest(
+        payload=payload, current_user=current_user, db=db
+    )
 
 
 @router.post("/analyze")
@@ -29,7 +34,9 @@ async def analyze_backtest(
     current_user: User = Depends(get_current_active_user),
     db: AsyncSession = Depends(get_async_db),
 ) -> dict[str, Any]:
-    return await backtesting_service.analyze_backtest(payload=payload, current_user=current_user, db=db)
+    return await backtesting_service.analyze_backtest(
+        payload=payload, current_user=current_user, db=db
+    )
 
 
 @router.get("/runs")
@@ -46,6 +53,6 @@ async def get_my_backtest(
     current_user: User = Depends(get_current_active_user),
     db: AsyncSession = Depends(get_async_db),
 ) -> dict[str, Any]:
-    return await backtesting_service.get_my_backtest(backtest_id=backtest_id, current_user=current_user, db=db)
-
-
+    return await backtesting_service.get_my_backtest(
+        backtest_id=backtest_id, current_user=current_user, db=db
+    )

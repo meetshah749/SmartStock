@@ -1,4 +1,5 @@
 """Explicit account maintenance: python -m scripts.manage_users --help."""
+
 import argparse
 import asyncio
 import getpass
@@ -33,22 +34,39 @@ async def manage(args: argparse.Namespace) -> None:
                 raise ValueError("Demo accounts may only be created in development")
             if user is not None:
                 raise ValueError("Account already exists")
-            password = os.environ.get("DEMO_USER_PASSWORD") or getpass.getpass("Demo account password: ")
-            validated = UserRegister(
-                email=email, password=password, full_name=args.name,
-                terms_of_service=True, privacy_policy=True, risk_disclaimer=True,
+            password = os.environ.get("DEMO_USER_PASSWORD") or getpass.getpass(
+                "Demo account password: "
             )
-            user = User(email=validated.email, full_name=validated.full_name,
-                        hashed_password=get_password_hash(validated.password), is_verified=False)
+            validated = UserRegister(
+                email=email,
+                password=password,
+                full_name=args.name,
+                terms_of_service=True,
+                privacy_policy=True,
+                risk_disclaimer=True,
+            )
+            user = User(
+                email=validated.email,
+                full_name=validated.full_name,
+                hashed_password=get_password_hash(validated.password),
+                is_verified=False,
+            )
             db.add(user)
             await db.flush()
             balance = settings.DEFAULT_VIRTUAL_BALANCE_PAISE
             wallet = Wallet(user_id=user.id, balance_paise=balance, currency="INR")
             db.add(wallet)
             await db.flush()
-            db.add(WalletLedger(wallet_id=wallet.id, amount_paise=balance,
-                               balance_before_paise=0, balance_after_paise=balance,
-                               transaction_type="DEMO_CREDIT", reference_id="DEVELOPMENT_ACCOUNT"))
+            db.add(
+                WalletLedger(
+                    wallet_id=wallet.id,
+                    amount_paise=balance,
+                    balance_before_paise=0,
+                    balance_after_paise=balance,
+                    transaction_type="DEMO_CREDIT",
+                    reference_id="DEVELOPMENT_ACCOUNT",
+                )
+            )
         await db.commit()
         print("Account operation completed. Credentials are never printed.")
 

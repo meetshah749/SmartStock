@@ -11,10 +11,15 @@ from __future__ import annotations
 import math
 import statistics
 from datetime import datetime, timezone
-from decimal import Decimal, ROUND_FLOOR, ROUND_HALF_UP
+from decimal import ROUND_FLOOR, ROUND_HALF_UP, Decimal
 from typing import Any
 
-from smartstock_ml.technical_indicators import calculate_ema, calculate_macd, calculate_rsi, calculate_sma
+from smartstock_ml.technical_indicators import (
+    calculate_ema,
+    calculate_macd,
+    calculate_rsi,
+    calculate_sma,
+)
 
 CENT = Decimal("0.01")
 
@@ -53,11 +58,13 @@ def _indicator_series(candles: list[dict[str, Any]]) -> dict[str, list[float | N
             lower.append(None)
 
         previous_close = closes[index - 1] if index else float(bar["close"])
-        true_ranges.append(max(
-            float(bar["high"]) - float(bar["low"]),
-            abs(float(bar["high"]) - previous_close),
-            abs(float(bar["low"]) - previous_close),
-        ))
+        true_ranges.append(
+            max(
+                float(bar["high"]) - float(bar["low"]),
+                abs(float(bar["high"]) - previous_close),
+                abs(float(bar["low"]) - previous_close),
+            )
+        )
         atr14.append(sum(true_ranges[index - 13 : index + 1]) / 14 if index >= 13 else None)
 
     return {
@@ -77,7 +84,9 @@ def _indicator_series(candles: list[dict[str, Any]]) -> dict[str, list[float | N
     }
 
 
-def _condition(condition: dict[str, Any], index: int, values: dict[str, list[float | None]]) -> bool:
+def _condition(
+    condition: dict[str, Any], index: int, values: dict[str, list[float | None]]
+) -> bool:
     left_series = values[condition["left"]]
     left = left_series[index]
     if left is None:
@@ -113,14 +122,18 @@ def _condition(condition: dict[str, Any], index: int, values: dict[str, list[flo
     return False
 
 
-def _conditions_match(conditions: list[dict[str, Any]], join: str, index: int, values: dict[str, list[float | None]]) -> bool:
+def _conditions_match(
+    conditions: list[dict[str, Any]], join: str, index: int, values: dict[str, list[float | None]]
+) -> bool:
     if not conditions:
         return False
     results = [_condition(item, index, values) for item in conditions]
     return all(results) if join == "AND" else any(results)
 
 
-def _signal(strategy: dict[str, Any], index: int, values: dict[str, list[float | None]], in_position: bool) -> tuple[str | None, str]:
+def _signal(
+    strategy: dict[str, Any], index: int, values: dict[str, list[float | None]], in_position: bool
+) -> tuple[str | None, str]:
     kind = strategy["type"]
     if kind == "buy_hold":
         return ("BUY", "Buy & Hold baseline") if index == 0 and not in_position else (None, "")
@@ -176,7 +189,9 @@ def _signal(strategy: dict[str, Any], index: int, values: dict[str, list[float |
         exit_rule = strategy["exit"]
         if not in_position and _conditions_match(entry["conditions"], entry["join"], index, values):
             return "BUY", "Custom entry conditions matched"
-        if in_position and _conditions_match(exit_rule["conditions"], exit_rule["join"], index, values):
+        if in_position and _conditions_match(
+            exit_rule["conditions"], exit_rule["join"], index, values
+        ):
             return "SELL", "Custom exit conditions matched"
     return None, ""
 
@@ -202,19 +217,28 @@ def _strategy_indicators(strategy: dict[str, Any]) -> set[str]:
 
 def validate_candles(candles: list[dict[str, Any]]) -> list[dict[str, Any]]:
     if len(candles) < 2:
-        raise ValueError("Backtest unavailable because insufficient historical candles were returned.")
+        raise ValueError(
+            "Backtest unavailable because insufficient historical candles were returned."
+        )
     validated: list[dict[str, Any]] = []
     for candle in candles:
         try:
             timestamp = datetime.fromisoformat(str(candle["timestamp"]).replace("Z", "+00:00"))
-            values = {name: float(candle[name]) for name in ("open", "high", "low", "close", "volume")}
+            values = {
+                name: float(candle[name]) for name in ("open", "high", "low", "close", "volume")
+            }
         except (KeyError, TypeError, ValueError) as exc:
             raise ValueError("Historical data contains missing or invalid OHLCV fields.") from exc
         if any(not math.isfinite(value) for value in values.values()):
             raise ValueError("Historical data contains non-finite OHLCV values.")
-        if any(values[key] <= 0 for key in ("open", "high", "low", "close")) or values["volume"] < 0:
+        if (
+            any(values[key] <= 0 for key in ("open", "high", "low", "close"))
+            or values["volume"] < 0
+        ):
             raise ValueError("Historical data contains invalid prices or volume.")
-        if values["high"] < max(values["open"], values["close"], values["low"]) or values["low"] > min(values["open"], values["close"], values["high"]):
+        if values["high"] < max(values["open"], values["close"], values["low"]) or values[
+            "low"
+        ] > min(values["open"], values["close"], values["high"]):
             raise ValueError("Historical OHLC data is inconsistent.")
         validated.append({**candle, **values, "timestamp": timestamp})
 
@@ -225,9 +249,21 @@ def validate_candles(candles: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return validated
 
 
-def _new_trade(trade_id: int, date: datetime, action: str, symbol: str, raw_price: Decimal, execution_price: Decimal,
-              quantity: int, fee: Decimal, slippage: Decimal, cash: Decimal, position: int, reason: str,
-              realized_pnl: Decimal | None = None) -> dict[str, Any]:
+def _new_trade(
+    trade_id: int,
+    date: datetime,
+    action: str,
+    symbol: str,
+    raw_price: Decimal,
+    execution_price: Decimal,
+    quantity: int,
+    fee: Decimal,
+    slippage: Decimal,
+    cash: Decimal,
+    position: int,
+    reason: str,
+    realized_pnl: Decimal | None = None,
+) -> dict[str, Any]:
     gross = _money(execution_price * quantity)
     return {
         "trade_id": f"T{trade_id:04d}",
@@ -261,12 +297,13 @@ def run_backtest(
 ) -> dict[str, Any]:
     all_rows = validate_candles(candles)
     selected_indices = [
-        index for index, row in enumerate(all_rows)
-        if start_date <= row["timestamp"] < end_date
+        index for index, row in enumerate(all_rows) if start_date <= row["timestamp"] < end_date
     ]
     rows = [all_rows[index] for index in selected_indices]
     if len(rows) < 2:
-        raise ValueError("Backtest unavailable because historical data for the selected period is unavailable.")
+        raise ValueError(
+            "Backtest unavailable because historical data for the selected period is unavailable."
+        )
     if (rows[-1]["timestamp"] - rows[0]["timestamp"]).days < 2:
         raise ValueError("Insufficient historical period for a backtest.")
 
@@ -287,21 +324,25 @@ def run_backtest(
         for name in required_indicators
     ):
         names = ", ".join(sorted(required_indicators))
-        raise ValueError(f"Insufficient historical warm-up data for this strategy's indicators: {names}.")
+        raise ValueError(
+            f"Insufficient historical warm-up data for this strategy's indicators: {names}."
+        )
     trade_id = 1
 
     # Include initial capital before the first period's open/close movement so
     # first-day costs or an opening gap can appear in drawdown and return series.
-    equity_curve.append({
-        "timestamp": rows[0]["timestamp"].isoformat(),
-        "date": rows[0]["timestamp"].date().isoformat(),
-        "close": None,
-        "cash": float(cash),
-        "position_quantity": 0,
-        "market_value": 0.0,
-        "portfolio_value": float(capital),
-        "phase": "initial_capital",
-    })
+    equity_curve.append(
+        {
+            "timestamp": rows[0]["timestamp"].isoformat(),
+            "date": rows[0]["timestamp"].date().isoformat(),
+            "close": None,
+            "cash": float(cash),
+            "position_quantity": 0,
+            "market_value": 0.0,
+            "portfolio_value": float(capital),
+            "phase": "initial_capital",
+        }
+    )
 
     def execute_buy(bar: dict[str, Any], raw_open: float, reason: str) -> None:
         nonlocal cash, position, allocated_entry_cost, entry_gross, entry_date, trade_id
@@ -327,8 +368,22 @@ def run_backtest(
         allocated_entry_cost = fee
         entry_gross = gross
         entry_date = bar["timestamp"]
-        trades.append(_new_trade(trade_id, bar["timestamp"], "BUY", symbol, raw, price, quantity, fee,
-                                 slippage_cost, cash, position, reason))
+        trades.append(
+            _new_trade(
+                trade_id,
+                bar["timestamp"],
+                "BUY",
+                symbol,
+                raw,
+                price,
+                quantity,
+                fee,
+                slippage_cost,
+                cash,
+                position,
+                reason,
+            )
+        )
         trade_id += 1
 
     def execute_sell(bar: dict[str, Any], raw_close_or_open: float, reason: str) -> None:
@@ -344,10 +399,29 @@ def run_backtest(
         cash = _money(cash + gross - fee)
         quantity = position
         position = 0
-        trades.append(_new_trade(trade_id, bar["timestamp"], "SELL", symbol, raw, price, quantity, fee,
-                                 slippage_cost, cash, position, reason, realized))
-        trades[-1]["realized_pnl_pct"] = round(float(realized / entry_gross * 100), 4) if entry_gross else None
-        trades[-1]["holding_period_days"] = max(0, (bar["timestamp"] - entry_date).days) if entry_date else 0
+        trades.append(
+            _new_trade(
+                trade_id,
+                bar["timestamp"],
+                "SELL",
+                symbol,
+                raw,
+                price,
+                quantity,
+                fee,
+                slippage_cost,
+                cash,
+                position,
+                reason,
+                realized,
+            )
+        )
+        trades[-1]["realized_pnl_pct"] = (
+            round(float(realized / entry_gross * 100), 4) if entry_gross else None
+        )
+        trades[-1]["holding_period_days"] = (
+            max(0, (bar["timestamp"] - entry_date).days) if entry_date else 0
+        )
         trade_id += 1
         allocated_entry_cost = Decimal("0.00")
         entry_gross = Decimal("0.00")
@@ -369,15 +443,17 @@ def run_backtest(
 
         market_value = _money(Decimal(str(bar["close"])) * position)
         total_value = _money(cash + market_value)
-        equity_curve.append({
-            "timestamp": bar["timestamp"].isoformat(),
-            "date": bar["timestamp"].date().isoformat(),
-            "close": bar["close"],
-            "cash": float(cash),
-            "position_quantity": position,
-            "market_value": float(market_value),
-            "portfolio_value": float(total_value),
-        })
+        equity_curve.append(
+            {
+                "timestamp": bar["timestamp"].isoformat(),
+                "date": bar["timestamp"].date().isoformat(),
+                "close": bar["close"],
+                "cash": float(cash),
+                "position_quantity": position,
+                "market_value": float(market_value),
+                "portfolio_value": float(total_value),
+            }
+        )
 
     # Liquidate at the final close to calculate realized end-of-period results.
     if position > 0:
@@ -407,7 +483,9 @@ def run_backtest(
         amount = peak - current
         pct = (current / peak - 1) * 100 if peak else 0.0
         point["drawdown_pct"] = round(pct, 4)
-        drawdown_curve.append({"date": point["date"], "timestamp": point["timestamp"], "drawdown_pct": round(pct, 4)})
+        drawdown_curve.append(
+            {"date": point["date"], "timestamp": point["timestamp"], "drawdown_pct": round(pct, 4)}
+        )
         if pct < maximum_drawdown:
             maximum_drawdown = pct
             max_drawdown_amount = amount
@@ -418,31 +496,47 @@ def run_backtest(
 
     daily_returns = [
         values_equity[index] / values_equity[index - 1] - 1
-        for index in range(1, len(values_equity)) if values_equity[index - 1] > 0
+        for index in range(1, len(values_equity))
+        if values_equity[index - 1] > 0
     ]
     sharpe: float | None = None
     if len(daily_returns) >= 2:
         mean_return = sum(daily_returns) / len(daily_returns)
-        variance = sum((value - mean_return) ** 2 for value in daily_returns) / (len(daily_returns) - 1)
+        variance = sum((value - mean_return) ** 2 for value in daily_returns) / (
+            len(daily_returns) - 1
+        )
         standard_deviation = math.sqrt(variance)
         if standard_deviation > 0:
             sharpe = mean_return / standard_deviation * math.sqrt(252)
 
-    closed_trades = [trade for trade in trades if trade["action"] == "SELL" and trade["realized_pnl"] is not None]
+    closed_trades = [
+        trade for trade in trades if trade["action"] == "SELL" and trade["realized_pnl"] is not None
+    ]
     winning = [trade for trade in closed_trades if trade["realized_pnl"] > 0]
     losing = [trade for trade in closed_trades if trade["realized_pnl"] < 0]
-    trade_returns = [trade["realized_pnl_pct"] for trade in closed_trades if trade.get("realized_pnl_pct") is not None]
+    trade_returns = [
+        trade["realized_pnl_pct"]
+        for trade in closed_trades
+        if trade.get("realized_pnl_pct") is not None
+    ]
     duration_days = max(1, (rows[-1]["timestamp"] - rows[0]["timestamp"]).days)
     years = duration_days / 365.2425
     total_return = (float(final_value / capital) - 1) * 100 if capital else 0.0
-    cagr = ((float(final_value / capital) ** (1 / years)) - 1) * 100 if years >= 1 and final_value > 0 else None
+    cagr = (
+        ((float(final_value / capital) ** (1 / years)) - 1) * 100
+        if years >= 1 and final_value > 0
+        else None
+    )
     gross_wins = sum(trade["realized_pnl"] for trade in winning)
     gross_losses = abs(sum(trade["realized_pnl"] for trade in losing))
 
     return {
         "symbol": symbol,
         "strategy": strategy,
-        "period": {"start": rows[0]["timestamp"].date().isoformat(), "end": rows[-1]["timestamp"].date().isoformat()},
+        "period": {
+            "start": rows[0]["timestamp"].date().isoformat(),
+            "end": rows[-1]["timestamp"].date().isoformat(),
+        },
         "metrics": {
             "initial_capital": float(capital),
             "final_value": float(final_value),
@@ -452,12 +546,24 @@ def run_backtest(
             "buy_orders": sum(1 for trade in trades if trade["action"] == "BUY"),
             "winning_trades": len(winning),
             "losing_trades": len(losing),
-            "win_rate_pct": round(len(winning) / len(closed_trades) * 100, 2) if closed_trades else None,
-            "average_winning_trade": round(sum(trade["realized_pnl"] for trade in winning) / len(winning), 2) if winning else None,
-            "average_losing_trade": round(sum(trade["realized_pnl"] for trade in losing) / len(losing), 2) if losing else None,
+            "win_rate_pct": round(len(winning) / len(closed_trades) * 100, 2)
+            if closed_trades
+            else None,
+            "average_winning_trade": round(
+                sum(trade["realized_pnl"] for trade in winning) / len(winning), 2
+            )
+            if winning
+            else None,
+            "average_losing_trade": round(
+                sum(trade["realized_pnl"] for trade in losing) / len(losing), 2
+            )
+            if losing
+            else None,
             "best_trade_pct": round(max(trade_returns), 4) if trade_returns else None,
             "worst_trade_pct": round(min(trade_returns), 4) if trade_returns else None,
-            "average_trade_return_pct": round(sum(trade_returns) / len(trade_returns), 4) if trade_returns else None,
+            "average_trade_return_pct": round(sum(trade_returns) / len(trade_returns), 4)
+            if trade_returns
+            else None,
             "profit_factor": round(gross_wins / gross_losses, 4) if gross_losses > 0 else None,
             "max_drawdown_pct": round(maximum_drawdown, 4),
             "max_drawdown_amount": round(max_drawdown_amount, 2),
@@ -468,7 +574,11 @@ def run_backtest(
             "sharpe_ratio": round(sharpe, 4) if sharpe is not None else None,
             "sharpe_annualization": "Daily returns, risk-free rate 0%, annualized with sqrt(252).",
             "cagr_pct": round(cagr, 4) if cagr is not None else None,
-            "daily_volatility_pct": round(statistics.pstdev(daily_returns) * math.sqrt(252) * 100, 4) if len(daily_returns) > 1 else None,
+            "daily_volatility_pct": round(
+                statistics.pstdev(daily_returns) * math.sqrt(252) * 100, 4
+            )
+            if len(daily_returns) > 1
+            else None,
         },
         "trades": trades,
         "equity_curve": equity_curve,

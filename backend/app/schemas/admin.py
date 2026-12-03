@@ -1,4 +1,5 @@
 from typing import Any, Optional
+
 from pydantic import BaseModel, Field
 
 
@@ -12,10 +13,12 @@ class AdminUserOut(BaseModel):
     created_at: Any
     wallet_balance_rupees: float
 
+
 class WalletAdjustRequest(BaseModel):
     amount_rupees: float = Field(..., description="Amount in Rupees to set or credit/debit")
     mode: str = Field("set", description="'set' to overwrite balance, or 'add' to credit balance")
     reason: Optional[str] = Field("Admin balance adjustment", description="Audit log reason")
+
 
 class SystemAnalyticsOut(BaseModel):
     total_users: int
@@ -24,6 +27,7 @@ class SystemAnalyticsOut(BaseModel):
     total_orders_executed: int
     total_platform_trading_volume_rupees: float
     total_demo_wallets_issued_rupees: float
+
 
 class SystemOrderOut(BaseModel):
     order_id: str

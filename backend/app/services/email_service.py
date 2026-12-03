@@ -1,4 +1,5 @@
 """SMTP delivery without blocking the API event loop."""
+
 import asyncio
 import smtplib
 import ssl
@@ -20,7 +21,9 @@ async def send_email(recipient: str, subject: str, body: str) -> bool:
         message.set_content(body)
         context = ssl.create_default_context()
         if settings.SMTP_PORT == 465:
-            connection = smtplib.SMTP_SSL(settings.SMTP_HOST, settings.SMTP_PORT, timeout=10, context=context)
+            connection = smtplib.SMTP_SSL(
+                settings.SMTP_HOST, settings.SMTP_PORT, timeout=10, context=context
+            )
         else:
             connection = smtplib.SMTP(settings.SMTP_HOST, settings.SMTP_PORT, timeout=10)
         with connection as smtp:

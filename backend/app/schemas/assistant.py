@@ -1,5 +1,7 @@
 """Validated assistant request contracts, independent of HTTP routing."""
+
 from typing import Literal, Self
+
 from pydantic import BaseModel, Field, model_validator
 
 RiskProfile = Literal["conservative", "balanced", "growth"]

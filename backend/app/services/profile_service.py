@@ -1,11 +1,15 @@
 """Users application workflows; HTTP dependency wiring lives in api/v1."""
+
 from typing import Any
+
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.models.user_profiles import UserProfile
 from app.models.users import User
 from app.models.wallets import Wallet
-from app.models.user_profiles import UserProfile
 from app.schemas.auth import UserOut, UserProfileOut, UserProfileUpdate
+
 
 async def get_current_user_profile(current_user: User, db: AsyncSession) -> Any:
     stmt = select(Wallet).where(Wallet.user_id == current_user.id)
@@ -64,7 +68,9 @@ async def get_profile_details(current_user: User, db: AsyncSession) -> Any:
         investment_horizon=profile.investment_horizon or "3-5 Years",
         risk_category=profile.risk_category or "BALANCED",
         risk_score=profile.risk_score or 15,
-        investment_experience=profile.investment_experience or profile.experience_level or "INTERMEDIATE",
+        investment_experience=profile.investment_experience
+        or profile.experience_level
+        or "INTERMEDIATE",
         investment_style=profile.investment_style or "GROWTH",
         knowledge_level=profile.knowledge_level or "INTERMEDIATE",
         investment_goals=profile.investment_goals or "Wealth Creation & Strategy Practice",
@@ -76,7 +82,9 @@ async def get_profile_details(current_user: User, db: AsyncSession) -> Any:
     )
 
 
-async def update_profile_details(update_data: UserProfileUpdate, current_user: User, db: AsyncSession) -> Any:
+async def update_profile_details(
+    update_data: UserProfileUpdate, current_user: User, db: AsyncSession
+) -> Any:
     stmt = select(UserProfile).where(UserProfile.user_id == current_user.id)
     res = await db.execute(stmt)
     profile = res.scalar_one_or_none()
@@ -142,5 +150,3 @@ async def update_profile_details(update_data: UserProfileUpdate, current_user: U
         avatar_url=profile.avatar_url,
         bio=profile.bio,
     )
-
-
