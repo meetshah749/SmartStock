@@ -1,0 +1,45 @@
+# Test strategy and baseline
+
+Baseline captured on 3 December 2026 at a7aaf5f before application code changes.
+
+| Command | Executed result |
+| --- | --- |
+| backend/.venv/Scripts/python -m pytest -q (backend cwd) | 62 passed, 1 Starlette/httpx deprecation warning, 118.95s |
+| backend/.venv/Scripts/python -m pytest ml/tests -q | 2 passed |
+| npm run type-check (frontend cwd) | PASS |
+| npm run lint | 0 errors, 17 pre-existing hook/effect warnings |
+| npm run build | PASS, 16 generated pages, Next.js React 18 deprecation warning |
+| python -m ruff check backend/app backend/scripts ml/src ml/tests | PASS |
+| python -m ruff format --check backend/app backend/scripts ml/src ml/tests | PASS, 84 files |
+
+## Browser baseline
+Playwright Chromium captured overview, stock directory and protected portfolio/lab
+entry on a separate production preview at port 3001. Existing dev server on 3000
+returned 500 with missing Next modules; those captures were rejected. Source builds
+successfully; restart the stale dev process before judging the application broken.
+The preview API origin did not provide usable market data in the captures. Accepted
+images are local, ignored evidence in docs/implementation/evidence/. Screenshots
+were opened and inspected. Logged-out portfolio and lab redirect to login; this
+checks the guard, not authenticated functionality. No user database was mutated.
+
+## Phase gates
+Every phase runs plan ? implementation ? focused unit tests ? API/persistence tests
+? browser interactions ? visual inspection ? regressions ? security/performance
+review ? corrections ? documented status. Never mark a gate passed without evidence.
+
+Financial tests must cover deterministic arithmetic, fees, partial liquidation,
+zero/negative/non-finite inputs, missing prices, timestamp alignment and reconciliation.
+Use independent expected results rather than assertions that repeat implementation.
+Provider tests stub explicitly labelled data and exercise timeout/failure/freshness.
+Persistence tests use isolated temporary SQLite databases; PostgreSQL locking and
+migration checks require an isolated PostgreSQL service before claiming support.
+
+Frontend Playwright tests should check keyboard search, result selection, aborting
+stale requests, error/retry, responsive navigation, theme persistence, account menu
+and existing routes at 390, 768 and 1440px. Exercise both themes; inspect screenshots.
+Use axe for automated accessibility signals; manually verify focus and contrast.
+Never interpret automated checks alone as complete accessibility certification.
+
+CI already runs backend, ML, Ruff, Alembic and frontend checks. Add browser coverage
+with deterministic labelled network fixtures; separate live-provider acceptance from
+stable CI. Never use production data, send real email or execute financial orders.
