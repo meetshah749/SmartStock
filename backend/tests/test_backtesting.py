@@ -204,7 +204,7 @@ async def test_saved_results_are_isolated_by_authenticated_user():
 @pytest.mark.asyncio
 async def test_authenticated_run_endpoint_returns_and_persists_real_data_result(monkeypatch):
     from httpx import ASGITransport, AsyncClient
-    from app.api.v1 import backtesting as backtesting_api
+    from app.services import backtesting_service as backtesting_api
     from app.core.security import get_current_active_user
     from app.database.session import AsyncSessionLocal
     from app.integrations.market_data.yahoo_provider import YahooFinanceProvider

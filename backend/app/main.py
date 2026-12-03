@@ -3,18 +3,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.api.v1.health import router as health_router
-from app.api.v1.auth import router as auth_router
-from app.api.v1.users import router as users_router
-from app.api.v1.onboarding import router as onboarding_router
-from app.api.v1.stocks import router as stocks_router
-from app.api.v1.orders import router as orders_router
-from app.api.v1.portfolio import router as portfolio_router
-from app.api.v1.wallet import router as wallet_router
-from app.api.v1.admin import router as admin_router
-from app.api.v1.predictions import router as predictions_router
-from app.api.v1.assistant import router as assistant_router
-from app.api.v1.backtesting import router as backtesting_router
+from app.api.v1.router import api_router
 
 from app.core.config import settings
 from app.core.logging import logger
@@ -64,20 +53,7 @@ async def global_exception_handler(request: Request, exc: Exception):
     )
 
 
-# Include API Routers
-app.include_router(health_router, prefix=settings.API_V1_STR)
-app.include_router(auth_router, prefix=settings.API_V1_STR)
-app.include_router(users_router, prefix=settings.API_V1_STR)
-app.include_router(onboarding_router, prefix=settings.API_V1_STR)
-app.include_router(predictions_router, prefix=settings.API_V1_STR)
-app.include_router(stocks_router, prefix=settings.API_V1_STR)
-app.include_router(orders_router, prefix=settings.API_V1_STR)
-app.include_router(portfolio_router, prefix=settings.API_V1_STR)
-app.include_router(wallet_router, prefix=settings.API_V1_STR)
-app.include_router(admin_router, prefix=settings.API_V1_STR)
-app.include_router(assistant_router, prefix=settings.API_V1_STR)
-app.include_router(backtesting_router, prefix=settings.API_V1_STR)
-
+app.include_router(api_router, prefix=settings.API_V1_STR)
 
 @app.get("/", include_in_schema=False)
 async def root():

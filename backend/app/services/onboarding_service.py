@@ -1,121 +1,93 @@
-"""
-Investor Risk Profile and Risk Alignment Evaluation Service.
-Calculates server-side investor risk categories (CONSERVATIVE, BALANCED, AGGRESSIVE)
-based on empirical assessment of time horizon, risk tolerance, drawdown capacity, and market knowledge.
-Includes strict regulatory disclaimer that this is risk preference alignment, not guaranteed financial advice.
-"""
-
-from typing import Dict, Any, Tuple
+"""Onboarding application workflows; HTTP dependency wiring lives in api/v1."""
+from typing import Any
+from datetime import datetime, timezone
+from fastapi import HTTPException, status
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+from app.models.users import User
+from app.models.user_profiles import OnboardingAnswer, UserProfile
 from app.schemas.auth import OnboardingCreate
+from app.services.risk_profile import calculate_investor_risk_profile
 
+async def record_onboarding_answers(answers: OnboardingCreate, current_user: User, db: AsyncSession) -> Any:
+    risk_cat, risk_score, breakdown = calculate_investor_risk_profile(answers)
 
-def calculate_investor_risk_profile(answers: OnboardingCreate) -> Tuple[str, int, Dict[str, Any]]:
-    """
-    Calculate an objective risk category from onboarding survey answers.
-    Returns: (risk_category, risk_score, breakdown_details)
-    Categories: CONSERVATIVE, BALANCED, AGGRESSIVE
-    """
-    score = 0
-    breakdown = {}
+    # 2. Update or insert OnboardingAnswer
+    stmt = select(OnboardingAnswer).where(OnboardingAnswer.user_id == current_user.id)
+    res = await db.execute(stmt)
+    existing = res.scalar_one_or_none()
 
-    # 1. Experience Level (1 to 5)
-    exp = (answers.experience_level or "beginner").lower()
-    if "advanced" in exp:
-        exp_pts = 5
-    elif "intermediate" in exp:
-        exp_pts = 3
+    if existing:
+        existing.date_of_birth = answers.date_of_birth
+        existing.experience_level = answers.experience_level
+        existing.knowledge_level = answers.knowledge_level
+        existing.investment_horizon = answers.investment_horizon
+        existing.investment_style = answers.investment_style
+        existing.trading_goals = answers.trading_goals
+        existing.risk_tolerance = answers.risk_tolerance
+        existing.preferred_sectors = answers.preferred_sectors
+        existing.expected_investment_range = answers.expected_investment_range
+        existing.max_drawdown_preference = answers.max_drawdown_preference
+        existing.calculated_risk_category = risk_cat
+        existing.calculated_risk_score = risk_score
+        existing.completed_at = datetime.now(timezone.utc)
+        onboarding_record = existing
     else:
-        exp_pts = 1
-    score += exp_pts
-    breakdown["experience_points"] = exp_pts
-
-    # 2. Financial Knowledge (1 to 5)
-    know = (answers.knowledge_level or "intermediate").lower()
-    if "advanced" in know or "expert" in know:
-        know_pts = 5
-    elif "intermediate" in know:
-        know_pts = 3
-    else:
-        know_pts = 1
-    score += know_pts
-    breakdown["knowledge_points"] = know_pts
-
-    # 3. Stated Risk Tolerance (1 to 5)
-    risk_tol = (answers.risk_tolerance or "medium").lower()
-    if "high" in risk_tol or "aggressive" in risk_tol:
-        risk_pts = 5
-    elif "medium" in risk_tol or "moderate" in risk_tol or "balanced" in risk_tol:
-        risk_pts = 3
-    else:
-        risk_pts = 1
-    score += risk_pts
-    breakdown["stated_risk_tolerance_points"] = risk_pts
-
-    # 4. Investment Horizon (1 to 5)
-    horizon = (answers.investment_horizon or "3-5 years").lower()
-    if "5+" in horizon or "long" in horizon or "10" in horizon:
-        horizon_pts = 5
-    elif "3-5" in horizon or "medium" in horizon:
-        horizon_pts = 4
-    elif "1-3" in horizon:
-        horizon_pts = 3
-    else:
-        horizon_pts = 2
-    score += horizon_pts
-    breakdown["horizon_points"] = horizon_pts
-
-    # 5. Drawdown Tolerance (1 to 5)
-    dd = (answers.max_drawdown_preference or "10% - 20%").lower()
-    if ">35" in dd or "high" in dd or "35%" in dd:
-        dd_pts = 5
-    elif "20" in dd or "30" in dd:
-        dd_pts = 4
-    elif "10" in dd:
-        dd_pts = 3
-    else:
-        dd_pts = 1
-    score += dd_pts
-    breakdown["drawdown_tolerance_points"] = dd_pts
-
-    # 6. Investment Style (1 to 5)
-    style = (answers.investment_style or "growth").lower()
-    if "momentum" in style or "speculation" in style:
-        style_pts = 5
-    elif "growth" in style:
-        style_pts = 4
-    elif "value" in style:
-        style_pts = 3
-    else:
-        style_pts = 2
-    score += style_pts
-    breakdown["style_points"] = style_pts
-
-    # Total score ranges: 7 to 30
-    if score <= 12:
-        category = "CONSERVATIVE"
-        description = (
-            "Focus on capital preservation, low volatility stocks, and stable dividends. "
-            "Lower tolerance for portfolio drawdowns."
+        onboarding_record = OnboardingAnswer(
+            user_id=current_user.id,
+            date_of_birth=answers.date_of_birth,
+            experience_level=answers.experience_level,
+            knowledge_level=answers.knowledge_level,
+            investment_horizon=answers.investment_horizon,
+            investment_style=answers.investment_style,
+            trading_goals=answers.trading_goals,
+            risk_tolerance=answers.risk_tolerance,
+            preferred_sectors=answers.preferred_sectors,
+            expected_investment_range=answers.expected_investment_range,
+            max_drawdown_preference=answers.max_drawdown_preference,
+            calculated_risk_category=risk_cat,
+            calculated_risk_score=risk_score,
+            completed_at=datetime.now(timezone.utc),
         )
-    elif score <= 22:
-        category = "BALANCED"
-        description = (
-            "Seeks balanced capital appreciation with calculated risk exposure across diverse sectors. "
-            "Moderate tolerance for intermediate market fluctuations."
-        )
-    else:
-        category = "AGGRESSIVE"
-        description = (
-            "Aims for maximum capital growth potential, actively accepting higher price volatility and "
-            "wider cyclical drawdowns."
-        )
+        db.add(onboarding_record)
 
-    breakdown["total_score"] = score
-    breakdown["max_possible_score"] = 30
-    breakdown["profile_description"] = description
-    breakdown["disclaimer"] = (
-        "Risk Alignment is a probabilistic assessment for user preference matching; "
-        "not guaranteed financial advice or investment solicitation."
-    )
+    # 3. Synchronize UserProfile with Investor Preferences
+    prof_stmt = select(UserProfile).where(UserProfile.user_id == current_user.id)
+    prof_res = await db.execute(prof_stmt)
+    profile = prof_res.scalar_one_or_none()
+    if not profile:
+        profile = UserProfile(user_id=current_user.id)
+        db.add(profile)
 
-    return category, score, breakdown
+    profile.date_of_birth = answers.date_of_birth
+    profile.experience_level = answers.experience_level
+    profile.investment_experience = answers.experience_level
+    profile.investment_horizon = answers.investment_horizon
+    profile.risk_category = risk_cat
+    profile.risk_score = risk_score
+    profile.investment_style = answers.investment_style
+    profile.knowledge_level = answers.knowledge_level
+    profile.investment_goals = answers.trading_goals
+    profile.preferred_sectors = answers.preferred_sectors
+    profile.expected_investment_range = answers.expected_investment_range
+    profile.max_drawdown_preference = answers.max_drawdown_preference
+
+    await db.commit()
+    await db.refresh(onboarding_record)
+
+    return onboarding_record
+
+
+async def get_onboarding_status(current_user: User, db: AsyncSession) -> Any:
+    stmt = select(OnboardingAnswer).where(OnboardingAnswer.user_id == current_user.id)
+    res = await db.execute(stmt)
+    onboarding = res.scalar_one_or_none()
+
+    if not onboarding:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Onboarding survey not completed yet",
+        )
+    return onboarding
+
+
