@@ -11,8 +11,8 @@ from app.api.v1.stocks import router as stocks_router
 from app.api.v1.orders import router as orders_router
 from app.api.v1.portfolio import router as portfolio_router
 from app.api.v1.wallet import router as wallet_router
-from app.api.v1.endpoints.admin import router as admin_router
-from app.api.v1.endpoints.predictions import router as predictions_router
+from app.api.v1.admin import router as admin_router
+from app.api.v1.predictions import router as predictions_router
 from app.api.v1.assistant import router as assistant_router
 from app.api.v1.backtesting import router as backtesting_router
 

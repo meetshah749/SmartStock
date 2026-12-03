@@ -6,7 +6,7 @@ client = TestClient(app)
 
 
 def test_ai_prediction_endpoint(monkeypatch):
-    from app.api.v1.endpoints import predictions
+    from app.api.v1 import predictions
     async def history(*args, **kwargs):
         return [{"close": 100 + index} for index in range(60)]
     monkeypatch.setattr(predictions.provider, "get_historical_prices", history)
@@ -28,7 +28,7 @@ def test_ai_prediction_not_found():
 
 
 def test_prediction_does_not_invent_missing_history(monkeypatch):
-    from app.api.v1.endpoints import predictions
+    from app.api.v1 import predictions
     async def history(*args, **kwargs):
         return []
     monkeypatch.setattr(predictions.provider, "get_historical_prices", history)

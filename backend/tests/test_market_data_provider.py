@@ -39,7 +39,7 @@ def test_yahoo_symbol_mapping_supports_broader_nse_and_bse_universe():
 def test_comparison_route_is_not_shadowed(monkeypatch):
     from fastapi.testclient import TestClient
     from app.main import app
-    from app.api.v1.endpoints import predictions
+    from app.api.v1 import predictions
     async def compare(*args):
         return {"preferred_stock": "TCS"}
     monkeypatch.setattr(predictions.comparison_engine, "compare_stocks", compare)
