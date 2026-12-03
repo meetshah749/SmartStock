@@ -1,6 +1,36 @@
 # SmartStock AI — System Architecture Specification
 
-## 1. Executive Summary
+## Implementation status (3 December 2026)
+
+The sections below preserve the original target architecture. Several described
+capabilities are planned, not implemented: trained ML/SHAP, ingestion workers,
+shared Redis caching, token blacklisting and a continuous live tick pipeline.
+See [feature coverage and release gates](project-review.md) for current status.
+
+The implemented stack is Next.js/TypeScript, FastAPI and SQLAlchemy, with SQLite
+as the local default and PostgreSQL support. Market adapters target Yahoo and
+TrueData, with explicitly labelled development fixtures. News is demonstration
+content. Prediction and comparison use technical rules, not trained ML models.
+The optional assistant calls a configured compatible LLM endpoint.
+
+API routers live consistently under `backend/app/api/v1/`; business logic lives
+under `services/`, provider adapters under `integrations/market_data/`, and data
+contracts under `models/` and `schemas/`. All frontend requests use the shared API
+origin in `frontend/lib/api.ts`. Static comparison routes register before the
+generic stock-details route.
+
+Virtual orders lock the user's wallet before reading positions and commit
+balance, ledger, holdings, orders and trades in a single transaction. Monetary
+values use integer paise; liquidation allocates from the exact remaining cost.
+PostgreSQL concurrency and load testing remain release requirements.
+
+Fresh databases can be initialized with `python -m alembic upgrade head` from
+`backend/`. The previous initial revision was empty; the new revision creates
+the application tables. Existing databases need schema reconciliation before
+baselining, as described in the review. Local startup retains compatibility
+initialization; it is not a production migration workflow.
+
+## 1. Original target specification
 
 SmartStock AI is a high-availability, production-grade financial market intelligence and virtual trading system. It provides real-time/delayed market quotes, interactive technical charts, AI-driven stock prediction models with explainability, backtesting engines, and a simulated ₹500 demo wallet balance system.
 
