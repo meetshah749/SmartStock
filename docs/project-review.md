@@ -104,7 +104,7 @@ replacement for reviewed, versioned production migrations.
 
 ## Validation limits
 
-All 63 backend tests pass. Frontend type checking and the production build pass;
+Backend regression tests pass (see the PR for the current count). Frontend type checking and the production build pass;
 all application routes appear in the build. ESLint reports zero errors and 17
 React effect/dependency warnings. SQLite migration upgrade/downgrade/check and
 repeatable schema initialization also pass. No live SMTP, paid data feed,

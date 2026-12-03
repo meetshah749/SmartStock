@@ -9,7 +9,7 @@ FastAPI and SQLAlchemy. SQLite is the local default; PostgreSQL is supported.
 frontend/  App Router pages, components, API and authentication clients
 backend/   API routes, services, integrations, models, migrations and tests
 docs/      Architecture, database notes, project PDFs and feature-gap review
-ml/        Planned machine-learning work (currently documentation only)
+ml/        Installable indicators, rule-based analytical models and backtesting
 ```
 
 ## Local setup
@@ -17,14 +17,14 @@ ml/        Planned machine-learning work (currently documentation only)
 Use Python 3.11+ and Node.js 20.9+. No container runtime is needed.
 
 ```powershell
-Copy-Item .env.example backend/.env
 python -m venv backend/.venv
-backend/.venv/Scripts/python -m pip install -r backend/requirements.txt
 cd backend
+.venv/Scripts/python -m scripts.init_env
+.venv/Scripts/python -m pip install -r requirements-dev.txt
 .venv/Scripts/python -m uvicorn app.main:app --reload --port 8000
 ```
 
-On Linux/macOS use `cp` and `.venv/bin/python`. In a second terminal:
+On Linux/macOS use `.venv/bin/python`. In a second terminal:
 
 ```powershell
 cd frontend
@@ -33,7 +33,8 @@ npm run dev
 ```
 
 Open http://localhost:3000 and API docs at http://localhost:8000/docs.
-Set `NEXT_PUBLIC_API_URL` in `frontend/.env.local` to change the backend origin;
+For migration baselines, secrets, package boundaries and full setup see the
+[developer guide](docs/development.md). Set `NEXT_PUBLIC_API_URL` in `frontend/.env.local` to change the backend origin;
 rebuild after changing it. Set both database URLs to the same PostgreSQL database
 when switching from SQLite. Redis is optional for the current core flows.
 Host environment variables override `.env`; `DEBUG` must be `true` or `false`.
@@ -66,6 +67,8 @@ security, model evaluation and operational work listed in the review.
 
 ## Documentation
 
+- [Implemented features](docs/features.md)
+- [Developer guide](docs/development.md)
 - [Architecture](docs/architecture.md)
 - [Database specification](docs/database.md)
 - [Feature gaps and readiness review](docs/project-review.md)
