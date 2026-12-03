@@ -1,5 +1,7 @@
 "use client";
 
+import { API_BASE_URL } from "@/lib/api";
+
 import React, { useEffect, useState } from "react";
 import { Newspaper, ExternalLink, TrendingUp, TrendingDown, Minus, RefreshCw, Filter } from "lucide-react";
 
@@ -25,8 +27,8 @@ export function MarketNewsFeed({ tickerSymbol }: { tickerSymbol?: string }) {
     setLoading(true);
     try {
       const endpoint = tickerSymbol
-        ? `http://localhost:8000/api/v1/stocks/${tickerSymbol}/news`
-        : `http://localhost:8000/api/v1/news`;
+        ? `${API_BASE_URL}/api/v1/stocks/${tickerSymbol}/news`
+        : `${API_BASE_URL}/api/v1/news`;
       const res = await fetch(endpoint);
       if (res.ok) {
         setArticles(await res.json());

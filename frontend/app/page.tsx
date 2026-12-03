@@ -1,5 +1,7 @@
 "use client";
 
+import { API_BASE_URL } from "@/lib/api";
+
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import {
@@ -34,7 +36,7 @@ export default function HomePage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetch("http://localhost:8000/api/v1/health")
+    fetch(`${API_BASE_URL}/api/v1/health`)
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => setHealth(data))
       .catch(() => {})

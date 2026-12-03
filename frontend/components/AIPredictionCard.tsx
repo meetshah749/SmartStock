@@ -1,5 +1,7 @@
 "use client";
 
+import { API_BASE_URL } from "@/lib/api";
+
 import React, { useEffect, useState } from "react";
 import { Sparkles, TrendingUp, TrendingDown, Minus, Info, AlertTriangle, ShieldAlert, Target, RefreshCw } from "lucide-react";
 
@@ -43,7 +45,7 @@ export function AIPredictionCard({ symbol }: { symbol: string }) {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch(`http://localhost:8000/api/v1/stocks/${symbol}/prediction`);
+      const res = await fetch(`${API_BASE_URL}/api/v1/stocks/${symbol}/prediction`);
       if (!res.ok) throw new Error("Could not load AI prediction model.");
       const data = await res.json();
       setPrediction(data);

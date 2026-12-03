@@ -1,5 +1,7 @@
 "use client";
 
+import { API_BASE_URL } from "@/lib/api";
+
 import React, { useEffect, useState } from "react";
 import {
   ResponsiveContainer,
@@ -41,7 +43,7 @@ export function FinancialChart({ symbol, currency = "INR" }: FinancialChartProps
   useEffect(() => {
     setLoading(true);
     // Fetch prices
-    fetch(`http://localhost:8000/api/v1/stocks/${symbol}/prices?timeframe=${timeframe}`)
+    fetch(`${API_BASE_URL}/api/v1/stocks/${symbol}/prices?timeframe=${timeframe}`)
       .then((res) => (res.ok ? res.json() : []))
       .then((prices) => {
         setData(prices);
@@ -50,7 +52,7 @@ export function FinancialChart({ symbol, currency = "INR" }: FinancialChartProps
       .finally(() => setLoading(false));
 
     // Fetch indicators
-    fetch(`http://localhost:8000/api/v1/stocks/${symbol}/indicators?timeframe=${timeframe}`)
+    fetch(`${API_BASE_URL}/api/v1/stocks/${symbol}/indicators?timeframe=${timeframe}`)
       .then((res) => (res.ok ? res.json() : null))
       .then((indData) => {
         if (indData) setIndicators(indData.indicators);

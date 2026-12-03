@@ -1,5 +1,7 @@
 "use client";
 
+import { API_BASE_URL } from "@/lib/api";
+
 import React, { useEffect, useState } from "react";
 import { TrendingUp, TrendingDown, Clock } from "lucide-react";
 
@@ -18,7 +20,7 @@ export function MarketIndicesBar() {
   const [indices, setIndices] = useState<IndexData[]>([]);
 
   useEffect(() => {
-    fetch("http://localhost:8000/api/v1/stocks/indices")
+    fetch(`${API_BASE_URL}/api/v1/stocks/indices`)
       .then((res) => (res.ok ? res.json() : []))
       .then((data) => setIndices(data))
       .catch(() => {});

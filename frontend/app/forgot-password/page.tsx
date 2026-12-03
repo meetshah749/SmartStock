@@ -1,5 +1,7 @@
 "use client";
 
+import { API_BASE_URL } from "@/lib/api";
+
 import React, { useState } from "react";
 import Link from "next/link";
 import { KeyRound, CheckCircle2, AlertCircle, ArrowRight } from "lucide-react";
@@ -19,7 +21,7 @@ export default function ForgotPasswordPage() {
     setSubmitting(true);
 
     try {
-      const res = await fetch("http://localhost:8000/api/v1/auth/forgot-password", {
+      const res = await fetch(`${API_BASE_URL}/api/v1/auth/forgot-password`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email }),

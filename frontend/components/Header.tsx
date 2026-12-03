@@ -1,5 +1,7 @@
 "use client";
 
+import { API_BASE_URL } from "@/lib/api";
+
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { TrendingUp, Sparkles, Wallet, User as UserIcon, LogOut, ChevronDown, Layers, History, ShieldCheck } from "lucide-react";
@@ -14,7 +16,7 @@ export function Header() {
   useEffect(() => {
     const checkApi = async () => {
       try {
-        const res = await fetch("http://localhost:8000/api/v1/health", { cache: "no-store" });
+        const res = await fetch(`${API_BASE_URL}/api/v1/health`, { cache: "no-store" });
         if (res.ok) {
           setBackendStatus("online");
         } else {
