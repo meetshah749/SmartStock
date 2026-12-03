@@ -36,7 +36,7 @@ class Settings(BaseSettings):
     PROJECT_NAME: str = "SmartStock AI"
     ENVIRONMENT: str = "development"
     LOG_LEVEL: str = "INFO"
-    SECRET_KEY: str = "development-secret-key-must-be-changed-in-production-32bytes"
+    SECRET_KEY: str = Field(min_length=32, repr=False)
     DEBUG: bool = True
     API_V1_STR: str = "/api/v1"
 
@@ -76,13 +76,10 @@ class Settings(BaseSettings):
         return _resolve_sqlite_url(v)
 
     # Redis
-    REDIS_HOST: str = "localhost"
-    REDIS_PORT: int = 6379
     REDIS_URL: str = "redis://localhost:6379/0"
 
     # Market Data Provider & Live Data Integration
     MARKET_DATA_PROVIDER: str = "yahoo"  # Options: yahoo, truedata, benchmark_fixture
-    MARKET_DATA_API_KEY: str = ""
     TRUEDATA_USERNAME: str = ""
     TRUEDATA_PASSWORD: str = ""
     TRUEDATA_URL: str = "https://history.truedata.in"
