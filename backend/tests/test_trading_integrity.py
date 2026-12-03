@@ -45,3 +45,25 @@ def test_reject_non_inr_execution():
     with pytest.raises(HTTPException) as error:
         orders.execution_price_paise({'price': 10, 'currency': 'USD'})
     assert error.value.status_code == 400
+
+
+@pytest.mark.asyncio
+async def test_concurrent_buys_cannot_spend_the_same_wallet_balance(monkeypatch):
+    import asyncio
+    async def quote(symbol):
+        return {"symbol": "TEST", "company_name": "Test", "currency": "INR", "price": 100}
+    monkeypatch.setattr(orders.market_provider, "get_stock_quote", quote)
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        reg = await client.post("/api/v1/auth/register", json={
+            "email": "concurrency@example.com", "password": "Password123!", "full_name": "Concurrent Trader",
+            "terms_of_service": True, "privacy_policy": True, "risk_disclaimer": True,
+        })
+        assert reg.status_code == 201
+        headers = {"Authorization": "Bearer " + reg.json()["access_token"]}
+        results = await asyncio.gather(*[
+            client.post("/api/v1/orders/buy", headers=headers, json={"symbol": "TEST", "quantity": 3})
+            for _ in range(2)
+        ])
+        assert sorted(result.status_code for result in results) == [201, 400]
+        balance = await client.get("/api/v1/wallet/balance", headers=headers)
+        assert balance.json()["balance_paise"] == 20000

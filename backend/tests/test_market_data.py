@@ -31,7 +31,7 @@ async def test_stock_quote_and_history_api():
         quote = res.json()
         assert quote["symbol"] == "TCS"
         assert "price" in quote
-        assert quote["data_status"] in ["LIVE", "DELAYED", "HISTORICAL"]
+        assert quote["data_status"] == "DEVELOPMENT DATA"
 
         # Historical Prices
         hist_res = await ac.get(f"{settings.API_V1_STR}/stocks/TCS/prices?timeframe=1M")

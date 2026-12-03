@@ -49,3 +49,17 @@ async def test_registration_validation(name, password):
             'terms_of_service': True, 'privacy_policy': True, 'risk_disclaimer': True,
         })
         assert response.status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_refresh_token_can_only_be_rotated_once_concurrently():
+    import asyncio
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        reg = await client.post("/api/v1/auth/register", json={
+            "email": "rotation@example.com", "password": "Password123!", "full_name": "Rotation User",
+            "terms_of_service": True, "privacy_policy": True, "risk_disclaimer": True,
+        })
+        assert reg.status_code == 201
+        payload = {"refresh_token": reg.json()["refresh_token"]}
+        results = await asyncio.gather(*[client.post("/api/v1/auth/refresh", json=payload) for _ in range(2)])
+        assert sorted(result.status_code for result in results) == [200, 401]

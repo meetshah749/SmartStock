@@ -308,17 +308,16 @@ async def refresh_token(
     user_id = payload.get("sub")
     token_hash = hashlib.sha256(req.refresh_token.encode()).hexdigest()
 
-    stmt = select(RefreshToken).where(
+    stmt = update(RefreshToken).where(
         RefreshToken.token_hash == token_hash,
         RefreshToken.is_revoked == False,
-    )
+        RefreshToken.user_id == user_id,
+    ).values(is_revoked=True).returning(RefreshToken)
     result = await db.execute(stmt)
     db_token = result.scalar_one_or_none()
 
     if not db_token or ensure_utc(db_token.expires_at) < datetime.now(timezone.utc):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Refresh token expired or revoked")
-
-    db_token.is_revoked = True
 
     user = await db.get(User, user_id)
     if not user or not user.is_active:
