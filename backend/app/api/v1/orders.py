@@ -1,6 +1,7 @@
 from typing import Any, List
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import select
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.security import get_current_active_user
@@ -12,6 +13,36 @@ from app.schemas.trading import OrderCreate, OrderOut
 
 router = APIRouter(prefix="/orders", tags=["Virtual Trading Engine"])
 market_provider = get_market_provider()
+
+
+def execution_price_paise(quote: dict) -> int:
+    if quote.get("currency", "INR") != "INR":
+        raise HTTPException(status_code=400, detail="Only INR stocks can be traded with the INR virtual wallet")
+    try:
+        price = Decimal(str(quote["price"]))
+        if not price.is_finite() or price <= 0:
+            raise ValueError("Invalid price")
+        paise = int((price * 100).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
+        if paise <= 0:
+            raise ValueError("Invalid price")
+        return paise
+    except (KeyError, InvalidOperation, ValueError, OverflowError):
+        raise HTTPException(status_code=503, detail="A valid execution quote is unavailable")
+
+
+async def lock_wallet(db: AsyncSession, user_id: str) -> Wallet:
+    # An UPDATE acquires a write lock on SQLite and a row lock on PostgreSQL.
+    # Always acquire this before reading holdings to serialize each user's orders.
+    result = await db.execute(
+        update(Wallet).where(Wallet.user_id == user_id)
+        .values(balance_paise=Wallet.balance_paise)
+        .returning(Wallet)
+        .execution_options(populate_existing=True)
+    )
+    wallet = result.scalar_one_or_none()
+    if wallet is None:
+        raise HTTPException(status_code=400, detail="User wallet not found")
+    return wallet
 
 
 @router.post("/buy", response_model=OrderOut, status_code=status.HTTP_201_CREATED)
@@ -28,14 +59,11 @@ async def buy_virtual_shares(
             detail=f"Stock '{order_in.symbol}' not available for trading",
         )
 
-    exec_price_rupees = quote["price"]
-    exec_price_paise = int(round(exec_price_rupees * 100))
+    exec_price_paise = execution_price_paise(quote)
     total_amount_paise = exec_price_paise * order_in.quantity
 
     # 2. Lock & fetch user's wallet
-    stmt = select(Wallet).where(Wallet.user_id == current_user.id)
-    res = await db.execute(stmt)
-    wallet = res.scalar_one_or_none()
+    wallet = await lock_wallet(db, current_user.id)
 
     if not wallet or wallet.balance_paise < total_amount_paise:
         avail_rupees = (wallet.balance_paise / 100.0) if wallet else 0.0
@@ -151,8 +179,9 @@ async def sell_virtual_shares(
     if not quote:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Stock '{order_in.symbol}' not found")
 
-    exec_price_paise = int(round(quote["price"] * 100))
+    exec_price_paise = execution_price_paise(quote)
     total_proceeds_paise = exec_price_paise * order_in.quantity
+    wallet = await lock_wallet(db, current_user.id)
 
     # 2. Fetch User Portfolio & Holding
     port_stmt = select(Portfolio).where(Portfolio.user_id == current_user.id)
@@ -177,7 +206,9 @@ async def sell_virtual_shares(
         )
 
     # 3. Calculate Realized P&L
-    cost_basis_paise = holding.avg_buy_price_paise * order_in.quantity
+    # Allocate from the exact remaining cost; rounded average prices can leave
+    # stranded paise or overstate P&L after a complete liquidation.
+    cost_basis_paise = (holding.total_invested_paise * order_in.quantity) // holding.quantity
     realized_pnl_paise = total_proceeds_paise - cost_basis_paise
 
     portfolio.realized_pnl_paise += realized_pnl_paise
@@ -189,13 +220,9 @@ async def sell_virtual_shares(
     else:
         holding.quantity -= order_in.quantity
         holding.total_invested_paise -= cost_basis_paise
+        holding.avg_buy_price_paise = int(round(holding.total_invested_paise / holding.quantity))
 
     # 4. Credit Wallet & Ledger
-    wallet_res = await db.execute(select(Wallet).where(Wallet.user_id == current_user.id))
-    wallet = wallet_res.scalar_one_or_none()
-    if not wallet:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="User wallet not found")
-
     balance_before = wallet.balance_paise
     wallet.balance_paise += total_proceeds_paise
     balance_after = wallet.balance_paise

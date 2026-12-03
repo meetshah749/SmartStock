@@ -1,5 +1,7 @@
 "use client";
 
+import { API_BASE_URL } from "@/lib/api";
+
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { TrendingUp, TrendingDown, ArrowUpRight, Database, Globe2 } from "lucide-react";
@@ -20,7 +22,7 @@ interface StockQuote {
   listing_exchanges?: string[];
 }
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+const API_URL = API_BASE_URL;
 export default function ExploreStocksPage() {
   const [stocks, setStocks] = useState<StockQuote[]>([]);
   const [filterExchange, setFilterExchange] = useState<string>("ALL");

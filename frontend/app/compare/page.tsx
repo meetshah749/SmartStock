@@ -1,5 +1,7 @@
 "use client";
 
+import { API_BASE_URL } from "@/lib/api";
+
 import React, { useState } from "react";
 import { ArrowRightLeft, BrainCircuit, Gauge, ShieldCheck, Sparkles, TrendingDown, TrendingUp } from "lucide-react";
 
@@ -53,7 +55,7 @@ export default function CompareStocksPage() {
 
     try {
       const params = new URLSearchParams({ symbol_a: first, symbol_b: second });
-      const response = await fetch(`http://localhost:8000/api/v1/stocks/compare?${params.toString()}`);
+      const response = await fetch(`${API_BASE_URL}/api/v1/stocks/compare?${params.toString()}`);
       const payload = await response.json();
 
       if (!response.ok) {

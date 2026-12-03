@@ -1,5 +1,7 @@
 "use client";
 
+import { API_BASE_URL } from "@/lib/api";
+
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -81,16 +83,16 @@ export default function AdminDashboardPage() {
     }
   }, [user, loading, accessToken]);
 
-  const loadAdminData = async () => {
+  async function loadAdminData() {
     setFetching(true);
     setActionMsg(null);
     try {
       const headers = { Authorization: `Bearer ${accessToken}` };
 
       const [resAnalytics, resUsers, resOrders] = await Promise.all([
-        fetch("http://localhost:8000/api/v1/admin/analytics", { headers }),
-        fetch("http://localhost:8000/api/v1/admin/users", { headers }),
-        fetch("http://localhost:8000/api/v1/admin/orders", { headers }),
+        fetch(`${API_BASE_URL}/api/v1/admin/analytics`, { headers }),
+        fetch(`${API_BASE_URL}/api/v1/admin/users`, { headers }),
+        fetch(`${API_BASE_URL}/api/v1/admin/orders`, { headers }),
       ]);
 
       if (resAnalytics.ok) setAnalytics(await resAnalytics.json());
@@ -105,7 +107,7 @@ export default function AdminDashboardPage() {
 
   const handleToggleActive = async (targetUser: AdminUser) => {
     try {
-      const res = await fetch(`http://localhost:8000/api/v1/admin/users/${targetUser.id}/toggle-active`, {
+      const res = await fetch(`${API_BASE_URL}/api/v1/admin/users/${targetUser.id}/toggle-active`, {
         method: "POST",
         headers: { Authorization: `Bearer ${accessToken}` },
       });
@@ -121,7 +123,7 @@ export default function AdminDashboardPage() {
 
   const handleToggleAdmin = async (targetUser: AdminUser) => {
     try {
-      const res = await fetch(`http://localhost:8000/api/v1/admin/users/${targetUser.id}/toggle-admin`, {
+      const res = await fetch(`${API_BASE_URL}/api/v1/admin/users/${targetUser.id}/toggle-admin`, {
         method: "POST",
         headers: { Authorization: `Bearer ${accessToken}` },
       });
@@ -140,7 +142,7 @@ export default function AdminDashboardPage() {
     if (!selectedUser) return;
     setAdjusting(true);
     try {
-      const res = await fetch(`http://localhost:8000/api/v1/admin/users/${selectedUser.id}/adjust-wallet`, {
+      const res = await fetch(`${API_BASE_URL}/api/v1/admin/users/${selectedUser.id}/adjust-wallet`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

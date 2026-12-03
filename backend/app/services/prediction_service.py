@@ -7,7 +7,7 @@ from app.services.market_data import get_market_provider
 
 
 class AIPredictionEngine:
-    """Production-ready Technical Feature Engineering & Explainable AI Prediction Engine."""
+    """Rule-based technical signals; scores are not calibrated probabilities."""
 
     def __init__(self):
         pass
@@ -16,7 +16,7 @@ class AIPredictionEngine:
         if len(prices) < period + 1:
             return 50.0
         gains, losses = 0.0, 0.0
-        for i in range(1, period + 1):
+        for i in range(len(prices) - period, len(prices)):
             change = prices[i] - prices[i - 1]
             if change > 0:
                 gains += change
@@ -25,7 +25,7 @@ class AIPredictionEngine:
         avg_gain = gains / period
         avg_loss = losses / period
         if avg_loss == 0:
-            return 100.0
+            return 100.0 if avg_gain > 0 else 50.0
         rs = avg_gain / avg_loss
         return round(100.0 - (100.0 / (1.0 + rs)), 2)
 
@@ -37,15 +37,10 @@ class AIPredictionEngine:
     def predict(self, symbol: str, current_price: float, historical_closes: List[float] = None) -> Dict[str, Any]:
         symbol_upper = symbol.upper()
 
-        # If no historical prices provided, generate reproducible price series based on current price
-        if not historical_closes or len(historical_closes) < 30:
-            seed_val = sum(ord(c) for c in symbol_upper)
-            historical_closes = []
-            base_p = current_price * 0.95
-            for i in range(50):
-                wave = math.sin((i + seed_val) / 5.0) * (current_price * 0.02)
-                historical_closes.append(base_p + wave + (i * 0.1 * current_price / 50))
-            historical_closes.append(current_price)
+        if not historical_closes or len(historical_closes) < 50:
+            raise ValueError("At least 50 historical closes are required; no synthetic history is substituted")
+        if any(not math.isfinite(value) or value <= 0 for value in historical_closes):
+            raise ValueError("Historical prices must be finite and positive")
 
         price = historical_closes[-1]
         rsi = self.calculate_rsi(historical_closes, 14)
@@ -159,6 +154,8 @@ class AIPredictionEngine:
             "current_price": price,
             "signal": signal,
             "confidence_percent": confidence,
+            "model_type": "technical_rules",
+            "confidence_is_calibrated": False,
             "score": score,
             "technical_indicators": {
                 "rsi_14": rsi,
@@ -173,7 +170,7 @@ class AIPredictionEngine:
                 "target_30d": target_30d,
             },
             "feature_attributions": factors,
-            "disclaimer": "AI predictions are research estimates generated using quantitative technical models and do not constitute formal financial advice.",
+            "disclaimer": "Rule-based technical illustration, not a trained ML forecast. Scores are not calibrated probabilities and price scenarios are fixed illustrative offsets. For education only.",
             "generated_at": datetime.now(timezone.utc).isoformat(),
         }
 
@@ -188,7 +185,7 @@ class StockComparisonEngine:
         if len(prices) < period + 1:
             return 50.0
         gains, losses = 0.0, 0.0
-        for i in range(1, min(period, len(prices) - 1) + 1):
+        for i in range(len(prices) - period, len(prices)):
             change = prices[i] - prices[i - 1]
             if change > 0:
                 gains += change
@@ -197,7 +194,7 @@ class StockComparisonEngine:
         avg_gain = gains / period
         avg_loss = losses / period
         if avg_loss == 0:
-            return 100.0
+            return 100.0 if avg_gain > 0 else 50.0
         rs = avg_gain / avg_loss
         return round(100.0 - (100.0 / (1.0 + rs)), 2)
 
@@ -210,18 +207,9 @@ class StockComparisonEngine:
 
     def _build_history(self, quote: Dict[str, Any], history: List[Dict[str, Any]]) -> List[float]:
         closes = [float(item.get("close", 0.0)) for item in history if isinstance(item, dict) and item.get("close") is not None]
-        if len(closes) >= 30:
-            return closes[-30:]
-        if quote and quote.get("price") is not None:
-            price = float(quote["price"])
-            base = max(price * 0.85, 1.0)
-            generated = []
-            for idx in range(30):
-                wave = math.sin((idx + 1) / 3) * (price * 0.04)
-                generated.append(base + wave + (idx * price * 0.003))
-            generated[-1] = price
-            return generated
-        return [0.0]
+        if len(closes) < 50 or any(not math.isfinite(value) or value <= 0 for value in closes):
+            raise ValueError("At least 50 valid historical closes are required for comparison")
+        return closes
 
     def _score_stock(self, symbol: str, quote: Dict[str, Any], history: List[Dict[str, Any]]) -> Dict[str, Any]:
         closes = self._build_history(quote, history)
@@ -296,8 +284,8 @@ class StockComparisonEngine:
         if not quote_a or not quote_b:
             raise ValueError("Both stock symbols must resolve to valid live quotes.")
 
-        history_a = await self.provider.get_historical_prices(symbol_a_norm, timeframe="1M")
-        history_b = await self.provider.get_historical_prices(symbol_b_norm, timeframe="1M")
+        history_a = await self.provider.get_historical_prices(symbol_a_norm, timeframe="3M")
+        history_b = await self.provider.get_historical_prices(symbol_b_norm, timeframe="3M")
 
         stock_a = self._score_stock(symbol_a_norm, quote_a, history_a)
         stock_b = self._score_stock(symbol_b_norm, quote_b, history_b)

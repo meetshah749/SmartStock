@@ -11,8 +11,8 @@ from app.api.v1.stocks import router as stocks_router
 from app.api.v1.orders import router as orders_router
 from app.api.v1.portfolio import router as portfolio_router
 from app.api.v1.wallet import router as wallet_router
-from app.api.v1.endpoints.admin import router as admin_router
-from app.api.v1.endpoints.predictions import router as predictions_router
+from app.api.v1.admin import router as admin_router
+from app.api.v1.predictions import router as predictions_router
 from app.api.v1.assistant import router as assistant_router
 from app.api.v1.backtesting import router as backtesting_router
 
@@ -69,12 +69,12 @@ app.include_router(health_router, prefix=settings.API_V1_STR)
 app.include_router(auth_router, prefix=settings.API_V1_STR)
 app.include_router(users_router, prefix=settings.API_V1_STR)
 app.include_router(onboarding_router, prefix=settings.API_V1_STR)
+app.include_router(predictions_router, prefix=settings.API_V1_STR)
 app.include_router(stocks_router, prefix=settings.API_V1_STR)
 app.include_router(orders_router, prefix=settings.API_V1_STR)
 app.include_router(portfolio_router, prefix=settings.API_V1_STR)
 app.include_router(wallet_router, prefix=settings.API_V1_STR)
 app.include_router(admin_router, prefix=settings.API_V1_STR)
-app.include_router(predictions_router, prefix=settings.API_V1_STR)
 app.include_router(assistant_router, prefix=settings.API_V1_STR)
 app.include_router(backtesting_router, prefix=settings.API_V1_STR)
 

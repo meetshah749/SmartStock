@@ -1,6 +1,12 @@
 # SmartStock AI — Database Schema Specification
 
-## Database Engine: PostgreSQL 16+
+## Database engines: SQLite locally, PostgreSQL for deployment
+
+This document includes the original target specification. The implemented schema
+is defined by `backend/app/models/` and the executable Alembic revisions. Entries
+such as prediction storage in the diagram below remain design targets, not
+implemented tables. See [the review](project-review.md) for migration guidance
+and feature status.
 
 All monetary amounts are strictly represented in integer paise (`50000 paise = ₹500.00`) to guarantee transaction safety and auditability.
 

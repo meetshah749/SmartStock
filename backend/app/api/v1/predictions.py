@@ -17,11 +17,14 @@ async def get_stock_ai_prediction(symbol: str) -> Any:
     if not stock:
         raise HTTPException(status_code=404, detail=f"Stock ticker '{symbol}' not found")
 
-    if isinstance(stock, dict):
-        price_rupees = float(stock.get("price") or 2980.5)
-    else:
-        price_rupees = float(getattr(stock, "price", 2980.5))
-    prediction = prediction_engine.predict(symbol=symbol, current_price=price_rupees)
+    history = await provider.get_historical_prices(symbol, timeframe="3M")
+    try:
+        closes = [float(bar["close"]) for bar in history]
+        prediction = prediction_engine.predict(symbol=symbol, current_price=float(stock["price"]), historical_closes=closes)
+    except (ValueError, TypeError, KeyError) as exc:
+        raise HTTPException(status_code=503, detail="Insufficient valid historical data for a technical signal") from exc
+    prediction["data_status"] = stock.get("data_status", "UNKNOWN")
+
     return prediction
 
 
@@ -40,7 +43,7 @@ async def compare_two_stocks(
     try:
         return await comparison_engine.compare_stocks(symbol_a, symbol_b)
     except ValueError as exc:
-        raise HTTPException(status_code=404, detail=str(exc)) from exc
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
 
 
 @router.get("/news")

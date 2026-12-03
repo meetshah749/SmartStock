@@ -1,5 +1,7 @@
 "use client";
 
+import { API_BASE_URL } from "@/lib/api";
+
 import React, { FormEvent, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Area, AreaChart, CartesianGrid, ReferenceDot, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
@@ -31,7 +33,7 @@ interface BacktestResult {
   notice: string;
 }
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+const API_URL = API_BASE_URL;
 const indicatorOptions: Indicator[] = ["SMA20", "SMA50", "SMA200", "EMA20", "EMA50", "RSI", "MACD", "MACD_SIGNAL", "BOLLINGER_UPPER", "BOLLINGER_MIDDLE", "BOLLINGER_LOWER", "ATR", "VOLUME"];
 const strategyNames: Record<StrategyType, string> = {
   golden_cross: "Golden Cross", rsi_momentum: "RSI Momentum", macd_trend: "MACD Trend", conservative_trend: "Conservative Trend", buy_hold: "Buy & Hold", custom: "Custom Strategy",

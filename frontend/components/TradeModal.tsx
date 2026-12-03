@@ -33,7 +33,7 @@ export function TradeModal({
   const totalAmountRupees = price * quantity;
   const totalAmountPaise = execPricePaise * quantity;
 
-  const availablePaise = user?.wallet_balance_paise || 50000;
+  const availablePaise = user?.wallet_balance_paise ?? 0;
   const hasSufficientBalance =
     orderType === "buy" ? availablePaise >= totalAmountPaise : true;
 

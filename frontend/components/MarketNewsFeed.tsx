@@ -1,5 +1,7 @@
 "use client";
 
+import { API_BASE_URL } from "@/lib/api";
+
 import React, { useEffect, useState } from "react";
 import { Newspaper, ExternalLink, TrendingUp, TrendingDown, Minus, RefreshCw, Filter } from "lucide-react";
 
@@ -25,8 +27,8 @@ export function MarketNewsFeed({ tickerSymbol }: { tickerSymbol?: string }) {
     setLoading(true);
     try {
       const endpoint = tickerSymbol
-        ? `http://localhost:8000/api/v1/stocks/${tickerSymbol}/news`
-        : `http://localhost:8000/api/v1/news`;
+        ? `${API_BASE_URL}/api/v1/stocks/${tickerSymbol}/news`
+        : `${API_BASE_URL}/api/v1/news`;
       const res = await fetch(endpoint);
       if (res.ok) {
         setArticles(await res.json());
@@ -60,7 +62,7 @@ export function MarketNewsFeed({ tickerSymbol }: { tickerSymbol?: string }) {
             <h3 className="font-bold text-base text-txt-primary">
               {tickerSymbol ? `${tickerSymbol} Market News & Sentiment` : "Financial News & Sentiment Engine"}
             </h3>
-            <p className="text-xs text-txt-muted">Real-time market headlines with AI sentiment classification</p>
+            <p className="text-xs text-txt-muted">Demonstration articles and sample sentiment. Not a live news feed.</p>
           </div>
         </div>
 

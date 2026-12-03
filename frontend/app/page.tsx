@@ -1,5 +1,7 @@
 "use client";
 
+import { API_BASE_URL } from "@/lib/api";
+
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import {
@@ -34,7 +36,7 @@ export default function HomePage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetch("http://localhost:8000/api/v1/health")
+    fetch(`${API_BASE_URL}/api/v1/health`)
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => setHealth(data))
       .catch(() => {})
@@ -66,7 +68,7 @@ export default function HomePage() {
           </h1>
 
           <p className="text-txt-secondary text-sm sm:text-base leading-relaxed">
-            Explore stock quotes, technical indicators (RSI, MACD, SMA), interactive price charts, explainable AI predictions, and practice risk-free virtual trading with your ₹500 demo wallet balance.
+            Explore stock quotes, technical indicators (RSI, MACD, SMA), interactive price charts, rule-based technical signals, and practice risk-free virtual trading with your ₹500 demo wallet balance.
           </p>
 
           {/* Instant Stock Search */}

@@ -81,6 +81,10 @@ class NewsSentimentService:
             },
         ]
 
+        for article in self.mock_articles:
+            article["is_demo"] = True
+            article["data_status"] = "DEMONSTRATION"
+
     def get_market_news(self, category: Optional[str] = None) -> List[Dict[str, Any]]:
         if not category:
             return self.mock_articles
@@ -94,6 +98,8 @@ class NewsSentimentService:
             return [
                 {
                     "id": f"news-{sym}-1",
+                    "is_demo": True,
+                    "data_status": "DEMONSTRATION",
                     "title": f"Market Analysis: {sym} Technical Setup & Quarterly Expectations",
                     "publisher": "SmartStock Market Desk",
                     "published_at": datetime.now(timezone.utc).isoformat(),

@@ -5,6 +5,10 @@ from typing import AsyncGenerator
 import pytest_asyncio
 from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, AsyncSession
 
+# Configure before application imports instantiate settings and provider singletons.
+os.environ["MARKET_DATA_PROVIDER"] = "benchmark_fixture"
+os.environ["DEBUG"] = "false"
+
 import app.database.session as session_module
 from app.database.session import Base, get_async_db
 from app.main import app as fastapi_app
@@ -54,7 +58,7 @@ async def setup_test_db(monkeypatch):
         await conn.run_sync(Base.metadata.drop_all)
 
 
-@pytest_asyncio.fixture(scope="session", autouse=True)
+@pytest_asyncio.fixture(scope="session", loop_scope="session", autouse=True)
 async def cleanup_test_db_file():
     """Cleanup temporary test sqlite file on test session finish."""
     yield

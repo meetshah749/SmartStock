@@ -1,5 +1,7 @@
 "use client";
 
+import { API_BASE_URL } from "@/lib/api";
+
 import React, { FormEvent, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Bot, ChevronDown, MessageCircle, RotateCcw, Send, ShieldCheck, Sparkles, TrendingUp, UserRound, X } from "lucide-react";
@@ -60,7 +62,7 @@ interface ChatMessage {
   comparison?: StockComparison | null;
 }
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+const API_URL = API_BASE_URL;
 const starters = [
   "Explain RSI in simple terms",
   "What should I know about TCS?",

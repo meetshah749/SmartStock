@@ -1,5 +1,7 @@
 "use client";
 
+import { API_BASE_URL } from "@/lib/api";
+
 import React, { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import {
@@ -52,13 +54,13 @@ export default function StockDetailPage() {
   const [tradeModal, setTradeModal] = useState<"buy" | "sell" | null>(null);
 
   const fetchStockData = () => {
-    fetch(`http://localhost:8000/api/v1/stocks/${symbol}`)
+    fetch(`${API_BASE_URL}/api/v1/stocks/${symbol}`)
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => setDetails(data))
       .catch(() => {})
       .finally(() => setLoading(false));
 
-    fetch(`http://localhost:8000/api/v1/stocks/${symbol}/indicators?timeframe=1M`)
+    fetch(`${API_BASE_URL}/api/v1/stocks/${symbol}/indicators?timeframe=1M`)
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (data) setIndicators(data.indicators);
