@@ -1,0 +1,30 @@
+# Data provider evaluation - 3 December 2026
+
+User-approved use: private/local research; no paid subscription or new purchase.
+An API token does not establish redistribution rights. No broker orders are integrated.
+
+| Provider / official evidence | Coverage and history | Frequency / limits / authentication / cost | Rights, quality and decision |
+| --- | --- | --- | --- |
+| [Existing yfinance](https://ranaroussi.github.io/yfinance/) | Yahoo-supported NSE/BSE/global symbols, variable OHLC history; no exchange master guarantee | Unofficial snapshots/history; delay and quotas not guaranteed; no configured key; no paid subscription | Library documents personal research use and directs users to Yahoo terms. Retain only for user-approved local research. No live-feed or redistribution approval; no SLA; preserve failures and unknown timestamps. |
+| [Upstox V3 quotes](https://upstox.com/developer/api-documentation/get-full-market-quote-v3/), [history](https://upstox.com/developer/api-documentation/v3/get-historical-candle-data), [instruments](https://upstox.com/developer/api-documentation/instruments/) | NSE/BSE/MCX instruments; canonical instrument_key; documented daily data from 2000, intraday from 2022 subject to interval/range limits; global catalog now documented | [Current rate limits](https://upstox.com/developer/api-documentation/rate-limiting/): 500 keys/quote request; standard APIs 50/s, 500/min, 2000/30min. Standard access documented as no-cost; Plus optional. [Analytics token](https://upstox.com/developer/api-documentation/analytics-token/) is read-only GET, one-year validity; ordinary OAuth daily expiry | Preferred initial licensed-provider candidate, not approved/activated. No token or confirmed permitted-use agreement exists locally. Public multi-user redistribution and retention/derived-data rights remain unverified. Adapter must be GET-only, gated by explicit configured permission and token. No credential-driven fallback to another feed. |
+| [Kite Connect](https://kite.trade/docs/connect/v3/), [pricing](https://kite.trade/), [limits](https://kite.trade/docs/connect/v3/exceptions/) | NSE/BSE and supported instrument master; historical candles and streaming on Connect tier; instrument-specific history | Official page lists Connect at INR500/month; free personal tier is not evidence of market-data entitlement. api_key and user access_token; quotes 1/s and history 3/s documented on exceptions page; confirm account terms before activation | Alternative, not selected because no credentials/budget/subscription. Business distribution needs separate confirmation; no broker execution integration. |
+| [NSE paid data](https://www.nse.in/static/market-data/real-time-data-subscription), [policy](https://www.nseindia.com/static/market-data/nse-data-policy) | Exchange-level real-time, snapshot/delayed, historical, corporate and master data products | Commercial agreement and tariff depend on product, channel and display/non-display use; technical quota/update frequency feed-specific | Policy restricts redistribution to the agreement. Preferred source class for future public distribution; not approved or purchased. Never substitute web scraping. BSE rights must be assessed separately. |
+| [Finnhub docs](https://finnhub.io/docs/api), [pricing](https://finnhub.io/pricing) | Global products vary; Indian company news/financial statement completeness and historical rights not established by docs | Published free plan 60/min personal use; premium plans vary; API key required | Candidate for news only after Indian coverage and article rights evaluation. Not selected, no key, no rights to rehost full articles inferred. |
+| [Official corporate announcements](https://www.nseindia.in/companies-listing/corporate-filings-announcements) and company annual reports | Primary disclosure evidence; publication dates matter | Manual access does not establish bulk ingestion or redistribution permission; structured licensed API absent | Complementary source; automated collection blocked pending permission. Existing Yahoo metadata is not a licensed historical statement database. |
+| TrueData (existing adapter) | Existing credential-dependent quote/history/stream code; contract-specific coverage | No credentials; price, quotas and display/non-display rights not verified in this run | Preserve adapter; not an approved live source. Missing credentials must be explicit; do not silently claim another provider is TrueData. |
+
+## Fallback and activation
+Yahoo remains the local private-research default per user instruction. Fixture mode
+requires explicit selection and stays DEVELOPMENT DATA. Upstox requires backend-only
+UPSTOX_ACCESS_TOKEN and UPSTOX_DATA_USE_APPROVED=true after account terms review.
+No paid service is purchased. Unsupported feeds return capability-level unavailable
+states. Do not silently blend reference fixture prices with real prices.
+
+## Local diagnosis
+Backend health, directory and indices return HTTP200 at 127.0.0.1:8000. Requests with
+Origin localhost:3000 receive an allow-origin header; localhost:3001 does not. The
+production preview uses 3001, so browser CORS rejects data that the API can serve.
+Use a fixed-upstream Next server proxy by default; retain explicit direct API URL
+support for deployments which configure their own CORS. Existing Yahoo code labels
+unverified snapshots LIVE, stamps retrieval as exchange time and substitutes index
+catalog prices; these are implementation defects, not provider approval evidence.
