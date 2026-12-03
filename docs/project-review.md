@@ -65,6 +65,10 @@ request; responsive appearance and full accessibility have not been verified.
     account-menu dismissal, keyboard focus, a skip link and reduced-motion support.
 11. Standardized API module placement and made test settings deterministic before
     provider initialization. Added regression tests and automated CI checks.
+12. Upgraded Next.js from 14.2.35 to 16.5.0 and refreshed vulnerable transitive
+    packages. The final npm audit reports zero vulnerabilities. Migrated linting
+    to ESLint's flat configuration; React 18 is retained and supported but
+    deprecated by Next.js 16, so a React 19 migration remains follow-up work.
 
 ## Release gates
 
@@ -100,7 +104,9 @@ replacement for reviewed, versioned production migrations.
 
 ## Validation limits
 
-Backend regression tests, frontend type checking/build and isolated SQLite
-migration upgrade/downgrade/check were run locally. No live SMTP, paid data feed,
+All 63 backend tests pass. Frontend type checking and the production build pass;
+all application routes appear in the build. ESLint reports zero errors and 17
+React effect/dependency warnings. SQLite migration upgrade/downgrade/check and
+repeatable schema initialization also pass. No live SMTP, paid data feed,
 PostgreSQL load test, deployment, payment integration or browser visual audit was
 performed. Consult the PR for the final check counts and remaining blockers.

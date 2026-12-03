@@ -7,7 +7,7 @@ capabilities are planned, not implemented: trained ML/SHAP, ingestion workers,
 shared Redis caching, token blacklisting and a continuous live tick pipeline.
 See [feature coverage and release gates](project-review.md) for current status.
 
-The implemented stack is Next.js/TypeScript, FastAPI and SQLAlchemy, with SQLite
+The implemented stack is Next.js 16/TypeScript, FastAPI and SQLAlchemy, with SQLite
 as the local default and PostgreSQL support. Market adapters target Yahoo and
 TrueData, with explicitly labelled development fixtures. News is demonstration
 content. Prediction and comparison use technical rules, not trained ML models.

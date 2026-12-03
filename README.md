@@ -14,7 +14,7 @@ ml/        Planned machine-learning work (currently documentation only)
 
 ## Local setup
 
-Use Python 3.11+ and Node.js 20+. No container runtime is needed.
+Use Python 3.11+ and Node.js 20.9+. No container runtime is needed.
 
 ```powershell
 Copy-Item .env.example backend/.env
@@ -45,6 +45,7 @@ cd backend
 .venv/Scripts/python -m pytest -q
 cd ../frontend
 npm run type-check
+npm run lint
 npm run build
 ```
 

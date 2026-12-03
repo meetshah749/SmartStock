@@ -83,7 +83,7 @@ export default function AdminDashboardPage() {
     }
   }, [user, loading, accessToken]);
 
-  const loadAdminData = async () => {
+  async function loadAdminData() {
     setFetching(true);
     setActionMsg(null);
     try {
