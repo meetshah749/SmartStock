@@ -51,3 +51,6 @@ scratch/
 .superdesign/tmp/
 docs/implementation/evidence/
 
+
+frontend/playwright-report/
+frontend/test-results/
