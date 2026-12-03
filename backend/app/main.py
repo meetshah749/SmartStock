@@ -18,9 +18,8 @@ from app.api.v1.backtesting import router as backtesting_router
 
 from app.core.config import settings
 from app.core.logging import logger
-from app.database.session import async_engine, ensure_db_schema
-from app.database.base import Base
-import app.models  # Register all SQLAlchemy models
+from app.database.schema import ensure_db_schema
+import app.models  # noqa: F401 -- register ORM tables and relationships
 
 
 @asynccontextmanager

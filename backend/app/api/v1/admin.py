@@ -1,5 +1,5 @@
 from typing import Any, List, Optional
-from fastapi import APIRouter, Depends, HTTPException, status, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 from sqlalchemy import select, func, desc
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -8,8 +8,7 @@ from app.core.security import get_current_admin_user
 from app.database.session import get_async_db
 from app.models.users import User
 from app.models.wallets import Wallet, WalletLedger
-from app.models.trading import Order, VirtualTrade, Portfolio, Holding
-from app.schemas.auth import UserOut
+from app.models.trading import Order
 
 router = APIRouter(prefix="/admin", tags=["Admin Controls"])
 

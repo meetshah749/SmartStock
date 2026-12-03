@@ -1,9 +1,9 @@
-from typing import Any, List, Optional
-from fastapi import APIRouter, Depends, HTTPException, Query
+from typing import Any, Optional
+from fastapi import APIRouter, HTTPException, Query
 
 from app.services.analysis_service import signal_model, comparison_service
-from app.services.news_service import news_service
-from app.services.market_data import get_market_provider
+from app.services.demo_news_service import news_service
+from app.services.market_data_service import get_market_provider
 
 provider = get_market_provider()
 

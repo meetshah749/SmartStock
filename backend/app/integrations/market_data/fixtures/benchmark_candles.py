@@ -7,7 +7,7 @@ All data is explicitly marked as HISTORICAL.
 
 from typing import List, Dict, Any
 from datetime import datetime, timezone, timedelta
-from app.services.symbol_mapper import INSTRUMENT_CATALOG, INDICES_CATALOG, normalize_symbol
+from app.market.symbols import INSTRUMENT_CATALOG, INDICES_CATALOG, normalize_symbol
 
 # Benchmark Reference Session Date (Recorded End of Day Session in IST)
 BENCHMARK_DATE_STR = "2024-10-04"

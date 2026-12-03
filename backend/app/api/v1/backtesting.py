@@ -17,9 +17,8 @@ from app.database.session import get_async_db
 from app.models.backtesting import BacktestRun
 from app.models.users import User
 from app.schemas.backtesting import BacktestAnalysisRequest, BacktestRequest
-from app.services.backtesting.engine import run_backtest, validate_candles
-from app.services.market_data import get_market_provider
-from app.services.stock_universe import INDIAN_EQUITY_UNIVERSE
+from smartstock_ml.backtesting.engine import run_backtest, validate_candles
+from app.services.market_data_service import get_market_provider
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/backtesting", tags=["Backtesting Lab"])

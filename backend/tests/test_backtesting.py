@@ -5,7 +5,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.main import app
-from app.services.backtesting.engine import run_backtest
+from smartstock_ml.backtesting.engine import run_backtest
 
 client = TestClient(app)
 

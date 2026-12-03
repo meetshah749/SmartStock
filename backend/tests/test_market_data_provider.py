@@ -1,5 +1,5 @@
 import pytest
-import app.services.market_data as market_data
+import app.services.market_data_service as market_data
 from app.integrations.market_data.yahoo_provider import YahooFinanceProvider
 from app.services.analysis_service import StockComparisonService
 

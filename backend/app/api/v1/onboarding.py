@@ -9,7 +9,7 @@ from app.database.session import get_async_db
 from app.models.users import User
 from app.models.user_profiles import OnboardingAnswer, UserProfile
 from app.schemas.auth import OnboardingCreate, OnboardingOut
-from app.services.risk_service import calculate_investor_risk_profile
+from app.services.onboarding_service import calculate_investor_risk_profile
 
 router = APIRouter(prefix="/onboarding", tags=["Onboarding"])
 

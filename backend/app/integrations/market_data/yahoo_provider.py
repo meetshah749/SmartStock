@@ -3,14 +3,12 @@ import logging
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
-import pandas as pd
 import yfinance as yf
 
-from app.core.config import settings
 from app.integrations.market_data.base import BaseMarketDataProvider
-from app.services.market_status import format_ist_timestamp, get_ist_now, get_market_status
-from app.services.symbol_mapper import INDICES_CATALOG, INSTRUMENT_CATALOG, normalize_symbol
-from app.services.stock_universe import INDIAN_EQUITY_UNIVERSE
+from app.market.session_calendar import format_ist_timestamp, get_ist_now, get_market_status
+from app.market.symbols import INDICES_CATALOG, INSTRUMENT_CATALOG, normalize_symbol
+from app.market.equity_universe import INDIAN_EQUITY_UNIVERSE
 
 logger = logging.getLogger(__name__)
 

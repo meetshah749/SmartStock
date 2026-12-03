@@ -1,4 +1,3 @@
-import uuid
 from typing import Optional
 from datetime import datetime, timezone
 from sqlalchemy import BigInteger, Boolean, DateTime, ForeignKey, String, Text

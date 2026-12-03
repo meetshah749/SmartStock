@@ -9,17 +9,15 @@ Guarantees:
 """
 
 from typing import List, Dict, Any, Optional
-from datetime import datetime, timezone
-import copy
 
 from app.integrations.market_data.base import BaseMarketDataProvider
-from app.services.symbol_mapper import (
+from app.market.symbols import (
     INSTRUMENT_CATALOG,
     INDICES_CATALOG,
     normalize_symbol,
 )
-from app.services.market_status import get_market_status, format_ist_timestamp, get_ist_now
-from app.services.benchmark_candles import generate_benchmark_candles, BENCHMARK_BASE_DT
+from app.market.session_calendar import get_market_status, format_ist_timestamp, get_ist_now
+from app.integrations.market_data.fixtures.benchmark_candles import generate_benchmark_candles, BENCHMARK_BASE_DT
 
 
 class FallbackBenchmarkProvider(BaseMarketDataProvider):

@@ -4,9 +4,8 @@ Exports BaseMarketDataProvider, TrueDataProvider, and FallbackBenchmarkProvider.
 Injects the appropriate provider depending on environment configuration.
 """
 
-import os
 import logging
-from typing import List, Dict, Any, Optional
+from typing import Optional
 
 from app.core.config import settings
 from app.integrations.market_data.base import BaseMarketDataProvider

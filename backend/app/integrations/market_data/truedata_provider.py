@@ -4,7 +4,6 @@ Connects to TrueData REST API and WebSocket feed for Indian Equities and Indices
 Credentials are read strictly from environment variables: TRUEDATA_USERNAME and TRUEDATA_PASSWORD.
 """
 
-import os
 import json
 import logging
 from typing import List, Dict, Any, Optional
@@ -14,13 +13,13 @@ import websockets
 
 from app.core.config import settings
 from app.integrations.market_data.base import BaseMarketDataProvider
-from app.services.symbol_mapper import (
+from app.market.symbols import (
     INSTRUMENT_CATALOG,
     INDICES_CATALOG,
     normalize_symbol,
     get_truedata_symbol,
 )
-from app.services.market_status import get_market_status, format_ist_timestamp, get_ist_now
+from app.market.session_calendar import get_market_status, format_ist_timestamp, get_ist_now
 
 logger = logging.getLogger(__name__)
 
@@ -32,11 +31,11 @@ class TrueDataProvider(BaseMarketDataProvider):
     """
 
     def __init__(self):
-        self.username = os.getenv("TRUEDATA_USERNAME", settings.TRUEDATA_USERNAME).strip()
-        self.password = os.getenv("TRUEDATA_PASSWORD", settings.TRUEDATA_PASSWORD).strip()
-        self.base_url = os.getenv("TRUEDATA_URL", settings.TRUEDATA_URL).rstrip("/")
-        self.ws_url = os.getenv("TRUEDATA_WS_URL", settings.TRUEDATA_WS_URL)
-        self.port = int(os.getenv("TRUEDATA_PORT", str(settings.TRUEDATA_PORT)))
+        self.username = settings.TRUEDATA_USERNAME.strip()
+        self.password = settings.TRUEDATA_PASSWORD.strip()
+        self.base_url = settings.TRUEDATA_URL.rstrip("/")
+        self.ws_url = settings.TRUEDATA_WS_URL
+        self.port = settings.TRUEDATA_PORT
 
         self._ws: Optional[websockets.WebSocketClientProtocol] = None
         self._auth_token: Optional[str] = None

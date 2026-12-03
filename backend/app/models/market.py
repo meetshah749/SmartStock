@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
-from sqlalchemy import BigInteger, Boolean, DateTime, Float, ForeignKey, String, Text
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy import BigInteger, Boolean, DateTime, Float, String, Text
+from sqlalchemy.orm import Mapped, mapped_column
 from app.models.base import BaseModel
 
 

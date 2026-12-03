@@ -3,8 +3,8 @@ from httpx import ASGITransport, AsyncClient
 from app.main import app
 from app.core.config import settings
 from smartstock_ml.technical_indicators import calculate_rsi, calculate_sma, calculate_macd
-from app.services.stock_universe import INDIAN_EQUITY_UNIVERSE
-from app.services.symbol_mapper import normalize_symbol
+from app.market.equity_universe import INDIAN_EQUITY_UNIVERSE
+from app.market.symbols import normalize_symbol
 
 
 @pytest.mark.asyncio

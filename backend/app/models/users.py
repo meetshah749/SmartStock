@@ -1,5 +1,5 @@
-from typing import Optional, List
-from sqlalchemy import BigInteger, Boolean, ForeignKey, String
+from typing import Optional
+from sqlalchemy import Boolean, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.models.base import BaseModel
 

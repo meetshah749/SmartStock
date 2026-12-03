@@ -3,8 +3,8 @@ Canonical Symbol Mapping for Indian Stock Exchanges (NSE/BSE).
 Normalizes tickers, handles user search variations, and maps to external provider instruments.
 """
 
-from typing import Dict, Any, Optional, List
-from app.services.stock_universe import INDIAN_EQUITY_ALIASES, INDIAN_EQUITY_UNIVERSE
+from typing import Dict, Any
+from app.market.equity_universe import INDIAN_EQUITY_ALIASES, INDIAN_EQUITY_UNIVERSE
 
 # Standardized Instrument Catalog for SmartStock AI
 INSTRUMENT_CATALOG: Dict[str, Dict[str, Any]] = {

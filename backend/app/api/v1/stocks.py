@@ -3,10 +3,10 @@ import asyncio
 from typing import Any, List, Optional
 from fastapi import APIRouter, HTTPException, Query, status, Depends, WebSocket, WebSocketDisconnect
 
-from app.services.market_data import get_market_provider, BaseMarketDataProvider
+from app.services.market_data_service import get_market_provider, BaseMarketDataProvider
 from smartstock_ml.technical_indicators import compute_indicators_series
-from app.services.symbol_mapper import normalize_symbol
-from app.services.stock_universe import list_indian_equities
+from app.market.symbols import normalize_symbol
+from app.market.equity_universe import list_indian_equities
 
 router = APIRouter(prefix="/stocks", tags=["Market Data & Stocks"])
 
