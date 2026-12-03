@@ -47,3 +47,7 @@ scratch/
 
 *.db.bak
 *.egg-info/
+
+.superdesign/tmp/
+docs/implementation/evidence/
+

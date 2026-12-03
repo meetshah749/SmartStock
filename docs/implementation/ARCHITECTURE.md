@@ -1,0 +1,42 @@
+# Architecture ? 3 December 2026
+
+## Runtime and boundaries
+Next.js 16.5 App Router, React 18, strict TypeScript, Tailwind 3, next-themes,
+Lucide SVG icons and Recharts in frontend/. Shared root layout wraps AuthProvider,
+Header, Footer and StockAssistant. Routes live in app/; no src/ directory.
+Browser fetches use lib/api-config.ts and a build-time public API origin.
+
+FastAPI routes in backend/app/api/v1 delegate to named services. Pydantic schemas
+validate requests. SQLAlchemy async sessions support SQLite locally and PostgreSQL.
+Wallets, ledger entries, holdings and realized P&L store integer paise. Orders acquire
+a wallet write lock before changing holdings. Pure indicators, rule-based scores
+and next-open backtesting live in the installable smartstock_ml package.
+
+## Persistence
+User, profile, consent, recovery/refresh tokens, wallets/ledger, portfolio/holdings,
+orders/trades and saved backtest runs are active models. Legacy stock/price/role
+models are retained; their existence does not prove ingestion or RBAC functionality.
+Alembic has an empty initial revision and a create-application-tables revision.
+Startup's compatibility initializer is for local legacy databases. Use reviewed
+migrations for additions; do not stamp, drop or recreate an existing user database.
+
+## Authentication and isolation
+JWT HS256 access tokens identify users; refresh tokens are persisted and rotated.
+Backend get_current_user checks user existence/active status. Admin endpoints add
+admin authorization. Browser tokens are stored in localStorage, an XSS exposure.
+Password reset revokes refresh tokens; existing access tokens remain valid until
+expiry. Shared throttling and verification attempt limits need implementation.
+ProtectedRoute is a UX gate; backend ownership checks are the security boundary.
+
+## Providers
+Factory selects Yahoo Finance, credential-dependent TrueData, or explicitly selected
+benchmark fixtures. Public provider data is not guaranteed live or licensed for
+redistribution. News is a demonstration service. Signals are deterministic technical
+rules, with no trained model registry or calibration. Optional conversational LLM
+and SMTP require backend-only credentials. No credentials were read for this audit.
+
+## Decisions
+Preserve this modular monolith and UI stack. Extend existing services and contracts;
+no separate prototype, microservices, database replacement or React upgrade in Phase 1.
+Use the existing design tokens to reach all pages. Add persistence with Alembic and
+ownership tests when the relevant phase begins. Do not add routes for absent features.

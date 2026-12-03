@@ -1,0 +1,28 @@
+# Feature matrix
+
+Statuses: Working, Partially working, Broken, Demo only, Missing, Verified complete.
+Existing status describes inspected functionality; final status requires executed acceptance.
+
+| Feature | Existing status | Problems | Required changes | Priority | Tests | Final status |
+| --- | --- | --- | --- | --- | --- | --- |
+| Market quotes/search/indices | Partially working | Provider dependent; error/freshness UX | Provenance, retry, validated feed coverage | P1 | market_data/provider tests + browser | Partially working |
+| Market breadth/sectors/global/events | Missing | No complete sourced feeds | Provider contracts/calendars + discovery views | P2 | feed/cache/non-trading-day checks | Missing |
+| Watchlists | Missing | No model/API/page | Per-user CRUD, membership, sorting/filtering, migration | P1 | CRUD/isolation/browser | Missing |
+| Research charts/indicators | Partially working | Core exists; research workspace incomplete | Preserve charts; extend controls, ATR/VWAP as valid | P1 | indicator/chart consistency | Partially working |
+| Fundamentals/statements/shareholding | Missing | Metadata is not financial statements | Licensed periods, metrics, company research | P1 | period alignment/missing values | Missing |
+| Rule-based signals | Working | Not a trained prediction or probability | Keep accurate labels; preserve availability errors | P1 | stock_analysis + ML tests | Working |
+| Trained predictions/SHAP | Missing | No trained models/registry/calibration | Chronological evaluation, all horizons/models | P2 | leakage/inference/serialization/calibration | Missing |
+| News/sentiment | Demo only | Demonstration fixtures | Licensed ingestion + FinBERT + provenance | P2 | ingest/dedupe/entities/timestamp/inference | Demo only |
+| Intelligence score | Missing | No transparent composite score | Document weights/normalization/missing data | P2 | determinism/coverage | Missing |
+| Stock comparison | Partially working | Two-stock technical and basic comparison | Shared metrics and multi-stock normalized views | P1 | comparison consistency | Partially working |
+| Screener | Missing | No filters or saved screens | Combined filters, saved persistence | P2 | filter logic/isolation | Missing |
+| Alerts/notifications | Missing | No persistent evaluator/delivery | Rules/preferences/deduplication/email support | P2 | trigger/delivery/preference checks | Missing |
+| Portfolio holdings/P&L | Partially working | Silent purchase-price and wallet fallbacks | Truthful valuation and reconciliation | P0 | trading tests + independent P&L | Partially working |
+| Portfolio risk/benchmarks | Missing | No risk time-series analytics | Allocation/correlation/beta/VaR/CVaR/ratios | P1 | formula/period/benchmark tests | Missing |
+| Virtual trading/ledger | Partially working | Core exact accounting; no idempotency/fees/pending | Order lifecycle, reservations, fees, snapshots | P0 | cash/ledger/concurrency/idempotency | Partially working |
+| Strategy builder/backtesting | Partially working | Existing custom rule engine and saved runs | Verify metrics/adjustments; benchmark/strategy saving | P1 | backtesting execution/leakage/cost tests | Partially working |
+| Research reports/exports | Missing | No saved report pipeline | Stock/portfolio/risk PDF/CSV + reopen | P2 | accuracy/permissions/browser | Missing |
+| Auth/profile/onboarding/admin | Partially working | Missing shared throttles and access revocation | Preserve existing flows; harden sessions/recovery | P0 | auth/security/admin/isolation | Partially working |
+| Research assistant | Partially working | Optional LLM, no enforced fact grounding | Source context/citations/failure boundaries | P1 | assistant failure/data isolation | Partially working |
+| Design system/navigation | Partially working | Blue gradients, dense flat nav, inaccessible search | Graphite shell, task hierarchy, responsive controls | P1 | browser/theme/keyboard/accessibility | Partially working |
+| Personalization/settings | Partially working | Profile/theme only | Saved views/dashboard/news/notification preferences | P2 | persistence/isolation/browser | Partially working |
