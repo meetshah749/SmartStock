@@ -58,3 +58,10 @@ changes: audit first; UI foundation based on audit. Do not merge automatically.
   per-user watchlists with reviewed migration, ownership tests and stock integration;
   then sourced discovery feeds and verified exchange calendars. Do not begin evaluated
   ML/news/risk/report claims without their respective implementation and evidence.
+
+## Pull requests
+- Audit: https://github.com/meetshah749/SmartStock/pull/3
+  Base: ashishnayak04/project-hardening (pre-existing branch).
+- Shared UX foundation: https://github.com/meetshah749/SmartStock/pull/4
+  Base: modernization/phase-0-audit. Contains focused feature, test and report commits.
+- Both are open for review; neither was merged. Working tree is clean after handoff.
