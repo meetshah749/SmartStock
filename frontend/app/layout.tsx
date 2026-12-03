@@ -2,13 +2,12 @@ import type { Metadata } from "next";
 import "./globals.css";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import { AuthProvider } from "@/lib/auth-context";
-import { Header } from "@/components/layout/Header";
-import { Footer } from "@/components/layout/Footer";
+import { AppShell } from "@/components/layout/AppShell";
 import { StockAssistant } from "@/components/assistant/StockAssistant";
 
 export const metadata: Metadata = {
   title: "SmartStock AI — Financial Intelligence & Virtual Trading Platform",
-  description: "Production-oriented financial market intelligence, explainable AI analytics, historical backtesting, and virtual trading platform.",
+  description: "Stock research, technical analysis, historical backtesting, and simulated trading for learning.",
 };
 
 export default function RootLayout({
@@ -27,11 +26,7 @@ export default function RootLayout({
         >
           <AuthProvider>
             <a href="#main-content" className="skip-link">Skip to main content</a>
-            <Header />
-            <main id="main-content" tabIndex={-1} className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
-              {children}
-            </main>
-            <Footer />
+            <AppShell>{children}</AppShell>
             <StockAssistant />
           </AuthProvider>
         </ThemeProvider>

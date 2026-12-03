@@ -69,8 +69,8 @@ export default function VerifyEmailPage() {
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <label className="block text-xs font-semibold text-txt-secondary mb-1">6-Digit Code</label>
-          <input
+          <label htmlFor="verify-email-field-1" className="block text-xs font-semibold text-txt-secondary mb-1">6-Digit Code</label>
+          <input id="verify-email-field-1"
             type="text"
             required
             maxLength={6}

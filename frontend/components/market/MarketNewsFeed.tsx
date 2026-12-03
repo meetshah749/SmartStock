@@ -3,6 +3,7 @@
 import { API_BASE_URL } from "@/lib/api-config";
 
 import React, { useEffect, useState } from "react";
+import { DataState } from "@/components/ui/DataState";
 import { Newspaper, ExternalLink, TrendingUp, TrendingDown, Minus, RefreshCw, Filter } from "lucide-react";
 
 interface NewsArticle {
@@ -23,25 +24,26 @@ export function MarketNewsFeed({ tickerSymbol }: { tickerSymbol?: string }) {
   const [loading, setLoading] = useState(true);
   const [selectedCategory, setSelectedCategory] = useState<string>("ALL");
 
-  const fetchNews = async () => {
-    setLoading(true);
-    try {
-      const endpoint = tickerSymbol
-        ? `${API_BASE_URL}/api/v1/stocks/${tickerSymbol}/news`
-        : `${API_BASE_URL}/api/v1/news`;
-      const res = await fetch(endpoint);
-      if (res.ok) {
-        setArticles(await res.json());
-      }
-    } catch {
-    } finally {
-      setLoading(false);
-    }
-  };
-
+  const [error, setError] = useState("");
+  const [attempt, setAttempt] = useState(0);
+  const retry = () => { setLoading(true); setError(""); setAttempt(value => value + 1); };
   useEffect(() => {
-    fetchNews();
-  }, [tickerSymbol]);
+    const controller = new AbortController();
+    const fetchNews = async () => {
+      try {
+        const endpoint = tickerSymbol ? `${API_BASE_URL}/api/v1/stocks/${encodeURIComponent(tickerSymbol)}/news` : `${API_BASE_URL}/api/v1/news`;
+        const res = await fetch(endpoint, { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(12000)]) });
+        if (!res.ok) throw new Error("News unavailable");
+        const data: unknown = await res.json();
+        if (!Array.isArray(data) || !data.every(item => item && typeof item.title === "string" && typeof item.category === "string")) throw new Error("Invalid news response");
+        if (!controller.signal.aborted) { setArticles(data); setError(""); }
+      } catch {
+        if (!controller.signal.aborted) { setArticles([]); setError("The demonstration news service could not be reached."); }
+      } finally { if (!controller.signal.aborted) setLoading(false); }
+    };
+    void fetchNews();
+    return () => controller.abort();
+  }, [tickerSymbol, attempt]);
 
   const categories = ["ALL", "CORPORATE", "TECH", "EARNINGS", "MACRO", "GLOBAL", "MARKET"];
 
@@ -51,7 +53,7 @@ export function MarketNewsFeed({ tickerSymbol }: { tickerSymbol?: string }) {
       : articles.filter((a) => a.category.toUpperCase() === selectedCategory);
 
   return (
-    <div className="p-6 rounded-2xl bg-surface-card border border-border space-y-6 shadow-xl">
+    <div className="p-4 sm:p-5 rounded-md bg-surface-card border border-border space-y-5">
       {/* Header */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
@@ -59,15 +61,16 @@ export function MarketNewsFeed({ tickerSymbol }: { tickerSymbol?: string }) {
             <Newspaper className="w-5 h-5" />
           </div>
           <div>
-            <h3 className="font-bold text-base text-txt-primary">
-              {tickerSymbol ? `${tickerSymbol} Market News & Sentiment` : "Financial News & Sentiment Engine"}
-            </h3>
+            <h2 className="font-semibold text-base text-txt-primary">
+              {tickerSymbol ? `${tickerSymbol} Market News & Sentiment` : "News intelligence"}
+            </h2>
             <p className="text-xs text-txt-muted">Demonstration articles and sample sentiment. Not a live news feed.</p>
           </div>
         </div>
 
         <button
-          onClick={fetchNews}
+          onClick={retry}
+          disabled={loading}
           className="p-2 rounded-lg bg-surface-main border border-border hover:border-brand-primary text-txt-muted hover:text-txt-primary transition-colors text-xs font-semibold flex items-center gap-1.5"
         >
           <RefreshCw className="w-3.5 h-3.5" /> Refresh News
@@ -82,6 +85,7 @@ export function MarketNewsFeed({ tickerSymbol }: { tickerSymbol?: string }) {
             <button
               key={cat}
               onClick={() => setSelectedCategory(cat)}
+              aria-pressed={selectedCategory === cat}
               className={`px-2.5 py-1 rounded-lg font-semibold uppercase tracking-wider text-[11px] whitespace-nowrap transition-colors ${
                 selectedCategory === cat
                   ? "bg-brand-primary text-white"
@@ -98,8 +102,10 @@ export function MarketNewsFeed({ tickerSymbol }: { tickerSymbol?: string }) {
       {loading ? (
         <div className="py-8 text-center text-xs text-txt-muted">
           <RefreshCw className="w-5 h-5 text-brand-bright animate-spin mx-auto mb-2" />
-          Fetching latest financial news...
+          Loading demonstration articles...
         </div>
+      ) : error ? (
+        <DataState title="News unavailable" description={error} onRetry={retry} />
       ) : filteredArticles.length === 0 ? (
         <div className="py-8 text-center text-xs text-txt-muted">No news articles found for this category.</div>
       ) : (

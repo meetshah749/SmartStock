@@ -78,8 +78,8 @@ function ResetPasswordForm() {
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <label className="block text-xs font-semibold text-txt-secondary mb-1">Reset Token</label>
-          <input
+          <label htmlFor="reset-password-field-1" className="block text-xs font-semibold text-txt-secondary mb-1">Reset Token</label>
+          <input id="reset-password-field-1"
             type="text"
             required
             value={token}
@@ -90,8 +90,8 @@ function ResetPasswordForm() {
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-txt-secondary mb-1">New Password (8+ chars)</label>
-          <input
+          <label htmlFor="reset-password-field-2" className="block text-xs font-semibold text-txt-secondary mb-1">New Password (8+ chars)</label>
+          <input id="reset-password-field-2"
             type="password"
             required
             minLength={8}

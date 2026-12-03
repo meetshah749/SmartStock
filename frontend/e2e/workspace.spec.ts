@@ -1,0 +1,382 @@
+import { expect, test, type Page } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+
+// All market values and accounts here are explicit test simulations. No live API
+// writes, production database, provider credentials or email delivery are used.
+const stock = {
+  symbol: "TCS",
+  company_name: "Tata Consultancy Services (test fixture)",
+  exchange: "NSE",
+  price: 100,
+  currency: "INR",
+  change_percent: 1.25,
+  data_status: "SIMULATED TEST DATA",
+};
+const index = {
+  ...stock,
+  symbol: "NIFTY50",
+  name: "Nifty 50",
+  source: "Simulated browser fixture",
+  timestamp: "2026-12-03T10:00:00Z",
+};
+const user = {
+  id: "test-user",
+  full_name: "Simulated Researcher",
+  email: "simulated@example.com",
+  is_active: true,
+  is_verified: true,
+  is_admin: false,
+  wallet_balance_paise: 50000,
+  wallet_balance_rupees: 500,
+  created_at: "2026-12-03T10:00:00Z",
+};
+
+async function fixtureApi(page: Page) {
+  await page.route("**/api/v1/**", async (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path.endsWith("/prediction")) {
+      await route.fulfill({
+        status: 503,
+        json: { detail: "No trained fixture model" },
+      });
+      return;
+    }
+    const data = path.endsWith("/stocks/indices")
+      ? [index]
+      : path.endsWith("/stocks/search")
+        ? [stock]
+        : path.endsWith("/stocks/universe")
+          ? [{ ...stock, sector: "Technology", listing_exchanges: ["NSE"] }]
+          : path.endsWith("/stocks")
+            ? [stock]
+            : path.endsWith("/auth/me")
+              ? user
+              : path.endsWith("/portfolio")
+                ? {
+                    total_invested_rupees: 0,
+                    current_value_rupees: 0,
+                    unrealized_pnl_rupees: 0,
+                    unrealized_pnl_percent: 0,
+                    realized_pnl_rupees: 0,
+                    wallet_balance_rupees: 500,
+                    holdings_count: 0,
+                  }
+                : path.endsWith("/users/me/profile")
+                  ? {}
+                  : path.endsWith("/stocks/TCS")
+                    ? {
+                        ...stock,
+                        sector: "Technology",
+                        description:
+                          "Explicitly simulated browser test company.",
+                        quote: {
+                          ...stock,
+                          change: 1.25,
+                          open: 99,
+                          high: 101,
+                          low: 98,
+                          prev_close: 98.75,
+                          volume: 1000,
+                          timestamp: index.timestamp,
+                        },
+                      }
+                    : path.endsWith("/indicators")
+                      ? { indicators: {} }
+                      : [];
+    await route.fulfill({ json: data });
+  });
+}
+
+test.beforeEach(async ({ page }) => {
+  await fixtureApi(page);
+});
+
+test("overview exposes the three existing tasks and provider provenance", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(
+    page.getByRole("heading", { name: "Overview", exact: true }),
+  ).toBeVisible();
+  for (const name of [
+    "Research a stock",
+    "Review your portfolio",
+    "Test a strategy",
+  ])
+    await expect(
+      page.getByRole("link", { name: new RegExp(name) }),
+    ).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "Market indices" }),
+  ).toContainText("SIMULATED TEST DATA");
+  await expect(
+    page.getByText("Demonstration articles and sample sentiment.", {
+      exact: false,
+    }),
+  ).toBeVisible();
+  await page
+    .getByRole("navigation", { name: "Main navigation" })
+    .getByRole("link", { name: "Markets", exact: true })
+    .click();
+  await expect(page).toHaveURL(/\/stocks$/);
+  await expect(
+    page.getByRole("link", { name: "Markets", exact: true }),
+  ).toHaveAttribute("aria-current", "page");
+});
+
+test("global search supports shortcut, arrow selection, escape and clearing", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const input = page.getByRole("combobox", { name: "Global stock search" });
+  await page.keyboard.press("Control+k");
+  await expect(input).toBeFocused();
+  await input.fill("TCS");
+  await expect(page.getByRole("option")).toContainText("TCS");
+  await input.press("ArrowDown");
+  await expect(page.getByRole("option")).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await input.press("Escape");
+  await expect(page.getByRole("listbox")).toBeHidden();
+  await input.press("ArrowDown");
+  await input.press("Enter");
+  await expect(page).toHaveURL(/\/stocks\/TCS$/);
+  await input.fill("TCS");
+  await page.getByRole("button", { name: "Clear global stock search" }).click();
+  await expect(input).toHaveValue("");
+  await expect(input).toBeFocused();
+});
+
+test("search failures, empty and malformed responses stay distinct and retry works", async ({
+  page,
+}) => {
+  let status: "error" | "invalid" | "empty" | "success" = "error";
+  await page.route("**/stocks/search?*", (route) =>
+    route.fulfill(
+      status === "error"
+        ? { status: 503, json: {} }
+        : {
+            json:
+              status === "invalid"
+                ? [{ symbol: "BROKEN" }]
+                : status === "empty"
+                  ? []
+                  : [stock],
+          },
+    ),
+  );
+  await page.goto("/");
+  const input = page.getByRole("combobox", { name: "Global stock search" });
+  await input.fill("TCS");
+  await expect(
+    page.getByRole("alert").filter({ hasText: "Retry search" }),
+  ).toContainText("unavailable");
+  status = "invalid";
+  await page.getByRole("button", { name: "Retry search" }).click();
+  await expect(
+    page.getByRole("alert").filter({ hasText: "Retry search" }),
+  ).toContainText("incomplete search results");
+  status = "empty";
+  await page.getByRole("button", { name: "Retry search" }).click();
+  await expect(page.getByText("No matches for")).toBeVisible();
+  status = "success";
+  await input.fill("TCS ");
+  await expect(page.getByRole("option")).toContainText("TCS");
+});
+
+test("a delayed earlier search cannot replace newer results", async ({
+  page,
+}) => {
+  let started = false;
+  await page.route("**/stocks/search?*", async (route) => {
+    const q = new URL(route.request().url()).searchParams.get("q");
+    if (q === "old") {
+      started = true;
+      await new Promise((resolve) => setTimeout(resolve, 800));
+    }
+    await route
+      .fulfill({ json: [{ ...stock, symbol: q === "old" ? "OLD" : "NEW" }] })
+      .catch(() => {});
+  });
+  await page.goto("/");
+  const input = page.getByRole("combobox", { name: "Global stock search" });
+  await input.fill("old");
+  await expect.poll(() => started).toBe(true);
+  await input.fill("new");
+  await expect(page.getByRole("option")).toContainText("NEW");
+  await page.waitForTimeout(900);
+  await expect(page.getByRole("option")).not.toContainText("OLD");
+});
+
+test("indices and news recover from provider failure without endless loading", async ({
+  page,
+}) => {
+  let healthy = false;
+  await page.route("**/stocks/indices", (route) =>
+    route.fulfill(healthy ? { json: [index] } : { status: 503, json: {} }),
+  );
+  await page.route("**/api/v1/news", (route) =>
+    route.fulfill(healthy ? { json: [] } : { status: 503, json: {} }),
+  );
+  await page.goto("/");
+  await expect(page.getByText("Market indices unavailable")).toBeVisible();
+  await expect(
+    page.getByText("News unavailable", { exact: true }),
+  ).toBeVisible();
+  healthy = true;
+  await page.getByRole("button", { name: "Try again" }).first().click();
+  await expect(
+    page.getByRole("region", { name: "Market indices" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Refresh News" }).click();
+  await expect(
+    page.getByText("No news articles found for this category."),
+  ).toBeVisible();
+});
+
+test("directory survives quote failures and explains directory failure", async ({
+  page,
+}) => {
+  await page.route("**/api/v1/stocks", (route) =>
+    route.fulfill({ status: 503, json: {} }),
+  );
+  await page.goto("/stocks");
+  await expect(
+    page.getByText("Quotes are unavailable.", { exact: false }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: /Tata Consultancy/ }),
+  ).toBeVisible();
+  await page.route("**/stocks/universe", (route) =>
+    route.fulfill({ status: 503, json: {} }),
+  );
+  await page.reload();
+  await expect(page.getByText("Stock directory unavailable")).toBeVisible();
+});
+
+for (const width of [390, 768, 1440]) {
+  test(`navigation, theme persistence and accessible overview at ${width}px`, async ({
+    page,
+  }, testInfo) => {
+    await page.setViewportSize({ width, height: 1000 });
+    await page.goto("/");
+    await expect(
+      page.getByRole("region", { name: "Market indices" }),
+    ).toBeVisible();
+    if (width < 1024) {
+      const openButton = page.getByRole("button", { name: "Open navigation" });
+      await openButton.click();
+      const dialog = page.getByRole("dialog", { name: "Navigation" });
+      await expect(dialog).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(dialog).toBeHidden();
+      await expect(openButton).toBeFocused();
+      await openButton.click();
+      await dialog.getByRole("link", { name: "Markets", exact: true }).click();
+      await expect(page).toHaveURL(/\/stocks$/);
+      await expect(dialog).toBeHidden();
+      await page.goto("/");
+    }
+    for (const theme of ["light", "dark"]) {
+      const root = page.locator("html");
+      if (!(await root.getAttribute("class"))?.split(" ").includes(theme))
+        await page.getByRole("button", { name: "Toggle Theme" }).click();
+      await expect(root).toHaveClass(new RegExp(theme));
+      await page.reload();
+      await expect(root).toHaveClass(new RegExp(theme));
+      await expect(
+        page.getByRole("region", { name: "Market indices" }),
+      ).toBeVisible();
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      ).toBe(true);
+      // Axe evaluation crashes Firefox 159 on Windows in both partial and
+      // legacy modes. Chromium runs the full ruleset; Firefox still exercises
+      // every interaction, theme, viewport and screenshot assertion above.
+      if (testInfo.project.name === "chromium") {
+        const result = await new AxeBuilder({ page })
+          .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+          .analyze();
+        expect(result.violations.map(item => ({ id: item.id, nodes: item.nodes.map(node => node.target) }))).toEqual([]);
+      }
+      await page.screenshot({
+        path: testInfo.outputPath(`overview-${theme}-${width}.png`),
+        fullPage: true,
+      });
+    }
+  });
+}
+
+test("account controls enforce admin visibility and preserve protected entry", async ({
+  page,
+}) => {
+  await page.addInitScript((value) => {
+    localStorage.setItem("smartstock_access_token", "simulated-test-token");
+    localStorage.setItem("smartstock_user", JSON.stringify(value));
+  }, user);
+  await page.goto("/");
+  await expect(page.getByRole("link", { name: "Administration" })).toBeHidden();
+  await page.getByRole("button", { name: "Account navigation" }).click();
+  await expect(page.getByText(user.email)).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(
+    page.getByRole("button", { name: "Account navigation" }),
+  ).toBeFocused();
+  for (const path of ["/portfolio", "/wallet", "/backtesting", "/profile"]) {
+    await page.goto(path);
+    await expect(page).toHaveURL(new RegExp(`${path}$`));
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  }
+  await page.getByRole("button", { name: "Account navigation" }).click();
+  await page.getByRole("button", { name: "Log out", exact: true }).click();
+  await expect(page).toHaveURL(/\/login(?:\?|$)/);
+});
+
+for (const width of [390, 768]) {
+  test(`existing research and account pages fit ${width}px`, async ({ page }, testInfo) => {
+    test.setTimeout(60000);
+    await page.setViewportSize({ width, height: 1000 });
+    const errors: string[] = [];
+    page.on("pageerror", error => errors.push(error.message));
+    await page.addInitScript(value => {
+      localStorage.setItem("smartstock_access_token", "simulated-test-token");
+      localStorage.setItem("smartstock_user", JSON.stringify(value));
+    }, user);
+    for (const route of ["/stocks", "/stocks/TCS", "/compare", "/portfolio", "/wallet", "/backtesting", "/profile"]) {
+      await page.goto(route);
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), route).toBe(true);
+      if (route === "/stocks/TCS") {
+        await page.getByRole("button", { name: "Virtual Buy", exact: true }).click();
+        const dialog = page.getByRole("dialog", { name: "Virtual buy order for TCS" });
+        await expect(dialog).toBeVisible();
+        await page.keyboard.press("Escape");
+        await expect(dialog).toBeHidden();
+        await expect(page.getByRole("button", { name: "Virtual Buy", exact: true })).toBeFocused();
+      }
+      await page.screenshot({ path: testInfo.outputPath(`route-${route.replaceAll("/", "-")}-${width}.png`), fullPage: true });
+    }
+    expect(errors).toEqual([]);
+  });
+}
+
+test("research and portfolio show unavailable states rather than fabricated metrics", async ({ page }) => {
+  await page.goto("/stocks/TCS");
+  await expect(page.getByRole("heading", { name: "TCS", exact: true })).toBeVisible();
+  await expect(page.getByText("54.20 (NEUTRAL)", { exact: true })).toBeHidden();
+  await expect(page.getByText("BULLISH (+1.45)", { exact: true })).toBeHidden();
+  await expect(page.getByText("Price history unavailable", { exact: true })).toBeVisible();
+  await expect(page.getByText("DELAYED (15M)", { exact: false })).toBeHidden();
+  await page.addInitScript(value => {
+    localStorage.setItem("smartstock_access_token", "simulated-test-token");
+    localStorage.setItem("smartstock_user", JSON.stringify(value));
+  }, user);
+  await page.route("**/api/v1/portfolio", route => route.fulfill({ status: 503, json: {} }));
+  await page.goto("/portfolio");
+  await expect(page.getByText("Portfolio unavailable", { exact: true })).toBeVisible();
+  await expect(page.getByText("Portfolio Net Worth", { exact: true })).toBeHidden();
+});

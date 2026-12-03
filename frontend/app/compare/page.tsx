@@ -29,7 +29,7 @@ interface StockComparisonResult {
 
 const defaultDecisionTone = (decision: string) => {
   if (decision === "BUY") return "bg-financial-profit/15 text-financial-profit border-financial-profit/30";
-  if (decision === "HOLD") return "bg-warning/10 text-warning border-warning/30";
+  if (decision === "HOLD") return "bg-financial-warning/10 text-financial-warning border-financial-warning/30";
   return "bg-financial-loss/15 text-financial-loss border-financial-loss/30";
 };
 
@@ -76,7 +76,7 @@ export default function CompareStocksPage() {
 
   return (
     <div className="space-y-8">
-      <div className="rounded-2xl bg-gradient-to-br from-surface-card via-surface-elevated to-surface-card border border-border p-8 shadow-2xl">
+      <div className="rounded-2xl bg-surface-card border border-border p-8 shadow-2xl">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div className="space-y-3">
             <div className="inline-flex items-center gap-2 rounded-full border border-ai-violet/30 bg-ai-violet/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-ai-light">
@@ -146,7 +146,7 @@ export default function CompareStocksPage() {
           <div className="rounded-2xl border border-border bg-surface-card p-6 shadow-xl">
             <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
               <div>
-                <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-txt-muted">AI Recommendation</p>
+                <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-txt-muted">Technical rule comparison</p>
                 <h2 className="mt-2 text-2xl font-extrabold text-txt-primary">{result.preferred_stock} is preferred</h2>
                 <p className="mt-2 max-w-3xl text-sm text-txt-secondary">{result.summary}</p>
               </div>
@@ -157,7 +157,7 @@ export default function CompareStocksPage() {
                 </span>
                 <span className="flex items-center gap-2 rounded-full border border-border bg-surface-elevated px-3 py-1 text-xs font-semibold text-txt-secondary">
                   <Gauge className="h-3.5 w-3.5 text-ai-light" />
-                  Confidence {(result.confidence ?? 0).toFixed(0)}%
+                  Heuristic strength {result.confidence == null ? "Unavailable" : `${result.confidence.toFixed(0)}/100`} · uncalibrated
                 </span>
               </div>
             </div>

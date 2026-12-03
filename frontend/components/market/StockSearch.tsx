@@ -1,145 +1,280 @@
 "use client";
-
-import { API_BASE_URL } from "@/lib/api-config";
-
-import React, { useState, useEffect, useRef } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Search, TrendingUp, TrendingDown, Clock, X } from "lucide-react";
+import { Loader2, Search, X } from "lucide-react";
+import {
+  fetchMarketArray,
+  formatMarketPrice,
+  isSearchResult,
+  type StockSearchResult,
+} from "@/lib/market-client";
 
-interface SearchResult {
-  symbol: string;
-  company_name: string;
-  exchange: string;
-  price: number;
-  currency: string;
-  change_percent: number;
-  data_status: string;
-}
-
-export function StockSearch() {
+export function StockSearch({
+  label = "Search stocks",
+  compact = false,
+  shortcut = false,
+}: {
+  label?: string;
+  compact?: boolean;
+  shortcut?: boolean;
+}) {
   const router = useRouter();
+  const id = useId();
+  const inputRef = useRef<HTMLInputElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
   const [query, setQuery] = useState("");
-  const [results, setResults] = useState<SearchResult[]>([]);
+  const [results, setResults] = useState<StockSearchResult[]>([]);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
   const [open, setOpen] = useState(false);
-  const dropdownRef = useRef<HTMLDivElement>(null);
+  const [active, setActive] = useState(-1);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    if (!query.trim()) {
-      setResults([]);
-      setOpen(false);
-      return;
-    }
+    if (open && active >= 0)
+      document
+        .getElementById(`${id}-option-${active}`)
+        ?.scrollIntoView({ block: "nearest" });
+  }, [active, id, open]);
 
+  useEffect(() => {
+    if (!query.trim()) return;
+    const controller = new AbortController();
     const timer = setTimeout(async () => {
-      setLoading(true);
       try {
-        const res = await fetch(`${API_BASE_URL}/api/v1/stocks/search?q=${encodeURIComponent(query)}`);
-        if (res.ok) {
-          const data = await res.json();
-          setResults(data);
-          setOpen(true);
+        const rows = await fetchMarketArray(
+          `/api/v1/stocks/search?q=${encodeURIComponent(query.trim())}`,
+          AbortSignal.any([controller.signal, AbortSignal.timeout(12000)]),
+        );
+        if (!rows.every(isSearchResult))
+          throw new Error(
+            "The market provider returned incomplete search results.",
+          );
+        if (!controller.signal.aborted) {
+          setResults(rows);
+          setError("");
         }
-      } catch {
-        setResults([]);
+      } catch (cause) {
+        if (!controller.signal.aborted)
+          setError(
+            cause instanceof Error && cause.name !== "TimeoutError"
+              ? cause.message
+              : "Search timed out. Please try again.",
+          );
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       }
     }, 250);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [query, attempt]);
 
-    return () => clearTimeout(timer);
-  }, [query]);
-
-  // Click outside listener
   useEffect(() => {
-    function handleClickOutside(e: MouseEvent) {
-      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
-        setOpen(false);
+    const dismiss = (event: PointerEvent) => {
+      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
+    };
+    const focusSearch = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement;
+      if (
+        shortcut &&
+        (event.metaKey || event.ctrlKey) &&
+        event.key.toLowerCase() === "k" &&
+        !target.closest('input, textarea, select, [contenteditable="true"]')
+      ) {
+        event.preventDefault();
+        inputRef.current?.focus();
       }
-    }
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
+    };
+    document.addEventListener("pointerdown", dismiss);
+    document.addEventListener("keydown", focusSearch);
+    return () => {
+      document.removeEventListener("pointerdown", dismiss);
+      document.removeEventListener("keydown", focusSearch);
+    };
+  }, [shortcut]);
 
-  const handleSelect = (symbol: string) => {
+  const select = (symbol: string) => {
     setOpen(false);
     setQuery("");
-    router.push(`/stocks/${symbol}`);
+    router.push(`/stocks/${encodeURIComponent(symbol)}`);
   };
-
+  const expanded = open && !!query.trim();
   return (
-    <div ref={dropdownRef} className="relative w-full max-w-xl">
+    <div
+      ref={rootRef}
+      className={`relative w-full ${compact ? "max-w-lg" : "max-w-2xl"}`}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node))
+          setOpen(false);
+      }}
+    >
       <div className="relative flex items-center">
-        <Search className="w-4 h-4 text-txt-muted absolute left-3.5 pointer-events-none" />
-        <input
-          type="text"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          onFocus={() => query.trim() && setOpen(true)}
-          placeholder="Search stocks by symbol, company, or sector (e.g. RELIANCE, TCS, AAPL, NVDA)..."
-          className="w-full pl-10 pr-8 py-3 rounded-xl bg-surface-card border border-border text-txt-primary text-xs sm:text-sm focus:outline-none focus:border-brand-primary shadow-lg transition-colors placeholder:text-txt-muted"
+        <Search
+          aria-hidden="true"
+          className="pointer-events-none absolute left-3 h-4 w-4 text-txt-muted"
         />
-        {query && (
+        <input
+          ref={inputRef}
+          id={id}
+          role="combobox"
+          aria-label={label}
+          aria-autocomplete="list"
+          aria-haspopup="listbox"
+          aria-expanded={expanded}
+          aria-controls={expanded ? `${id}-results` : undefined}
+          aria-activedescendant={
+            expanded && active >= 0 ? `${id}-option-${active}` : undefined
+          }
+          autoComplete="off"
+          value={query}
+          onChange={(event) => {
+            const value = event.target.value;
+            setQuery(value);
+            setResults([]);
+            setActive(-1);
+            setError("");
+            setLoading(!!value.trim());
+            setOpen(!!value.trim());
+          }}
+          onFocus={() => {
+            if (query.trim()) setOpen(true);
+          }}
+          onKeyDown={(event) => {
+            if (event.key === "Escape") {
+              event.stopPropagation();
+              setOpen(false);
+              setActive(-1);
+            }
+            if (
+              (event.key === "ArrowDown" || event.key === "ArrowUp") &&
+              results.length
+            ) {
+              event.preventDefault();
+              setOpen(true);
+              setActive((index) =>
+                event.key === "ArrowDown"
+                  ? (index + 1) % results.length
+                  : index <= 0
+                    ? results.length - 1
+                    : index - 1,
+              );
+            }
+            if (
+              event.key === "Enter" &&
+              expanded &&
+              active >= 0 &&
+              results[active]
+            ) {
+              event.preventDefault();
+              select(results[active].symbol);
+            }
+          }}
+          placeholder={
+            compact
+              ? "Search stocks…"
+              : "Search by company or symbol, e.g. RELIANCE"
+          }
+          className={`w-full rounded-md border border-border bg-surface-card pl-9 pr-10 text-sm text-txt-primary placeholder:text-txt-muted focus:border-brand-primary ${compact ? "h-9" : "h-12"}`}
+        />
+        {query ? (
           <button
-            onClick={() => setQuery("")}
-            className="absolute right-3 text-txt-muted hover:text-txt-primary"
+            aria-label={`Clear ${label.toLowerCase()}`}
+            onClick={() => {
+              setQuery("");
+              setResults([]);
+              setOpen(false);
+              setLoading(false);
+              inputRef.current?.focus();
+            }}
+            className="absolute right-2 flex h-7 w-7 items-center justify-center rounded text-txt-muted hover:bg-surface-elevated"
           >
-            <X className="w-4 h-4" />
+            <X className="h-4 w-4" />
           </button>
+        ) : (
+          shortcut && (
+            <kbd
+              aria-hidden="true"
+              className="pointer-events-none absolute right-2 hidden text-[10px] text-txt-muted sm:block"
+            >
+              ⌘/Ctrl K
+            </kbd>
+          )
         )}
       </div>
-
-      {/* Autocomplete Dropdown */}
-      {open && (
-        <div className="absolute top-full left-0 right-0 mt-2 rounded-xl bg-surface-card border border-border shadow-2xl overflow-hidden z-50 max-h-80 overflow-y-auto">
-          {loading ? (
-            <div className="p-4 text-center text-xs text-txt-muted">Searching market quotes...</div>
-          ) : results.length === 0 ? (
-            <div className="p-4 text-center text-xs text-txt-muted">No stock matches found for &quot;{query}&quot;</div>
-          ) : (
-            <div className="divide-y divide-border/50">
-              {results.map((stock) => {
-                const isPositive = stock.change_percent >= 0;
-                return (
-                  <button
-                    key={stock.symbol}
-                    onClick={() => handleSelect(stock.symbol)}
-                    className="w-full p-3 flex items-center justify-between hover:bg-surface-elevated text-left transition-colors font-numeric"
-                  >
-                    <div className="flex flex-col">
-                      <div className="flex items-center gap-2">
-                        <span className="font-extrabold text-sm text-txt-primary">{stock.symbol}</span>
-                        <span className="text-[10px] uppercase px-1.5 py-0.5 rounded bg-surface-main text-txt-muted border border-border">
-                          {stock.exchange}
-                        </span>
-                      </div>
-                      <span className="text-xs text-txt-muted truncate max-w-xs">{stock.company_name}</span>
-                    </div>
-
-                    <div className="flex flex-col items-end">
-                      <span className="font-bold text-sm text-txt-primary">
-                        {stock.currency === "INR" ? "₹" : "$"}
-                        {stock.price.toFixed(2)}
-                      </span>
-                      <div className="flex items-center gap-1 text-xs">
-                        <span
-                          className={`font-semibold flex items-center ${
-                            isPositive ? "text-financial-profit" : "text-financial-loss"
-                          }`}
-                        >
-                          {isPositive ? "+" : ""}
-                          {stock.change_percent}%
-                        </span>
-                        <span className="text-[9px] uppercase px-1 rounded bg-warning/10 text-warning font-mono">
-                          {stock.data_status}
-                        </span>
-                      </div>
-                    </div>
-                  </button>
-                );
-              })}
+      {expanded && (
+        <div className="absolute left-0 right-0 top-full z-50 mt-2 overflow-hidden rounded-md border border-border bg-surface-card shadow-xl">
+          <div aria-live="polite" className="sr-only">
+            {loading ? "Searching" : error || `${results.length} results`}
+          </div>
+          {loading && (
+            <p className="flex items-center gap-2 p-4 text-sm text-txt-muted">
+              <Loader2 className="h-4 w-4 animate-spin" />
+              Searching stocks…
+            </p>
+          )}
+          {error && (
+            <div role="alert" className="p-4 text-sm">
+              <p>{error}</p>
+              <button
+                className="mt-2 text-brand-bright hover:underline"
+                onClick={() => {
+                  setError("");
+                  setLoading(true);
+                  setAttempt((value) => value + 1);
+                }}
+              >
+                Retry search
+              </button>
             </div>
           )}
+          {!loading && !error && results.length === 0 && (
+            <p className="p-4 text-sm text-txt-muted">
+              No matches for “{query}”. Try a symbol or company name.
+            </p>
+          )}
+          <ul
+            role="listbox"
+            aria-label={`${label} results`}
+            id={`${id}-results`}
+            className="max-h-80 overflow-y-auto"
+          >
+            {!loading &&
+              !error &&
+              results.map((stock, index) => (
+                <li
+                  key={`${stock.exchange}:${stock.symbol}`}
+                  id={`${id}-option-${index}`}
+                  role="option"
+                  aria-selected={active === index}
+                  onMouseDown={(event) => event.preventDefault()}
+                  onMouseMove={() => setActive(index)}
+                  onClick={() => select(stock.symbol)}
+                  className={`flex cursor-pointer items-center justify-between gap-3 border-t border-border px-3 py-3 ${active === index ? "bg-surface-elevated" : "hover:bg-surface-elevated"}`}
+                >
+                  <span className="min-w-0">
+                    <span className="block text-sm font-semibold">
+                      {stock.symbol}{" "}
+                      <span className="text-xs font-normal text-txt-muted">
+                        {stock.exchange}
+                      </span>
+                    </span>
+                    <span className="block truncate text-xs text-txt-muted">
+                      {stock.company_name}
+                    </span>
+                  </span>
+                  <span className="shrink-0 text-right font-numeric">
+                    <span className="block text-xs font-medium">
+                      {formatMarketPrice(stock.price, stock.currency)}
+                    </span>
+                    <span className="block text-[10px] text-txt-muted">
+                      {stock.data_status || "Status unavailable"}
+                    </span>
+                  </span>
+                </li>
+              ))}
+          </ul>
         </div>
       )}
     </div>

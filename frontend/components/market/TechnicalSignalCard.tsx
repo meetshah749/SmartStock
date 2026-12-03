@@ -90,7 +90,7 @@ export function TechnicalSignalCard({ symbol }: { symbol: string }) {
   const pctDiff = (((targetPrice - prediction.current_price) / prediction.current_price) * 100).toFixed(2);
 
   return (
-    <div className="p-6 rounded-2xl bg-gradient-to-br from-surface-card via-surface-elevated to-surface-card border border-ai-violet/30 shadow-2xl relative overflow-hidden space-y-6">
+    <div className="p-6 rounded-2xl bg-surface-card border border-ai-violet/30 shadow-2xl relative overflow-hidden space-y-6">
       <div className="absolute top-0 right-0 w-48 h-48 bg-ai-violet/10 rounded-full blur-3xl pointer-events-none" />
 
       {/* Card Header Identity */}
@@ -153,7 +153,7 @@ export function TechnicalSignalCard({ symbol }: { symbol: string }) {
           </div>
           <div className="w-full bg-surface-card h-2.5 rounded-full overflow-hidden border border-border/50">
             <div
-              className="bg-gradient-to-r from-brand-primary to-ai-light h-full rounded-full transition-all duration-500"
+              className="bg-brand-primary h-full rounded-full transition-all duration-500"
               style={{ width: `${prediction.confidence_percent}%` }}
             />
           </div>
@@ -219,7 +219,7 @@ export function TechnicalSignalCard({ symbol }: { symbol: string }) {
       </div>
 
       {/* Regulatory Legal Disclaimer */}
-      <div className="p-3 rounded-xl bg-warning/10 border border-warning/30 text-warning text-[11px] flex items-start gap-2">
+      <div className="p-3 rounded-xl bg-financial-warning/10 border border-financial-warning/30 text-financial-warning text-[11px] flex items-start gap-2">
         <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
         <span>{prediction.disclaimer}</span>
       </div>

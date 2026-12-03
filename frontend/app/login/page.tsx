@@ -35,11 +35,11 @@ export default function LoginPage() {
 
       {/* Header Identity */}
       <div className="flex flex-col items-center text-center gap-2 mb-8">
-        <div className="w-12 h-12 rounded-xl bg-gradient-to-tr from-brand-deep to-ai-violet flex items-center justify-center shadow-lg shadow-brand-primary/20 mb-2">
+        <div className="w-12 h-12 rounded-xl bg-brand-primary flex items-center justify-center shadow-lg shadow-brand-primary/20 mb-2">
           <Lock className="w-6 h-6 text-white" />
         </div>
         <h1 className="text-2xl font-bold tracking-tight text-txt-primary">Welcome Back</h1>
-        <p className="text-xs text-txt-muted">Log in to access your financial dashboard, watchlists, and virtual trading portfolio.</p>
+        <p className="text-xs text-txt-muted">Log in to access your research workspace and virtual trading portfolio.</p>
       </div>
 
       {error && (
@@ -51,8 +51,9 @@ export default function LoginPage() {
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <label className="block text-xs font-semibold text-txt-secondary mb-1">Email Address</label>
-          <input
+          <label htmlFor="login-field-1" className="block text-xs font-semibold text-txt-secondary mb-1">Email Address</label>
+          <input id="login-field-1"
+            autoComplete="email"
             type="email"
             required
             value={email}
@@ -64,12 +65,14 @@ export default function LoginPage() {
 
         <div>
           <div className="flex items-center justify-between mb-1">
-            <label className="text-xs font-semibold text-txt-secondary">Password</label>
+            <label htmlFor="login-password" className="text-xs font-semibold text-txt-secondary">Password</label>
             <Link href="/forgot-password" className="text-xs font-semibold text-brand-bright hover:underline">
               Forgot Password?
             </Link>
           </div>
           <input
+            id="login-password"
+            autoComplete="current-password"
             type="password"
             required
             value={password}
