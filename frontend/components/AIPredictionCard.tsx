@@ -46,7 +46,7 @@ export function AIPredictionCard({ symbol }: { symbol: string }) {
     setError(null);
     try {
       const res = await fetch(`${API_BASE_URL}/api/v1/stocks/${symbol}/prediction`);
-      if (!res.ok) throw new Error("Could not load AI prediction model.");
+      if (!res.ok) throw new Error("Could not load the technical signal.");
       const data = await res.json();
       setPrediction(data);
     } catch (err: any) {
@@ -72,7 +72,7 @@ export function AIPredictionCard({ symbol }: { symbol: string }) {
   if (error || !prediction) {
     return (
       <div className="p-4 rounded-2xl bg-surface-card border border-border text-xs text-txt-muted text-center">
-        <span>AI prediction currently offline for {symbol}.</span>
+        <span>Technical signal unavailable for {symbol}.</span>
       </div>
     );
   }
@@ -103,10 +103,10 @@ export function AIPredictionCard({ symbol }: { symbol: string }) {
             <div className="flex items-center gap-2">
               <h3 className="font-bold text-base text-txt-primary">SmartStock Technical Signal Engine</h3>
               <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-ai-violet/20 text-ai-light border border-ai-violet/30">
-                XAI MODEL
+                TECHNICAL RULES
               </span>
             </div>
-            <p className="text-[11px] text-txt-muted">Quantitative Machine Learning Signal & Feature Attribution Breakdown</p>
+            <p className="text-[11px] text-txt-muted">Rule-based indicators and illustrative scenarios; not a trained ML forecast</p>
           </div>
         </div>
 
