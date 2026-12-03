@@ -44,8 +44,8 @@ can create PRs without logging credentials. No PR open at initial inspection.
 
 ## Decisions and next actions
 Retain modular monolith, components and API contracts. No schema change in Phase 1. Audit PR: https://github.com/meetshah749/SmartStock/pull/3.
-Create stacked PRs based on current hardening branch to exclude unrelated prior
-changes: audit first; UI foundation based on audit. Do not merge automatically.
+The existing hardening work was already merged into main in PR #2. Audit PR #3
+targets main; UI foundation PR #4 targets the audit branch. Do not merge automatically.
 
 ## Final acceptance and handoff
 - Final production build and TypeScript: PASS.
@@ -61,7 +61,7 @@ changes: audit first; UI foundation based on audit. Do not merge automatically.
 
 ## Pull requests
 - Audit: https://github.com/meetshah749/SmartStock/pull/3
-  Base: ashishnayak04/project-hardening (pre-existing branch).
+  Base: main. The pre-existing project-hardening branch was merged in #2.
 - Shared UX foundation: https://github.com/meetshah749/SmartStock/pull/4
   Base: modernization/phase-0-audit. Contains focused feature, test and report commits.
 - Both are open for review; neither was merged. Working tree is clean after handoff.
