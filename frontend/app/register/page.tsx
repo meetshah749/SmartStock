@@ -52,7 +52,7 @@ export default function RegisterPage() {
 
       {/* Header Identity */}
       <div className="flex flex-col items-center text-center gap-2 mb-8">
-        <div className="w-12 h-12 rounded-xl bg-gradient-to-tr from-brand-deep to-ai-violet flex items-center justify-center shadow-lg shadow-brand-primary/20 mb-2">
+        <div className="w-12 h-12 rounded-xl bg-brand-primary flex items-center justify-center shadow-lg shadow-brand-primary/20 mb-2">
           <TrendingUp className="w-6 h-6 text-white" />
         </div>
         <h1 className="text-2xl font-bold tracking-tight text-txt-primary">Create Your Account</h1>
@@ -68,8 +68,8 @@ export default function RegisterPage() {
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <label className="block text-xs font-semibold text-txt-secondary mb-1">Full Name</label>
-          <input
+          <label htmlFor="register-field-1" className="block text-xs font-semibold text-txt-secondary mb-1">Full Name</label>
+          <input id="register-field-1"
             type="text"
             required
             value={fullName}
@@ -80,8 +80,9 @@ export default function RegisterPage() {
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-txt-secondary mb-1">Work or Personal Email</label>
-          <input
+          <label htmlFor="register-field-2" className="block text-xs font-semibold text-txt-secondary mb-1">Work or Personal Email</label>
+          <input id="register-field-2"
+            autoComplete="email"
             type="email"
             required
             value={email}
@@ -92,8 +93,9 @@ export default function RegisterPage() {
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-txt-secondary mb-1">Password (8+ chars)</label>
-          <input
+          <label htmlFor="register-field-3" className="block text-xs font-semibold text-txt-secondary mb-1">Password (8+ chars)</label>
+          <input id="register-field-3"
+            autoComplete="new-password"
             type="password"
             required
             minLength={8}

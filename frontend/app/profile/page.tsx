@@ -81,7 +81,7 @@ function ProfileContent() {
       {/* Header Banner */}
       <div className="p-8 rounded-2xl bg-surface-card border border-border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6 shadow-xl">
         <div className="flex items-center gap-4">
-          <div className="w-16 h-16 rounded-2xl bg-gradient-to-tr from-brand-primary to-ai-violet text-white flex items-center justify-center font-extrabold text-2xl shadow-lg">
+          <div className="w-16 h-16 rounded-2xl bg-brand-primary text-white flex items-center justify-center font-extrabold text-2xl shadow-lg">
             {user?.full_name?.[0]?.toUpperCase() || "U"}
           </div>
           <div>
@@ -92,7 +92,7 @@ function ProfileContent() {
                   <CheckCircle2 className="w-3 h-3" /> VERIFIED
                 </span>
               ) : (
-                <a href="/verify-email" className="px-2 py-0.5 rounded bg-warning/20 text-warning text-[10px] font-bold">
+                <a href="/verify-email" className="px-2 py-0.5 rounded bg-financial-warning/20 text-financial-warning text-[10px] font-bold">
                   UNVERIFIED (Verify Now)
                 </a>
               )}
@@ -138,8 +138,8 @@ function ProfileContent() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-txt-secondary mb-1">Phone Number (Optional)</label>
-              <input
+              <label htmlFor="profile-field-1" className="block text-xs font-semibold text-txt-secondary mb-1">Phone Number (Optional)</label>
+              <input id="profile-field-1"
                 type="text"
                 value={phoneNumber}
                 onChange={(e) => setPhoneNumber(e.target.value)}
@@ -149,8 +149,8 @@ function ProfileContent() {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-txt-secondary mb-1">Preferred Stock Market</label>
-              <select
+              <label htmlFor="profile-field-2" className="block text-xs font-semibold text-txt-secondary mb-1">Preferred Stock Market</label>
+              <select id="profile-field-2"
                 value={preferredMarket}
                 onChange={(e) => setPreferredMarket(e.target.value)}
                 className="w-full px-3.5 py-2.5 rounded-lg bg-surface-main border border-border text-txt-primary text-xs focus:outline-none focus:border-brand-primary"
@@ -163,8 +163,8 @@ function ProfileContent() {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-txt-secondary mb-1">Market Experience Level</label>
-            <select
+            <label htmlFor="profile-field-3" className="block text-xs font-semibold text-txt-secondary mb-1">Market Experience Level</label>
+            <select id="profile-field-3"
               value={experienceLevel}
               onChange={(e) => setExperienceLevel(e.target.value)}
               className="w-full px-3.5 py-2.5 rounded-lg bg-surface-main border border-border text-txt-primary text-xs focus:outline-none focus:border-brand-primary"
@@ -176,8 +176,8 @@ function ProfileContent() {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-txt-secondary mb-1">Bio / Investment Focus</label>
-            <textarea
+            <label htmlFor="profile-field-4" className="block text-xs font-semibold text-txt-secondary mb-1">Bio / Investment Focus</label>
+            <textarea id="profile-field-4"
               rows={3}
               value={bio}
               onChange={(e) => setBio(e.target.value)}

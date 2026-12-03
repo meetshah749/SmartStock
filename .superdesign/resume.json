@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "targets": {
+    "/": {
+      "targetKind": "existing-ui",
+      "projectId": "67398fc3-0666-4a85-959e-e53c05b5383e",
+      "baselineDraftId": "e923c614-46c5-41b3-bb75-edeb9ae44e52",
+      "activeDraftId": "e923c614-46c5-41b3-bb75-edeb9ae44e52",
+      "designSystemPath": ".superdesign/design-system.md",
+      "contextFiles": [
+        "frontend/app/page.tsx",
+        "frontend/app/layout.tsx",
+        "frontend/components/layout/Header.tsx",
+        "frontend/components/layout/Footer.tsx",
+        "frontend/components/market/StockSearch.tsx",
+        "frontend/components/market/MarketIndicesBar.tsx",
+        "frontend/components/market/MarketNewsFeed.tsx",
+        "frontend/app/globals.css",
+        "frontend/tailwind.config.js",
+        ".superdesign/design-system.md"
+      ],
+      "fingerprints": {
+        "frontend/app/page.tsx": "f56b258899a94983cde0b27e4d02b2e91652498ff6865ec1320e917b22545a13",
+        "frontend/app/layout.tsx": "10149768f9e063a9e4c59fe7db42bac7576fe54884e8c2f232b2ec95e0409c16",
+        "frontend/components/layout/Header.tsx": "9dafbb771ec9b3dea4289829bd8e925a977729e418b980928fe3e7bf6765869d",
+        "frontend/components/layout/Footer.tsx": "90c8df0fbb266c1230e04506ec09898d27456a54bec4363657ecfe4f00a31547",
+        "frontend/components/market/StockSearch.tsx": "8bcf1b8b7e7caaa6a2854138b5796000db15d6d4ee94af76a3b0c72c0c8d9dc1",
+        "frontend/components/market/MarketIndicesBar.tsx": "b60c4a7ec1e7435d4370abde4ea34c93fe3076a3b7b352811b65fda105c6e8ea",
+        "frontend/components/market/MarketNewsFeed.tsx": "914036cd333ba687355b9f77cedb5a391e65d9fcbde019d1b15c8f9670ae6138",
+        "frontend/app/globals.css": "ceb8c948115efd67ceec4526d97b4bd16a86ba592717ea788ad943c1b6cc65d0",
+        "frontend/tailwind.config.js": "21ffd026a5e8f957d83ba758acc5cc6f12afb0bdb58e1b047fb0d0ee695d30d3",
+        ".superdesign/design-system.md": "f3ce714baeb3635f0779ea2504b1aa139e67f21fb93013466903a42af5e1482d"
+      },
+      "components": [
+        {
+          "name": "Header",
+          "id": "73223969-ff0a-46b6-be2f-1cd0b5384a6a",
+          "sourcePath": "frontend/components/layout/Header.tsx"
+        }
+      ],
+      "drafts": {
+        "e923c614-46c5-41b3-bb75-edeb9ae44e52": {
+          "title": "Modern Financial Workspace",
+          "visualDirection": "Graphite workspace with 216px sidebar, compact header, research search and three task links",
+          "currentVersion": 2
+        }
+      },
+      "updatedAt": "2026-12-03T00:00:00+05:30"
+    }
+  }
+}

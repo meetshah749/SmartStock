@@ -192,7 +192,7 @@ export function StockAssistant() {
           aria-label="SmartStock AI assistant"
           className="flex h-[min(680px,calc(100dvh-6rem))] w-[min(410px,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-border bg-surface-main shadow-2xl shadow-black/40"
         >
-          <header className="flex items-center justify-between border-b border-border bg-gradient-to-r from-surface-card to-surface-elevated px-4 py-3">
+          <header className="flex items-center justify-between border-b border-border bg-surface-card px-4 py-3">
             <div className="flex items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-ai-violet/30 bg-ai-violet/15 text-ai-light">
                 <Sparkles className="h-5 w-5" />
@@ -200,7 +200,7 @@ export function StockAssistant() {
               <div>
                 <h2 className="text-sm font-extrabold text-txt-primary">SmartStock Assistant</h2>
                 <p className="flex items-center gap-1.5 text-[10px] text-txt-muted">
-                  <span className={`h-1.5 w-1.5 rounded-full ${llmConfigured ? "bg-financial-profit" : "bg-warning"}`} />
+                  <span className={`h-1.5 w-1.5 rounded-full ${llmConfigured ? "bg-financial-profit" : "bg-financial-warning"}`} />
                   {llmConfigured === null ? "Stock & general questions" : llmConfigured ? "General AI · live stock context" : "Stock help · basic mode"}
                 </p>
               </div>
@@ -259,7 +259,7 @@ export function StockAssistant() {
               ))}
             </div>
             {llmConfigured === false && (
-              <p className="mt-2 rounded-lg border border-warning/25 bg-warning/5 px-2.5 py-2 text-[10px] leading-relaxed text-txt-muted">
+              <p className="mt-2 rounded-lg border border-financial-warning/25 bg-financial-warning/5 px-2.5 py-2 text-[10px] leading-relaxed text-txt-muted">
                 Broad open-ended answers need a model provider. Add a server-side AI_API_KEY to enable general AI chat; stock explanations and supported market-data lookups still work here.
               </p>
             )}
@@ -427,10 +427,10 @@ export function StockAssistant() {
         onClick={() => setOpen((current) => !current)}
         aria-label={open ? "Close SmartStock assistant" : "Open SmartStock assistant"}
         aria-expanded={open}
-        className="group flex h-14 items-center gap-2.5 rounded-full border border-ai-violet/40 bg-gradient-to-r from-brand-primary to-ai-violet px-4 text-white shadow-xl shadow-ai-violet/30 transition hover:-translate-y-0.5 hover:shadow-ai-violet/45"
+        className="group flex h-11 items-center gap-2.5 rounded-full border border-ai-violet/40 bg-brand-primary px-4 text-white shadow-lg transition-colors hover:bg-brand-deep"
       >
         {open ? <ChevronDown className="h-5 w-5" /> : <MessageCircle className="h-5 w-5 transition group-hover:scale-110" />}
-        <span className="text-xs font-extrabold">Ask SmartStock AI</span>
+        <span className="hidden text-xs font-medium sm:inline">Research assistant</span>
       </button>
     </div>
   );

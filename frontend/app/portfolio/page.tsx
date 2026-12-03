@@ -17,6 +17,7 @@ import { useAuth } from "@/lib/auth-context";
 import { API_BASE_URL } from "@/lib/api-config";
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 import { TradeModal } from "@/components/trading/TradeModal";
+import { DataState } from "@/components/ui/DataState";
 
 interface HoldingItem {
   id: string;
@@ -70,10 +71,11 @@ function PortfolioContent() {
       }).then((res) => (res.ok ? res.json() : [])),
     ])
       .then(([sumData, holdData]) => {
+        if (!sumData || !Array.isArray(holdData)) throw new Error("Portfolio unavailable");
         setSummary(sumData);
         setHoldings(holdData);
       })
-      .catch(() => {})
+      .catch(() => { setSummary(null); setHoldings([]); })
       .finally(() => setLoading(false));
   };
 
@@ -86,6 +88,9 @@ function PortfolioContent() {
     value: h.current_value_rupees,
   }));
 
+  if (loading) return <DataState loading title="Loading your portfolio..." />;
+  if (!summary) return <DataState title="Portfolio unavailable" description="Your balances and holdings could not be loaded. No substitute values are shown." onRetry={fetchData} />;
+
   return (
     <div className="space-y-8">
       
@@ -94,7 +99,7 @@ function PortfolioContent() {
         <div>
           <h1 className="text-3xl font-extrabold text-txt-primary tracking-tight">Virtual Portfolio & Net Worth</h1>
           <p className="text-xs text-txt-muted mt-1">
-            Track active positions, unrealized P&L, realized returns, and asset distribution in real-time.
+            Review simulated positions, returns, cash and allocation using the latest available quotes.
           </p>
         </div>
 
@@ -107,12 +112,12 @@ function PortfolioContent() {
       </div>
 
       {/* Metric Cards Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6 font-numeric">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 font-numeric">
         
         <div className="p-6 rounded-2xl bg-surface-card border border-border flex flex-col gap-1 shadow-lg">
           <span className="text-xs font-semibold text-txt-muted uppercase">Portfolio Net Worth</span>
           <div className="text-2xl font-extrabold text-txt-primary">
-            ₹{((summary?.current_value_rupees || 0) + (summary?.wallet_balance_rupees || 500)).toFixed(2)}
+            ₹{(summary.current_value_rupees + summary.wallet_balance_rupees).toFixed(2)}
           </div>
           <span className="text-[10px] text-txt-muted">Includes ₹{summary?.wallet_balance_rupees.toFixed(2)} Cash</span>
         </div>
@@ -128,7 +133,7 @@ function PortfolioContent() {
         <div className="p-6 rounded-2xl bg-surface-card border border-border flex flex-col gap-1 shadow-lg">
           <span className="text-xs font-semibold text-txt-muted uppercase">Unrealized P&L</span>
           <div
-            className={`text-2xl font-extrabold flex items-center gap-1 ${
+            className={`text-2xl font-extrabold flex flex-wrap items-center gap-1 ${
               (summary?.unrealized_pnl_rupees || 0) >= 0
                 ? "text-financial-profit"
                 : "text-financial-loss"
@@ -140,7 +145,7 @@ function PortfolioContent() {
               ({summary?.unrealized_pnl_percent || 0}%)
             </span>
           </div>
-          <span className="text-[10px] text-txt-muted">Live Market Gain/Loss</span>
+          <span className="text-[10px] text-txt-muted">Unrealized gain/loss</span>
         </div>
 
         <div className="p-6 rounded-2xl bg-surface-card border border-border flex flex-col gap-1 shadow-lg">
@@ -292,8 +297,8 @@ function PortfolioContent() {
                   </Pie>
                   <Tooltip
                     contentStyle={{
-                      backgroundColor: "#151F35",
-                      borderColor: "#263552",
+                      backgroundColor: "var(--bg-card)",
+                      borderColor: "var(--border)",
                       borderRadius: "0.75rem",
                       fontSize: "12px",
                       color: "#F8FAFC",

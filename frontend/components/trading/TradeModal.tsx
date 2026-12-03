@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useId, useRef, useState } from "react";
 import { X, Wallet, ShieldCheck, AlertCircle, CheckCircle2, ArrowRight } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { API_BASE_URL } from "@/lib/api-config";
@@ -28,6 +28,20 @@ export function TradeModal({
   const [quantity, setQuantity] = useState(1);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const quantityId = useId();
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    const trigger = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const originalOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    dialog?.showModal();
+    return () => {
+      dialog?.close();
+      document.body.style.overflow = originalOverflow;
+      requestAnimationFrame(() => { if (trigger?.isConnected) trigger.focus(); });
+    };
+  }, []);
 
   const execPricePaise = Math.round(price * 100);
   const totalAmountRupees = price * quantity;
@@ -79,7 +93,7 @@ export function TradeModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <dialog ref={dialogRef} aria-label={`Virtual ${orderType} order for ${symbol}`} onCancel={event => { event.preventDefault(); onClose(); }} className="m-auto w-[calc(100%-2rem)] max-w-md max-h-[90dvh] overflow-y-auto rounded-md border-0 bg-transparent p-0 text-txt-primary backdrop:bg-black/60">
       <div className="w-full max-w-md p-6 rounded-2xl bg-surface-card border border-border shadow-2xl space-y-4 relative overflow-hidden">
         
         {/* Modal Header */}
@@ -97,13 +111,13 @@ export function TradeModal({
             <span className="text-sm font-extrabold text-txt-primary">{symbol}</span>
           </div>
 
-          <button onClick={onClose} className="text-txt-muted hover:text-txt-primary">
+          <button onClick={onClose} aria-label="Close order" className="icon-button">
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {error && (
-          <div className="p-3 rounded-lg bg-financial-loss/10 border border-financial-loss/30 text-financial-loss text-xs flex items-center gap-2">
+          <div role="alert" className="p-3 rounded-lg bg-financial-loss/10 border border-financial-loss/30 text-financial-loss text-xs flex items-center gap-2">
             <AlertCircle className="w-4 h-4 shrink-0" />
             <span>{error}</span>
           </div>
@@ -133,8 +147,9 @@ export function TradeModal({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-txt-secondary mb-1">Quantity of Shares</label>
+            <label htmlFor={quantityId} className="block text-xs font-semibold text-txt-secondary mb-1">Quantity of Shares</label>
             <input
+              id={quantityId}
               type="number"
               min={1}
               max={1000}
@@ -179,6 +194,6 @@ export function TradeModal({
         </form>
 
       </div>
-    </div>
+    </dialog>
   );
 }

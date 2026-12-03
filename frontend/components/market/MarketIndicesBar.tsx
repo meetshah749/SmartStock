@@ -1,76 +1,115 @@
 "use client";
-
-import { API_BASE_URL } from "@/lib/api-config";
-
-import React, { useEffect, useState } from "react";
-import { TrendingUp, TrendingDown, Clock } from "lucide-react";
+import { useEffect, useState } from "react";
+import { DataState } from "@/components/ui/DataState";
+import { fetchMarketArray, formatMarketPrice } from "@/lib/market-client";
 
 interface IndexData {
   symbol: string;
   name: string;
-  exchange: string;
   price: number;
-  change: number;
   change_percent: number;
   currency: string;
   data_status: string;
+  source?: string;
+  timestamp?: string;
 }
-
-export function MarketIndicesBar() {
-  const [indices, setIndices] = useState<IndexData[]>([]);
-
-  useEffect(() => {
-    fetch(`${API_BASE_URL}/api/v1/stocks/indices`)
-      .then((res) => (res.ok ? res.json() : []))
-      .then((data) => setIndices(data))
-      .catch(() => {});
-  }, []);
-
-  if (indices.length === 0) {
-    return (
-      <div className="w-full h-12 bg-surface-card border-y border-border flex items-center justify-center text-xs text-txt-muted animate-pulse">
-        Loading Market Indices...
-      </div>
-    );
-  }
-
+function validIndex(value: unknown): value is IndexData {
+  if (!value || typeof value !== "object") return false;
+  const row = value as Record<string, unknown>;
   return (
-    <div className="w-full bg-surface-card border-y border-border overflow-x-auto py-2.5 px-4 scrollbar-none">
-      <div className="max-w-7xl mx-auto flex items-center gap-6 text-xs font-numeric min-w-max">
-        <div className="flex items-center gap-1.5 text-[10px] uppercase font-bold text-txt-muted border-r border-border pr-4">
-          <Clock className="w-3 h-3 text-warning" />
-          <span>MARKET TICKER</span>
-        </div>
-
-        {indices.map((idx) => {
-          const isPositive = idx.change >= 0;
-          return (
-            <div key={idx.symbol} className="flex items-center gap-2">
-              <span className="font-bold text-txt-primary">{idx.name}</span>
-              <span className="font-mono text-txt-secondary">
-                {idx.currency === "INR" ? "₹" : "$"}
-                {idx.price.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+    typeof row.symbol === "string" &&
+    typeof row.name === "string" &&
+    typeof row.currency === "string" &&
+    typeof row.data_status === "string" &&
+    typeof row.price === "number" &&
+    Number.isFinite(row.price) &&
+    typeof row.change_percent === "number" &&
+    Number.isFinite(row.change_percent)
+  );
+}
+export function MarketIndicesBar() {
+  const [state, setState] = useState<{
+    loading: boolean;
+    error: string;
+    indices: IndexData[];
+  }>({ loading: true, error: "", indices: [] });
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    const controller = new AbortController();
+    fetchMarketArray(
+      "/api/v1/stocks/indices",
+      AbortSignal.any([controller.signal, AbortSignal.timeout(12000)]),
+    )
+      .then((rows) => {
+        if (!rows.every(validIndex))
+          throw new Error("The provider returned incomplete index data.");
+        if (!controller.signal.aborted)
+          setState({ loading: false, error: "", indices: rows });
+      })
+      .catch(() => {
+        if (!controller.signal.aborted)
+          setState({
+            loading: false,
+            error: "The market provider could not return valid index data.",
+            indices: [],
+          });
+      });
+    return () => controller.abort();
+  }, [attempt]);
+  const retry = () => {
+    setState({ loading: true, error: "", indices: [] });
+    setAttempt((value) => value + 1);
+  };
+  if (state.loading)
+    return <DataState loading title="Loading market indices…" />;
+  if (state.error)
+    return (
+      <DataState
+        title="Market indices unavailable"
+        description={state.error}
+        onRetry={retry}
+      />
+    );
+  if (!state.indices.length)
+    return (
+      <DataState
+        title="No market indices available"
+        description="The configured provider returned no indices. No substitute prices are shown."
+        onRetry={retry}
+      />
+    );
+  return (
+    <section
+      aria-label="Market indices"
+      className="overflow-x-auto border-y border-border py-4"
+    >
+      <div className="flex min-w-max divide-x divide-border">
+        {state.indices.map((index) => (
+          <div key={index.symbol} className="px-5 first:pl-0 last:pr-0">
+            <p className="text-xs font-medium text-txt-secondary">
+              {index.name}
+            </p>
+            <p className="mt-1 flex items-center gap-3 font-numeric">
+              <span className="text-sm font-semibold">
+                {formatMarketPrice(index.price, index.currency)}
               </span>
-              <div
-                className={`flex items-center gap-0.5 text-[11px] font-bold px-1.5 py-0.5 rounded ${
-                  isPositive
-                    ? "bg-financial-profit/15 text-financial-profit"
-                    : "bg-financial-loss/15 text-financial-loss"
-                }`}
+              <span
+                className={`text-xs ${index.change_percent >= 0 ? "text-financial-profit" : "text-financial-loss"}`}
               >
-                {isPositive ? <TrendingUp className="w-3 h-3" /> : <TrendingDown className="w-3 h-3" />}
-                <span>
-                  {isPositive ? "+" : ""}
-                  {idx.change_percent}%
-                </span>
-              </div>
-              <span className="text-[9px] uppercase px-1 py-0.5 rounded bg-surface-elevated border border-border text-txt-muted">
-                {idx.data_status}
+                {index.change_percent > 0 ? "+" : ""}
+                {index.change_percent.toFixed(2)}%
               </span>
-            </div>
-          );
-        })}
+            </p>
+            <p className="mt-1 text-[10px] text-txt-muted">
+              {index.data_status}
+              {index.source ? ` · ${index.source}` : ""}
+              {index.timestamp && !Number.isNaN(Date.parse(index.timestamp))
+                ? ` · ${new Date(index.timestamp).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", day: "2-digit", month: "short" })} IST`
+                : ""}
+            </p>
+          </div>
+        ))}
       </div>
-    </div>
+    </section>
   );
 }

@@ -49,14 +49,14 @@ export default function StockDetailPage() {
   const symbol = (params?.symbol as string)?.toUpperCase() || "RELIANCE";
 
   const [details, setDetails] = useState<StockDetails | null>(null);
-  const [indicators, setIndicators] = useState<any>(null);
+  const [indicators, setIndicators] = useState<{ latest?: { rsi?: number | null; rsi_status?: string; macd_status?: string; sma20?: number | null } } | null>(null);
   const [loading, setLoading] = useState(true);
   const [tradeModal, setTradeModal] = useState<"buy" | "sell" | null>(null);
 
   const fetchStockData = () => {
     fetch(`${API_BASE_URL}/api/v1/stocks/${symbol}`)
       .then((res) => (res.ok ? res.json() : null))
-      .then((data) => setDetails(data))
+      .then((data) => setDetails(data && typeof data === "object" && data.quote && Number.isFinite(data.quote.price) && typeof data.symbol === "string" ? data : null))
       .catch(() => {})
       .finally(() => setLoading(false));
 
@@ -83,9 +83,9 @@ export default function StockDetailPage() {
   if (!details) {
     return (
       <div className="max-w-md mx-auto my-12 p-8 text-center rounded-2xl bg-surface-card border border-border space-y-4">
-        <AlertTriangle className="w-10 h-10 text-warning mx-auto" />
-        <h2 className="text-xl font-bold text-txt-primary">Stock Not Found</h2>
-        <p className="text-xs text-txt-muted">The stock symbol &quot;{symbol}&quot; was not found in our supported directory.</p>
+        <AlertTriangle className="w-10 h-10 text-financial-warning mx-auto" />
+        <h1 className="text-xl font-bold text-txt-primary">Stock data unavailable</h1>
+        <p className="text-xs text-txt-muted">We could not load a valid quote for &quot;{symbol}&quot;. Check the symbol or try again when the provider is available.</p>
         <button
           onClick={() => router.push("/stocks")}
           className="px-6 py-2.5 rounded-xl bg-brand-primary text-white font-bold text-xs"
@@ -113,13 +113,13 @@ export default function StockDetailPage() {
       {/* Stock Quote Header */}
       <div className="p-8 rounded-2xl bg-surface-card border border-border flex flex-col md:flex-row items-start md:items-center justify-between gap-6 shadow-xl">
         <div className="space-y-2">
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <h1 className="text-3xl font-extrabold text-txt-primary tracking-tight">{details.symbol}</h1>
             <span className="text-xs font-bold uppercase px-2.5 py-1 rounded bg-surface-elevated border border-border text-txt-muted">
               {details.exchange}
             </span>
-            <span className="text-xs font-bold uppercase px-2.5 py-1 rounded bg-warning/10 text-warning border border-warning/30 flex items-center gap-1">
-              <Clock className="w-3.5 h-3.5" /> {quote.data_status} (15m)
+            <span className="text-xs font-bold uppercase px-2.5 py-1 rounded bg-financial-warning/10 text-financial-warning border border-financial-warning/30 flex items-center gap-1">
+              <Clock className="w-3.5 h-3.5" /> {quote.data_status || "Data status unavailable"}
             </span>
           </div>
           <p className="text-sm font-semibold text-txt-secondary">{details.company_name}</p>
@@ -180,7 +180,7 @@ export default function StockDetailPage() {
         
         {/* Interactive Financial Chart */}
         <div className="lg:col-span-2">
-          <FinancialChart symbol={details.symbol} currency={details.currency} />
+          <FinancialChart symbol={details.symbol} currency={details.currency} dataStatus={quote.data_status} />
         </div>
 
         {/* Technical Indicators & Company Info */}
@@ -196,21 +196,21 @@ export default function StockDetailPage() {
               <div className="p-3 rounded-xl bg-surface-elevated border border-border flex items-center justify-between">
                 <span className="text-txt-secondary font-semibold">RSI (14 Period)</span>
                 <span className="font-extrabold text-ai-light">
-                  {indicators?.latest?.rsi ? `${indicators.latest.rsi} (${indicators.latest.rsi_status})` : "54.20 (NEUTRAL)"}
+                  {typeof indicators?.latest?.rsi === "number" && Number.isFinite(indicators.latest.rsi) ? `${indicators.latest.rsi} (${indicators.latest.rsi_status || "Status unavailable"})` : "Unavailable"}
                 </span>
               </div>
 
               <div className="p-3 rounded-xl bg-surface-elevated border border-border flex items-center justify-between">
                 <span className="text-txt-secondary font-semibold">MACD Momentum</span>
-                <span className={`font-extrabold ${indicators?.latest?.macd_status === "BULLISH" ? "text-financial-profit" : "text-financial-loss"}`}>
-                  {indicators?.latest?.macd_status || "BULLISH (+1.45)"}
+                <span className={`font-extrabold ${indicators?.latest?.macd_status === "BULLISH" ? "text-financial-profit" : indicators?.latest?.macd_status === "BEARISH" ? "text-financial-loss" : "text-txt-muted"}`}>
+                  {indicators?.latest?.macd_status || "Unavailable"}
                 </span>
               </div>
 
               <div className="p-3 rounded-xl bg-surface-elevated border border-border flex items-center justify-between">
                 <span className="text-txt-secondary font-semibold">20-Period SMA</span>
                 <span className="font-extrabold text-brand-bright">
-                  {indicators?.latest?.sma20 ? `${details.currency === "INR" ? "₹" : "$"}${indicators.latest.sma20}` : "Calculating..."}
+                  {typeof indicators?.latest?.sma20 === "number" && Number.isFinite(indicators.latest.sma20) ? `${details.currency === "INR" ? "₹" : "$"}${indicators.latest.sma20}` : "Unavailable"}
                 </span>
               </div>
             </div>
@@ -220,7 +220,7 @@ export default function StockDetailPage() {
           <div className="p-6 rounded-2xl bg-surface-card border border-border space-y-3 shadow-xl">
             <h3 className="text-base font-bold text-txt-primary">Company Profile</h3>
             <p className="text-xs text-txt-secondary leading-relaxed line-clamp-4">
-              {details.description || "Leading company registered on the exchange."}
+              {details.description || "Company description is unavailable from this provider."}
             </p>
           </div>
 
