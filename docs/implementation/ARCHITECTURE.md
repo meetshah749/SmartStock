@@ -1,4 +1,4 @@
-# Architecture ? 3 December 2026
+# Architecture - 3 December 2026
 
 ## Runtime and boundaries
 Next.js 16.5 App Router, React 18, strict TypeScript, Tailwind 3, next-themes,

@@ -1,4 +1,4 @@
-# Feature audit ? Phase 0
+# Feature audit - Phase 0
 
 Scope: source inspection of frontend routes/components, backend routes/services/models,
 ML package, migration history and CI; 62 backend + 2 ML baseline tests. Existing
@@ -6,13 +6,13 @@ project-review.md is context, not evidence that a phase is complete. This audit 
 no production-readiness claim. See FEATURE_MATRIX.md for coverage and next work.
 
 ## Current journeys and source findings
-A ? Research: directory/search ? quote/chart ? technical rules ? comparison works in
+A - Research: directory/search - quote/chart - technical rules - comparison works in
 parts. Fundamental statements, shareholding, reliable news, trained predictions and
 watchlists are absent. Provider failure must remain visible, not become fabricated data.
-B ? Portfolio: authenticated buy/sell, wallet ledger, holdings and P&L exist. Services
-silently use average purchase prices when quotes are missing and invent a ?500
+B - Portfolio: authenticated buy/sell, wallet ledger, holdings and P&L exist. Services
+silently use average purchase prices when quotes are missing and invent a ₹500
 balance when no wallet exists. These are financial correctness defects for Phase 7.
-C ? Strategy: built-in and custom condition schemas, costs/slippage, next-open
+C - Strategy: built-in and custom condition schemas, costs/slippage, next-open
 execution, saved runs and result views exist. Do not rebuild these as missing;
 audit benchmark alignment, annualization, adjusted prices and saved strategy reuse.
 
@@ -63,3 +63,14 @@ Licensed company statements/shareholding/events, reliable financial news rights,
 NSE/BSE holiday source, evaluated historical ML datasets and model artifacts,
 SMTP staging credentials, isolated PostgreSQL, optional TrueData/LLM configuration.
 An unimplemented internal feature is pending work, not an external blocker.
+
+## Additional Phase 1 findings
+Responsive screenshot review exposed hardcoded RSI 54.20, MACD BULLISH (+1.45),
+and universal 15-minute delay labels in the stock UI. Those frontend fallbacks are
+removed; missing metrics/history now show unavailable and chart status comes from
+the quote. The frontend portfolio net-worth calculation also substituted ₹500 for
+a legitimate zero cash balance; it now uses actual summary values and hides the
+metrics when portfolio retrieval fails. The backend missing-quote valuation and
+missing-wallet behavior remain Phase 7 work and must not be described as fixed.
+Comparison's confidence label was an uncalibrated heuristic; the UI now identifies
+it as heuristic strength. The backend response field remains for compatibility.

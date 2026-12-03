@@ -26,3 +26,10 @@ Existing status describes inspected functionality; final status requires execute
 | Research assistant | Partially working | Optional LLM, no enforced fact grounding | Source context/citations/failure boundaries | P1 | assistant failure/data isolation | Partially working |
 | Design system/navigation | Partially working | Blue gradients, dense flat nav, inaccessible search | Graphite shell, task hierarchy, responsive controls | P1 | browser/theme/keyboard/accessibility | Partially working |
 | Personalization/settings | Partially working | Profile/theme only | Saved views/dashboard/news/notification preferences | P2 | persistence/isolation/browser | Partially working |
+
+## Phase 1 verified progress
+Shared application shell, overview, navigation, theme persistence, search keyboard
+support, unavailable states and responsive layout are verified by the 28-test browser
+suite. Specialized feature rows remain at their existing statuses until their full
+phase acceptance is met. This does not mark predictions, news, risk or reports complete.
+Onboarding failure/retry and real simulated buy/sell reconciliation are also verified.
