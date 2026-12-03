@@ -2,16 +2,43 @@
 
 import { API_BASE_URL } from "@/lib/api";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { TrendingUp, Sparkles, Wallet, User as UserIcon, LogOut, ChevronDown, Layers, History, ShieldCheck } from "lucide-react";
 import { ThemeToggle } from "./ThemeToggle";
 import { useAuth } from "@/lib/auth";
 
 export function Header() {
   const { user, logout } = useAuth();
+  const pathname = usePathname();
+  const userMenuRef = useRef<HTMLDivElement>(null);
   const [backendStatus, setBackendStatus] = useState<"checking" | "online" | "offline">("checking");
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
+
+  useEffect(() => {
+    setUserDropdownOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    const dismiss = (event: PointerEvent) => {
+      if (!userMenuRef.current?.contains(event.target as Node)) setUserDropdownOpen(false);
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setUserDropdownOpen(false);
+        userMenuRef.current?.querySelector("button")?.focus();
+      }
+    };
+    if (userDropdownOpen) {
+      document.addEventListener("pointerdown", dismiss);
+      document.addEventListener("keydown", escape);
+    }
+    return () => {
+      document.removeEventListener("pointerdown", dismiss);
+      document.removeEventListener("keydown", escape);
+    };
+  }, [userDropdownOpen]);
 
   useEffect(() => {
     const checkApi = async () => {
@@ -33,7 +60,7 @@ export function Header() {
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-border bg-surface-main/90 backdrop-blur-md">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 min-h-16 py-3 flex flex-wrap gap-3 items-center justify-between">
         
         {/* Brand Logo & Identity */}
         <Link href="/" className="flex items-center gap-3 group">
@@ -52,31 +79,31 @@ export function Header() {
         </Link>
 
         {/* Navigation Links */}
-        <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-txt-secondary">
-          <Link href="/" className="hover:text-txt-primary transition-colors">
+        <nav aria-label="Main navigation" className="order-last w-full flex items-center gap-5 overflow-x-auto whitespace-nowrap py-2 text-sm font-medium text-txt-secondary">
+          <Link href="/" aria-current={pathname === "/" ? "page" : undefined} className="hover:text-txt-primary transition-colors aria-[current=page]:text-brand-bright">
             Dashboard
           </Link>
-          <Link href="/stocks" className="hover:text-txt-primary transition-colors">
+          <Link href="/stocks" aria-current={pathname === "/stocks" ? "page" : undefined} className="hover:text-txt-primary transition-colors aria-[current=page]:text-brand-bright">
             Explore Stocks
           </Link>
-          <Link href="/compare" className="hover:text-txt-primary transition-colors">
+          <Link href="/compare" aria-current={pathname === "/compare" ? "page" : undefined} className="hover:text-txt-primary transition-colors aria-[current=page]:text-brand-bright">
             Compare Stocks
           </Link>
           {user && (
             <>
-              <Link href="/portfolio" className="hover:text-txt-primary transition-colors">
+              <Link href="/portfolio" aria-current={pathname === "/portfolio" ? "page" : undefined} className="hover:text-txt-primary transition-colors aria-[current=page]:text-brand-bright">
                 Portfolio
               </Link>
-              <Link href="/backtesting" className="hover:text-txt-primary transition-colors">
+              <Link href="/backtesting" aria-current={pathname === "/backtesting" ? "page" : undefined} className="hover:text-txt-primary transition-colors aria-[current=page]:text-brand-bright">
                 Backtesting Lab
               </Link>
-              <Link href="/wallet" className="hover:text-txt-primary transition-colors">
+              <Link href="/wallet" aria-current={pathname === "/wallet" ? "page" : undefined} className="hover:text-txt-primary transition-colors aria-[current=page]:text-brand-bright">
                 Wallet Ledger
               </Link>
-              <Link href="/onboarding" className="hover:text-txt-primary transition-colors">
+              <Link href="/onboarding" aria-current={pathname === "/onboarding" ? "page" : undefined} className="hover:text-txt-primary transition-colors aria-[current=page]:text-brand-bright">
                 Onboarding
               </Link>
-              <Link href="/profile" className="hover:text-txt-primary transition-colors">
+              <Link href="/profile" aria-current={pathname === "/profile" ? "page" : undefined} className="hover:text-txt-primary transition-colors aria-[current=page]:text-brand-bright">
                 Profile
               </Link>
               {user.is_admin && (
@@ -148,20 +175,23 @@ export function Header() {
 
           {/* User Auth Buttons or Profile Menu */}
           {user ? (
-            <div className="relative">
+            <div className="relative" ref={userMenuRef}>
               <button
+                aria-expanded={userDropdownOpen}
+                aria-controls="user-navigation"
+                aria-label="Account navigation"
                 onClick={() => setUserDropdownOpen(!userDropdownOpen)}
                 className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-surface-card border border-border hover:border-brand-primary transition-colors text-xs font-medium text-txt-primary"
               >
                 <div className="w-6 h-6 rounded-full bg-brand-primary/20 text-brand-bright flex items-center justify-center font-bold">
-                  {user.full_name[0].toUpperCase()}
+                  {user.full_name?.[0]?.toUpperCase() || "U"}
                 </div>
                 <span className="max-w-[100px] truncate">{user.full_name}</span>
                 <ChevronDown className="w-3.5 h-3.5 text-txt-muted" />
               </button>
 
               {userDropdownOpen && (
-                <div className="absolute right-0 mt-2 w-52 rounded-xl bg-surface-card border border-border shadow-xl p-2 flex flex-col gap-1 z-50">
+                <div id="user-navigation" className="absolute right-0 mt-2 w-52 rounded-xl bg-surface-card border border-border shadow-xl p-2 flex flex-col gap-1 z-50">
                   <div className="px-3 py-2 border-b border-border/50 flex flex-col">
                     <span className="text-xs font-bold text-txt-primary truncate">{user.full_name}</span>
                     <span className="text-[10px] text-txt-muted truncate">{user.email}</span>

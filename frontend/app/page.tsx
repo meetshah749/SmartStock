@@ -68,7 +68,7 @@ export default function HomePage() {
           </h1>
 
           <p className="text-txt-secondary text-sm sm:text-base leading-relaxed">
-            Explore stock quotes, technical indicators (RSI, MACD, SMA), interactive price charts, explainable AI predictions, and practice risk-free virtual trading with your ₹500 demo wallet balance.
+            Explore stock quotes, technical indicators (RSI, MACD, SMA), interactive price charts, rule-based technical signals, and practice risk-free virtual trading with your ₹500 demo wallet balance.
           </p>
 
           {/* Instant Stock Search */}
