@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import "./globals.css";
-import { ThemeProvider } from "@/components/ThemeProvider";
-import { AuthProvider } from "@/lib/auth";
-import { Header } from "@/components/Header";
-import { Footer } from "@/components/Footer";
-import { StockAssistant } from "@/components/StockAssistant";
+import { ThemeProvider } from "@/components/theme/ThemeProvider";
+import { AuthProvider } from "@/lib/auth-context";
+import { Header } from "@/components/layout/Header";
+import { Footer } from "@/components/layout/Footer";
+import { StockAssistant } from "@/components/assistant/StockAssistant";
 
 export const metadata: Metadata = {
   title: "SmartStock AI — Financial Intelligence & Virtual Trading Platform",

@@ -1,6 +1,6 @@
 "use client";
 
-import { API_BASE_URL } from "@/lib/api";
+import { API_BASE_URL } from "@/lib/api-config";
 
 import React, { useState } from "react";
 import { ArrowRightLeft, BrainCircuit, Gauge, ShieldCheck, Sparkles, TrendingDown, TrendingUp } from "lucide-react";

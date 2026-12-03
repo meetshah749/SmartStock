@@ -1,6 +1,6 @@
 "use client";
 
-import { API_BASE_URL } from "@/lib/api";
+import { API_BASE_URL } from "@/lib/api-config";
 
 import React, { useEffect, useState } from "react";
 import {

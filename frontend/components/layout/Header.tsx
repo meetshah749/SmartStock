@@ -1,13 +1,13 @@
 "use client";
 
-import { API_BASE_URL } from "@/lib/api";
+import { API_BASE_URL } from "@/lib/api-config";
 
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { TrendingUp, Sparkles, Wallet, User as UserIcon, LogOut, ChevronDown, Layers, History, ShieldCheck } from "lucide-react";
-import { ThemeToggle } from "./ThemeToggle";
-import { useAuth } from "@/lib/auth";
+import { ThemeToggle } from "@/components/theme/ThemeToggle";
+import { useAuth } from "@/lib/auth-context";
 
 export function Header() {
   const { user, logout } = useAuth();

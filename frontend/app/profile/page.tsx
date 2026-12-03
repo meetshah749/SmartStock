@@ -1,9 +1,9 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { useAuth } from "@/lib/auth";
-import { API_BASE_URL } from "@/lib/api";
-import { ProtectedRoute } from "@/components/ProtectedRoute";
+import { useAuth } from "@/lib/auth-context";
+import { API_BASE_URL } from "@/lib/api-config";
+import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 import { User as UserIcon, ShieldCheck, Wallet, Save, CheckCircle2, AlertCircle } from "lucide-react";
 
 function ProfileContent() {

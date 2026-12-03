@@ -1,13 +1,13 @@
 "use client";
 
-import { API_BASE_URL } from "@/lib/api";
+import { API_BASE_URL } from "@/lib/api-config";
 
 import React, { FormEvent, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Area, AreaChart, CartesianGrid, ReferenceDot, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Activity, ArrowLeft, BrainCircuit, CheckCircle2, Clock3, Database, FlaskConical, Loader2, Play, ShieldAlert, TrendingDown, TrendingUp } from "lucide-react";
-import { ProtectedRoute } from "@/components/ProtectedRoute";
-import { useAuth } from "@/lib/auth";
+import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
+import { useAuth } from "@/lib/auth-context";
 
 type StrategyType = "golden_cross" | "rsi_momentum" | "macd_trend" | "conservative_trend" | "buy_hold" | "custom";
 type Indicator = "SMA20" | "SMA50" | "SMA200" | "EMA20" | "EMA50" | "RSI" | "MACD" | "MACD_SIGNAL" | "BOLLINGER_UPPER" | "BOLLINGER_MIDDLE" | "BOLLINGER_LOWER" | "ATR" | "VOLUME";

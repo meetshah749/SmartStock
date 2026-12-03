@@ -1,6 +1,6 @@
 "use client";
 
-import { API_BASE_URL } from "@/lib/api";
+import { API_BASE_URL } from "@/lib/api-config";
 
 import React, { useEffect, useState } from "react";
 import { Sparkles, TrendingUp, TrendingDown, Minus, Info, AlertTriangle, ShieldAlert, Target, RefreshCw } from "lucide-react";
@@ -35,7 +35,7 @@ interface AIPredictionPayload {
   generated_at: string;
 }
 
-export function AIPredictionCard({ symbol }: { symbol: string }) {
+export function TechnicalSignalCard({ symbol }: { symbol: string }) {
   const [prediction, setPrediction] = useState<AIPredictionPayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);

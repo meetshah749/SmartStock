@@ -3,9 +3,9 @@
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Sparkles, Compass, ShieldCheck, Wallet, ArrowRight, ArrowLeft, CheckCircle2 } from "lucide-react";
-import { useAuth } from "@/lib/auth";
-import { API_BASE_URL } from "@/lib/api";
-import { ProtectedRoute } from "@/components/ProtectedRoute";
+import { useAuth } from "@/lib/auth-context";
+import { API_BASE_URL } from "@/lib/api-config";
+import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 
 function OnboardingContent() {
   const router = useRouter();

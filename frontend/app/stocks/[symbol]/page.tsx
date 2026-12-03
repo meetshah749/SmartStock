@@ -1,6 +1,6 @@
 "use client";
 
-import { API_BASE_URL } from "@/lib/api";
+import { API_BASE_URL } from "@/lib/api-config";
 
 import React, { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
@@ -15,11 +15,11 @@ import {
   CheckCircle2,
   AlertTriangle,
 } from "lucide-react";
-import { FinancialChart } from "@/components/FinancialChart";
-import { TradeModal } from "@/components/TradeModal";
-import { AIPredictionCard } from "@/components/AIPredictionCard";
-import { MarketNewsFeed } from "@/components/MarketNewsFeed";
-import { useAuth } from "@/lib/auth";
+import { FinancialChart } from "@/components/market/FinancialChart";
+import { TradeModal } from "@/components/trading/TradeModal";
+import { TechnicalSignalCard } from "@/components/market/TechnicalSignalCard";
+import { MarketNewsFeed } from "@/components/market/MarketNewsFeed";
+import { useAuth } from "@/lib/auth-context";
 
 interface StockDetails {
   symbol: string;
@@ -231,7 +231,7 @@ export default function StockDetailPage() {
 
       {/* AI Prediction Intelligence & Ticker News Feed */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        <AIPredictionCard symbol={details.symbol} />
+        <TechnicalSignalCard symbol={details.symbol} />
         <MarketNewsFeed tickerSymbol={details.symbol} />
       </div>
 

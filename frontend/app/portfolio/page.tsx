@@ -13,10 +13,10 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { ResponsiveContainer, PieChart, Pie, Cell, Tooltip } from "recharts";
-import { useAuth } from "@/lib/auth";
-import { API_BASE_URL } from "@/lib/api";
-import { ProtectedRoute } from "@/components/ProtectedRoute";
-import { TradeModal } from "@/components/TradeModal";
+import { useAuth } from "@/lib/auth-context";
+import { API_BASE_URL } from "@/lib/api-config";
+import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
+import { TradeModal } from "@/components/trading/TradeModal";
 
 interface HoldingItem {
   id: string;

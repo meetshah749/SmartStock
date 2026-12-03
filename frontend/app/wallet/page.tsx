@@ -2,9 +2,9 @@
 
 import React, { useEffect, useState } from "react";
 import { Wallet, ShieldCheck, ArrowDownLeft, ArrowUpRight, History, Download, RefreshCw } from "lucide-react";
-import { useAuth } from "@/lib/auth";
-import { API_BASE_URL } from "@/lib/api";
-import { ProtectedRoute } from "@/components/ProtectedRoute";
+import { useAuth } from "@/lib/auth-context";
+import { API_BASE_URL } from "@/lib/api-config";
+import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 
 interface LedgerEntry {
   id: string;

@@ -2,8 +2,8 @@
 
 import React, { useState } from "react";
 import { X, Wallet, ShieldCheck, AlertCircle, CheckCircle2, ArrowRight } from "lucide-react";
-import { useAuth } from "@/lib/auth";
-import { API_BASE_URL } from "@/lib/api";
+import { useAuth } from "@/lib/auth-context";
+import { API_BASE_URL } from "@/lib/api-config";
 
 interface TradeModalProps {
   symbol: string;
