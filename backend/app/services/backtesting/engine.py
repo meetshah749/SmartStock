@@ -14,7 +14,7 @@ from datetime import datetime, timezone
 from decimal import Decimal, ROUND_FLOOR, ROUND_HALF_UP
 from typing import Any
 
-from app.services.indicators import calculate_ema, calculate_macd, calculate_rsi, calculate_sma
+from smartstock_ml.technical_indicators import calculate_ema, calculate_macd, calculate_rsi, calculate_sma
 
 CENT = Decimal("0.01")
 

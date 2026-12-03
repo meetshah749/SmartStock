@@ -1,7 +1,7 @@
 from typing import Any, List, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query
 
-from app.services.prediction_service import prediction_engine, comparison_engine
+from app.services.analysis_service import signal_model, comparison_service
 from app.services.news_service import news_service
 from app.services.market_data import get_market_provider
 
@@ -20,7 +20,7 @@ async def get_stock_ai_prediction(symbol: str) -> Any:
     history = await provider.get_historical_prices(symbol, timeframe="3M")
     try:
         closes = [float(bar["close"]) for bar in history]
-        prediction = prediction_engine.predict(symbol=symbol, current_price=float(stock["price"]), historical_closes=closes)
+        prediction = signal_model.predict(symbol=symbol, current_price=float(stock["price"]), historical_closes=closes)
     except (ValueError, TypeError, KeyError) as exc:
         raise HTTPException(status_code=503, detail="Insufficient valid historical data for a technical signal") from exc
     prediction["data_status"] = stock.get("data_status", "UNKNOWN")
@@ -41,7 +41,7 @@ async def compare_two_stocks(
 ) -> Any:
     """Compare two stocks using AI-style technical scoring to determine the better buy candidate."""
     try:
-        return await comparison_engine.compare_stocks(symbol_a, symbol_b)
+        return await comparison_service.compare_stocks(symbol_a, symbol_b)
     except ValueError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
 

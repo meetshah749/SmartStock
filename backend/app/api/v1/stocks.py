@@ -4,7 +4,7 @@ from typing import Any, List, Optional
 from fastapi import APIRouter, HTTPException, Query, status, Depends, WebSocket, WebSocketDisconnect
 
 from app.services.market_data import get_market_provider, BaseMarketDataProvider
-from app.services.indicators import compute_indicators_series
+from smartstock_ml.technical_indicators import compute_indicators_series
 from app.services.symbol_mapper import normalize_symbol
 from app.services.stock_universe import list_indian_equities
 

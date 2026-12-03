@@ -48,3 +48,4 @@ tmp/
 scratch/
 
 *.db.bak
+*.egg-info/

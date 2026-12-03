@@ -73,7 +73,7 @@ def test_cannot_buy_more_than_cash_allows_or_sell_without_position():
 
 
 def test_golden_cross_waits_for_indicator_warmup_and_executes_next_open():
-    from app.services.indicators import calculate_sma
+    from smartstock_ml.technical_indicators import calculate_sma
 
     closes = [100.0] * 60 + [110.0] * 80
     rows = candles(closes)

@@ -19,3 +19,6 @@ passlib[bcrypt]>=1.7.4
 bcrypt>=4.1.2
 python-multipart>=0.0.9
 yfinance>=0.2.58
+
+# Install from backend/; shared analytics live in the sibling ML package.
+-e ../ml
