@@ -15,7 +15,7 @@ from app.core.security import get_current_active_user
 from app.integrations.market_data.yahoo_provider import YahooFinanceProvider
 from app.database.session import get_async_db
 from app.models.backtesting import BacktestRun
-from app.models.user import User
+from app.models.users import User
 from app.schemas.backtesting import BacktestAnalysisRequest, BacktestRequest
 from app.services.backtesting.engine import run_backtest, validate_candles
 from app.services.market_data import get_market_provider

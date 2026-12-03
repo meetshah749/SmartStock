@@ -2,7 +2,7 @@ from logging.config import fileConfig
 from sqlalchemy import engine_from_config, pool
 from alembic import context
 from app.core.config import settings
-from app.database.session import Base
+from app.database.base import Base
 import app.models  # Ensure all models are registered
 
 config = context.config

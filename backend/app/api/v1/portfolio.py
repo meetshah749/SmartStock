@@ -6,7 +6,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.security import get_current_active_user
 from app.database.session import get_async_db
 from app.services.market_data import get_market_provider
-from app.models.user import User, Wallet
+from app.models.users import User
+from app.models.wallets import Wallet
 from app.models.trading import Portfolio, Holding
 from app.schemas.trading import HoldingOut, PortfolioSummaryOut
 

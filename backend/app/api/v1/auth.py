@@ -18,14 +18,11 @@ from app.core.security import (
     get_current_active_user,
 )
 from app.database.session import get_async_db
-from app.models.user import User, Wallet, WalletLedger
-from app.models.auth import (
-    ConsentRecord,
-    EmailVerification,
-    PasswordResetToken,
-    RefreshToken,
-    UserProfile,
-)
+from app.models.users import User
+from app.models.wallets import Wallet, WalletLedger
+from app.models.consents import ConsentRecord
+from app.models.auth_tokens import EmailVerification, PasswordResetToken, RefreshToken
+from app.models.user_profiles import UserProfile
 from app.schemas.auth import (
     UserRegister,
     UserLogin,

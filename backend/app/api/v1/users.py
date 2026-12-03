@@ -5,8 +5,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.security import get_current_active_user
 from app.database.session import get_async_db
-from app.models.user import User, Wallet
-from app.models.auth import UserProfile
+from app.models.users import User
+from app.models.wallets import Wallet
+from app.models.user_profiles import UserProfile
 from app.schemas.auth import UserOut, UserProfileOut, UserProfileUpdate
 
 router = APIRouter(prefix="/users", tags=["Users & Profile"])

@@ -1,15 +1,10 @@
 from app.models.base import BaseModel
-from app.models.user import User, Wallet, WalletLedger
-from app.models.auth import (
-    Role,
-    UserRole,
-    RefreshToken,
-    EmailVerification,
-    PasswordResetToken,
-    UserProfile,
-    OnboardingAnswer,
-    ConsentRecord,
-)
+from app.models.users import User
+from app.models.wallets import Wallet, WalletLedger
+from app.models.legacy_roles import Role, UserRole
+from app.models.auth_tokens import RefreshToken, EmailVerification, PasswordResetToken
+from app.models.user_profiles import UserProfile, OnboardingAnswer
+from app.models.consents import ConsentRecord
 from app.models.market import (
     Exchange,
     Stock,

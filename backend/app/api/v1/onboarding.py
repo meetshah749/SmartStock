@@ -6,8 +6,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.security import get_current_active_user
 from app.database.session import get_async_db
-from app.models.user import User
-from app.models.auth import OnboardingAnswer, UserProfile
+from app.models.users import User
+from app.models.user_profiles import OnboardingAnswer, UserProfile
 from app.schemas.auth import OnboardingCreate, OnboardingOut
 from app.services.risk_service import calculate_investor_risk_profile
 

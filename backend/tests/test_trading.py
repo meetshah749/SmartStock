@@ -4,7 +4,8 @@ from sqlalchemy import select
 from app.main import app
 from app.core.config import settings
 from tests.conftest import TestSessionLocal
-from app.models.user import User, Wallet, WalletLedger
+from app.models.users import User
+from app.models.wallets import Wallet, WalletLedger
 from app.models.trading import Portfolio, Holding, Order
 
 

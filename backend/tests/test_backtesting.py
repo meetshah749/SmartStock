@@ -162,7 +162,7 @@ async def test_saved_results_are_isolated_by_authenticated_user():
     from app.core.security import get_current_active_user
     from app.database.session import AsyncSessionLocal
     from app.models.backtesting import BacktestRun
-    from app.models.user import User
+    from app.models.users import User
 
     first_user = User(email="backtest-one@example.test", hashed_password="unused", full_name="One", is_active=True, is_verified=True)
     second_user = User(email="backtest-two@example.test", hashed_password="unused", full_name="Two", is_active=True, is_verified=True)
@@ -208,7 +208,7 @@ async def test_authenticated_run_endpoint_returns_and_persists_real_data_result(
     from app.core.security import get_current_active_user
     from app.database.session import AsyncSessionLocal
     from app.integrations.market_data.yahoo_provider import YahooFinanceProvider
-    from app.models.user import User
+    from app.models.users import User
 
     user = User(email="backtest-run@example.test", hashed_password="unused", full_name="Backtest Runner", is_active=True, is_verified=True)
     async with AsyncSessionLocal() as session:

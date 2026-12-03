@@ -6,48 +6,6 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.models.base import BaseModel
 
 
-class Role(BaseModel):
-    __tablename__ = "roles"
-
-    name: Mapped[str] = mapped_column(String(50), unique=True, index=True, nullable=False)
-    description: Mapped[str] = mapped_column(String(255), nullable=True)
-
-
-class UserRole(BaseModel):
-    __tablename__ = "user_roles"
-
-    user_id: Mapped[str] = mapped_column(String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
-    role_id: Mapped[str] = mapped_column(String(36), ForeignKey("roles.id", ondelete="CASCADE"), nullable=False)
-
-
-class RefreshToken(BaseModel):
-    __tablename__ = "refresh_tokens"
-
-    user_id: Mapped[str] = mapped_column(String(36), ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False)
-    token_hash: Mapped[str] = mapped_column(String(255), unique=True, index=True, nullable=False)
-    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
-    is_revoked: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
-
-
-class EmailVerification(BaseModel):
-    __tablename__ = "email_verifications"
-
-    user_id: Mapped[str] = mapped_column(String(36), ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False)
-    code: Mapped[str] = mapped_column(String(6), nullable=False)
-    token: Mapped[str] = mapped_column(String(255), unique=True, index=True, nullable=False)
-    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
-    is_used: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
-
-
-class PasswordResetToken(BaseModel):
-    __tablename__ = "password_reset_tokens"
-
-    user_id: Mapped[str] = mapped_column(String(36), ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False)
-    token: Mapped[str] = mapped_column(String(255), unique=True, index=True, nullable=False)
-    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
-    is_used: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
-
-
 class UserProfile(BaseModel):
     __tablename__ = "user_profiles"
 
@@ -94,12 +52,3 @@ class OnboardingAnswer(BaseModel):
     user: Mapped["User"] = relationship("User", back_populates="onboarding")
 
 
-class ConsentRecord(BaseModel):
-    __tablename__ = "consent_records"
-
-    user_id: Mapped[str] = mapped_column(String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
-    terms_of_service: Mapped[bool] = mapped_column(Boolean, nullable=False)
-    privacy_policy: Mapped[bool] = mapped_column(Boolean, nullable=False)
-    risk_disclaimer: Mapped[bool] = mapped_column(Boolean, nullable=False)
-    ip_address: Mapped[str] = mapped_column(String(50), nullable=True)
-    user_agent: Mapped[str] = mapped_column(String(500), nullable=True)
