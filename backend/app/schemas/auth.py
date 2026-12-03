@@ -1,11 +1,14 @@
 from datetime import datetime
 from typing import Optional
+
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
 
 class UserRegister(BaseModel):
     email: EmailStr
-    password: str = Field(..., min_length=8, description="Password must be at least 8 characters long")
+    password: str = Field(
+        ..., min_length=8, description="Password must be at least 8 characters long"
+    )
     full_name: str = Field(..., min_length=2, max_length=100)
     terms_of_service: bool = Field(..., description="Consent to Terms of Service")
     privacy_policy: bool = Field(..., description="Consent to Privacy Policy")
@@ -166,14 +169,26 @@ class UserProfileOut(BaseModel):
 class OnboardingCreate(BaseModel):
     date_of_birth: Optional[str] = Field(None, description="YYYY-MM-DD")
     experience_level: str = Field("beginner", description="beginner, intermediate, or advanced")
-    knowledge_level: Optional[str] = Field("INTERMEDIATE", description="BASIC, INTERMEDIATE, ADVANCED")
-    investment_horizon: Optional[str] = Field("3-5 Years", description="SHORT_TERM, 1-3 Years, 3-5 Years, 5+ Years")
+    knowledge_level: Optional[str] = Field(
+        "INTERMEDIATE", description="BASIC, INTERMEDIATE, ADVANCED"
+    )
+    investment_horizon: Optional[str] = Field(
+        "3-5 Years", description="SHORT_TERM, 1-3 Years, 3-5 Years, 5+ Years"
+    )
     investment_style: Optional[str] = Field("GROWTH", description="GROWTH, VALUE, INDEX, MOMENTUM")
-    trading_goals: str = Field(..., description="Primary goals e.g. Wealth Creation, Capital Preservation, Speculation")
-    risk_tolerance: str = Field(..., description="low/conservative, medium/balanced, or high/aggressive")
-    preferred_sectors: Optional[str] = Field("Technology, Banking, Energy", description="Comma-separated sectors")
+    trading_goals: str = Field(
+        ..., description="Primary goals e.g. Wealth Creation, Capital Preservation, Speculation"
+    )
+    risk_tolerance: str = Field(
+        ..., description="low/conservative, medium/balanced, or high/aggressive"
+    )
+    preferred_sectors: Optional[str] = Field(
+        "Technology, Banking, Energy", description="Comma-separated sectors"
+    )
     expected_investment_range: Optional[str] = Field("₹1L - ₹5L", description="Allocation range")
-    max_drawdown_preference: Optional[str] = Field("10% - 20%", description="Maximum acceptable drawdown")
+    max_drawdown_preference: Optional[str] = Field(
+        "10% - 20%", description="Maximum acceptable drawdown"
+    )
 
 
 class OnboardingOut(BaseModel):
@@ -193,4 +208,3 @@ class OnboardingOut(BaseModel):
     calculated_risk_category: str
     calculated_risk_score: int
     completed_at: datetime
-

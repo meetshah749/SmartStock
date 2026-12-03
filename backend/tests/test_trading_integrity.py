@@ -2,7 +2,7 @@ import pytest
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import select
 from app.main import app
-from app.api.v1 import orders
+from app.services import trading_service as orders
 from app.models.trading import Portfolio
 from tests.conftest import TestSessionLocal
 

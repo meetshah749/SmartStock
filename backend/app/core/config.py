@@ -1,5 +1,6 @@
 from pathlib import Path
 from typing import List, Union
+
 from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -36,7 +37,7 @@ class Settings(BaseSettings):
     PROJECT_NAME: str = "SmartStock AI"
     ENVIRONMENT: str = "development"
     LOG_LEVEL: str = "INFO"
-    SECRET_KEY: str = "development-secret-key-must-be-changed-in-production-32bytes"
+    SECRET_KEY: str = Field(min_length=32, repr=False)
     DEBUG: bool = True
     API_V1_STR: str = "/api/v1"
 
@@ -63,12 +64,8 @@ class Settings(BaseSettings):
         return ["http://localhost:3000"]
 
     # Database
-    DATABASE_URL: str = Field(
-        default="sqlite+aiosqlite:///./smartstock_dev.db"
-    )
-    DATABASE_URL_SYNC: str = Field(
-        default="sqlite:///./smartstock_dev.db"
-    )
+    DATABASE_URL: str = Field(default="sqlite+aiosqlite:///./smartstock_dev.db")
+    DATABASE_URL_SYNC: str = Field(default="sqlite:///./smartstock_dev.db")
 
     @field_validator("DATABASE_URL", "DATABASE_URL_SYNC", mode="after")
     @classmethod
@@ -76,13 +73,10 @@ class Settings(BaseSettings):
         return _resolve_sqlite_url(v)
 
     # Redis
-    REDIS_HOST: str = "localhost"
-    REDIS_PORT: int = 6379
     REDIS_URL: str = "redis://localhost:6379/0"
 
     # Market Data Provider & Live Data Integration
     MARKET_DATA_PROVIDER: str = "yahoo"  # Options: yahoo, truedata, benchmark_fixture
-    MARKET_DATA_API_KEY: str = ""
     TRUEDATA_USERNAME: str = ""
     TRUEDATA_PASSWORD: str = ""
     TRUEDATA_URL: str = "https://history.truedata.in"
@@ -113,7 +107,9 @@ class Settings(BaseSettings):
         if self.ENVIRONMENT.lower() == "production":
             if self.DEBUG:
                 raise ValueError("DEBUG must be false in production")
-            if len(self.SECRET_KEY) < 32 or self.SECRET_KEY.startswith(("development-", "change-this")):
+            if len(self.SECRET_KEY) < 32 or self.SECRET_KEY.startswith(
+                ("development-", "change-this")
+            ):
                 raise ValueError("Set a strong, unique SECRET_KEY in production")
         return self
 

@@ -1,11 +1,14 @@
 from datetime import datetime
-from typing import Optional, List
+from typing import Optional
+
 from pydantic import BaseModel, ConfigDict, Field
 
 
 class OrderCreate(BaseModel):
     symbol: str = Field(..., min_length=1, max_length=20)
-    quantity: int = Field(..., gt=0, le=1000000, strict=True, description="Quantity of shares to buy or sell")
+    quantity: int = Field(
+        ..., gt=0, le=1000000, strict=True, description="Quantity of shares to buy or sell"
+    )
 
 
 class OrderOut(BaseModel):

@@ -4,7 +4,7 @@ from pydantic import ValidationError
 from sqlalchemy import select
 from app.main import app
 from app.core.config import settings, Settings
-from app.models.auth import PasswordResetToken
+from app.models.auth_tokens import PasswordResetToken
 from tests.conftest import TestSessionLocal
 
 

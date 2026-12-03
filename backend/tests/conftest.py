@@ -1,4 +1,5 @@
 import os
+import secrets
 import tempfile
 from pathlib import Path
 from typing import AsyncGenerator
@@ -8,12 +9,14 @@ from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, Asyn
 # Configure before application imports instantiate settings and provider singletons.
 os.environ["MARKET_DATA_PROVIDER"] = "benchmark_fixture"
 os.environ["DEBUG"] = "false"
+os.environ["SECRET_KEY"] = secrets.token_urlsafe(48)
 
 import app.database.session as session_module
-from app.database.session import Base, get_async_db
+from app.database.base import Base
+from app.database.session import get_async_db
 from app.main import app as fastapi_app
 from app.core.config import settings
-import app.models  # Register all models
+import app.models  # noqa: F401 -- register ORM tables and relationships
 
 # Ensure deterministic benchmark market data is used during automated test runs
 settings.MARKET_DATA_PROVIDER = "benchmark_fixture"

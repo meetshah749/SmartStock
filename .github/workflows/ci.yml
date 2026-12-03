@@ -25,9 +25,17 @@ jobs:
         with:
           python-version: "3.11"
           cache: pip
-          cache-dependency-path: backend/requirements.txt
-      - run: python -m pip install -r requirements.txt
+          cache-dependency-path: |
+            backend/requirements.txt
+            backend/requirements-dev.txt
+            ml/pyproject.toml
+      - run: python -m pip install -r requirements-dev.txt
+      - name: Configure an isolated signing key
+        run: python -c "import os, secrets; open(os.environ['GITHUB_ENV'], 'a').write('SECRET_KEY=' + secrets.token_urlsafe(48) + '\n')"
       - run: python -m pytest -q
+      - run: python -m pytest ../ml/tests -q
+      - run: python -m ruff check app scripts ../ml/src ../ml/tests
+      - run: python -m ruff format --check app scripts ../ml/src ../ml/tests
       - run: python -m alembic upgrade head
       - run: python -m alembic check
 

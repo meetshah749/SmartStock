@@ -5,7 +5,8 @@
 The sections below preserve the original target architecture. Several described
 capabilities are planned, not implemented: trained ML/SHAP, ingestion workers,
 shared Redis caching, token blacklisting and a continuous live tick pipeline.
-See [feature coverage and release gates](project-review.md) for current status.
+See [the implemented feature inventory](features.md), [developer guide](development.md),
+and [feature coverage and release gates](project-review.md) for current status.
 
 The implemented stack is Next.js 16/TypeScript, FastAPI and SQLAlchemy, with SQLite
 as the local default and PostgreSQL support. Market adapters target Yahoo and
@@ -16,7 +17,7 @@ The optional assistant calls a configured compatible LLM endpoint.
 API routers live consistently under `backend/app/api/v1/`; business logic lives
 under `services/`, provider adapters under `integrations/market_data/`, and data
 contracts under `models/` and `schemas/`. All frontend requests use the shared API
-origin in `frontend/lib/api.ts`. Static comparison routes register before the
+origin in `frontend/lib/api-config.ts`. Static comparison routes register before the
 generic stock-details route.
 
 Virtual orders lock the user's wallet before reading positions and commit

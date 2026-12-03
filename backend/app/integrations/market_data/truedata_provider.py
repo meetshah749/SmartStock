@@ -4,23 +4,23 @@ Connects to TrueData REST API and WebSocket feed for Indian Equities and Indices
 Credentials are read strictly from environment variables: TRUEDATA_USERNAME and TRUEDATA_PASSWORD.
 """
 
-import os
 import json
 import logging
-from typing import List, Dict, Any, Optional
 from datetime import datetime, timezone
+from typing import Any, Dict, List, Optional
+
 import httpx
 import websockets
 
 from app.core.config import settings
 from app.integrations.market_data.base import BaseMarketDataProvider
-from app.services.symbol_mapper import (
-    INSTRUMENT_CATALOG,
+from app.market.session_calendar import format_ist_timestamp, get_ist_now, get_market_status
+from app.market.symbols import (
     INDICES_CATALOG,
-    normalize_symbol,
+    INSTRUMENT_CATALOG,
     get_truedata_symbol,
+    normalize_symbol,
 )
-from app.services.market_status import get_market_status, format_ist_timestamp, get_ist_now
 
 logger = logging.getLogger(__name__)
 
@@ -32,11 +32,11 @@ class TrueDataProvider(BaseMarketDataProvider):
     """
 
     def __init__(self):
-        self.username = os.getenv("TRUEDATA_USERNAME", settings.TRUEDATA_USERNAME).strip()
-        self.password = os.getenv("TRUEDATA_PASSWORD", settings.TRUEDATA_PASSWORD).strip()
-        self.base_url = os.getenv("TRUEDATA_URL", settings.TRUEDATA_URL).rstrip("/")
-        self.ws_url = os.getenv("TRUEDATA_WS_URL", settings.TRUEDATA_WS_URL)
-        self.port = int(os.getenv("TRUEDATA_PORT", str(settings.TRUEDATA_PORT)))
+        self.username = settings.TRUEDATA_USERNAME.strip()
+        self.password = settings.TRUEDATA_PASSWORD.strip()
+        self.base_url = settings.TRUEDATA_URL.rstrip("/")
+        self.ws_url = settings.TRUEDATA_WS_URL
+        self.port = settings.TRUEDATA_PORT
 
         self._ws: Optional[websockets.WebSocketClientProtocol] = None
         self._auth_token: Optional[str] = None
@@ -108,14 +108,16 @@ class TrueDataProvider(BaseMarketDataProvider):
                 if res.is_success:
                     data = res.json()
                     for row in data.get("records", []):
-                        results.append({
-                            "symbol": row.get("symbol"),
-                            "company_name": row.get("name", row.get("symbol")),
-                            "exchange": row.get("exchange", "NSE"),
-                            "price": float(row.get("ltp", 0.0)),
-                            "data_status": "LIVE" if self.is_live_provider() else "DELAYED",
-                            "source": "TrueData",
-                        })
+                        results.append(
+                            {
+                                "symbol": row.get("symbol"),
+                                "company_name": row.get("name", row.get("symbol")),
+                                "exchange": row.get("exchange", "NSE"),
+                                "price": float(row.get("ltp", 0.0)),
+                                "data_status": "LIVE" if self.is_live_provider() else "DELAYED",
+                                "source": "TrueData",
+                            }
+                        )
             except Exception as e:
                 logger.error(f"TrueData search error: {e}")
 
@@ -157,7 +159,9 @@ class TrueDataProvider(BaseMarketDataProvider):
                         "timestamp": raw.get("timestamp", datetime.now(timezone.utc).isoformat()),
                         "time_formatted": format_ist_timestamp(now_ist),
                         "source": "TrueData",
-                        "market_status": get_market_status(self.is_live_provider())["market_status"],
+                        "market_status": get_market_status(self.is_live_provider())[
+                            "market_status"
+                        ],
                         "data_status": "LIVE" if self.is_live_provider() else "DELAYED",
                         "is_live": self.is_live_provider(),
                     }
@@ -187,17 +191,19 @@ class TrueDataProvider(BaseMarketDataProvider):
                 if res.is_success:
                     candles = []
                     for row in res.json().get("data", []):
-                        candles.append({
-                            "timestamp": row["timestamp"],
-                            "time_label": row.get("time_label", row["timestamp"]),
-                            "open": float(row["open"]),
-                            "high": float(row["high"]),
-                            "low": float(row["low"]),
-                            "close": float(row["close"]),
-                            "volume": int(row.get("volume", 0)),
-                            "data_status": "HISTORICAL",
-                            "source": "TrueData",
-                        })
+                        candles.append(
+                            {
+                                "timestamp": row["timestamp"],
+                                "time_label": row.get("time_label", row["timestamp"]),
+                                "open": float(row["open"]),
+                                "high": float(row["high"]),
+                                "low": float(row["low"]),
+                                "close": float(row["close"]),
+                                "volume": int(row.get("volume", 0)),
+                                "data_status": "HISTORICAL",
+                                "source": "TrueData",
+                            }
+                        )
                     return candles
             except Exception as e:
                 logger.error(f"TrueData historical request failed: {e}")
@@ -213,17 +219,21 @@ class TrueDataProvider(BaseMarketDataProvider):
                     res = await self._client.get(f"/quote/{td_sym}")
                     if res.is_success:
                         raw = res.json()
-                        indices.append({
-                            "symbol": sym,
-                            "name": info["canonical_name"],
-                            "exchange": info["exchange"],
-                            "price": float(raw.get("ltp", info["price"])),
-                            "change": float(raw.get("change", info["change"])),
-                            "change_percent": float(raw.get("change_percent", info["change_percent"])),
-                            "currency": "INR",
-                            "data_status": "LIVE" if self.is_live_provider() else "DELAYED",
-                            "source": "TrueData",
-                        })
+                        indices.append(
+                            {
+                                "symbol": sym,
+                                "name": info["canonical_name"],
+                                "exchange": info["exchange"],
+                                "price": float(raw.get("ltp", info["price"])),
+                                "change": float(raw.get("change", info["change"])),
+                                "change_percent": float(
+                                    raw.get("change_percent", info["change_percent"])
+                                ),
+                                "currency": "INR",
+                                "data_status": "LIVE" if self.is_live_provider() else "DELAYED",
+                                "source": "TrueData",
+                            }
+                        )
                 except Exception:
                     pass
         return indices
@@ -266,5 +276,10 @@ class TrueDataProvider(BaseMarketDataProvider):
             self._subscribed_symbols.discard(get_truedata_symbol(normalize_symbol(s)))
         if self._ws and not self._ws.closed:
             await self._ws.send(
-                json.dumps({"method": "unsub", "symbols": [get_truedata_symbol(normalize_symbol(s)) for s in symbols]})
+                json.dumps(
+                    {
+                        "method": "unsub",
+                        "symbols": [get_truedata_symbol(normalize_symbol(s)) for s in symbols],
+                    }
+                )
             )

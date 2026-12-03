@@ -1,12 +1,12 @@
 "use client";
 
-import { API_BASE_URL } from "@/lib/api";
+import { API_BASE_URL } from "@/lib/api-config";
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { TrendingUp, TrendingDown, ArrowUpRight, Database, Globe2 } from "lucide-react";
-import { StockSearch } from "@/components/StockSearch";
-import { MarketIndicesBar } from "@/components/MarketIndicesBar";
+import { StockSearch } from "@/components/market/StockSearch";
+import { MarketIndicesBar } from "@/components/market/MarketIndicesBar";
 
 interface StockQuote {
   symbol: string;

@@ -1,7 +1,7 @@
 from fastapi.testclient import TestClient
 import pytest
 
-import app.api.v1.assistant as assistant
+import app.services.assistant_service as assistant
 from app.core.config import settings
 from app.main import app
 
@@ -248,3 +248,13 @@ async def test_yahoo_fundamentals_normalize_dividend_yield(monkeypatch):
 
     assert result["metrics"]["dividend_yield"] == pytest.approx(0.0042)
     assert result["metrics"]["trailing_pe"] == 15.2
+
+
+def test_assistant_rejects_excessive_combined_conversation():
+    response = client.post("/api/v1/assistant/chat", json={
+        "message": "Explain this", "conversation": [
+            {"role": "user", "content": "x" * 4500},
+            {"role": "assistant", "content": "y" * 4500},
+        ],
+    })
+    assert response.status_code == 422

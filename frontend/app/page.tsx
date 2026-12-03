@@ -1,6 +1,6 @@
 "use client";
 
-import { API_BASE_URL } from "@/lib/api";
+import { API_BASE_URL } from "@/lib/api-config";
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
@@ -15,9 +15,9 @@ import {
   ArrowUpRight,
   Search,
 } from "lucide-react";
-import { MarketIndicesBar } from "@/components/MarketIndicesBar";
-import { StockSearch } from "@/components/StockSearch";
-import { MarketNewsFeed } from "@/components/MarketNewsFeed";
+import { MarketIndicesBar } from "@/components/market/MarketIndicesBar";
+import { StockSearch } from "@/components/market/StockSearch";
+import { MarketNewsFeed } from "@/components/market/MarketNewsFeed";
 
 interface HealthData {
   status: string;

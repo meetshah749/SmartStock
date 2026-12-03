@@ -1,11 +1,11 @@
 "use client";
 
-import { API_BASE_URL } from "@/lib/api";
+import { API_BASE_URL } from "@/lib/api-config";
 
 import React, { useState } from "react";
 import Link from "next/link";
 import { Mail, CheckCircle2, AlertCircle, ArrowRight } from "lucide-react";
-import { useAuth } from "@/lib/auth";
+import { useAuth } from "@/lib/auth-context";
 
 export default function VerifyEmailPage() {
   const { user } = useAuth();

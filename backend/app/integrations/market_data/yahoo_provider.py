@@ -3,14 +3,12 @@ import logging
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
-import pandas as pd
 import yfinance as yf
 
-from app.core.config import settings
 from app.integrations.market_data.base import BaseMarketDataProvider
-from app.services.market_status import format_ist_timestamp, get_ist_now, get_market_status
-from app.services.symbol_mapper import INDICES_CATALOG, INSTRUMENT_CATALOG, normalize_symbol
-from app.services.stock_universe import INDIAN_EQUITY_UNIVERSE
+from app.market.equity_universe import INDIAN_EQUITY_UNIVERSE
+from app.market.session_calendar import format_ist_timestamp, get_ist_now, get_market_status
+from app.market.symbols import INDICES_CATALOG, INSTRUMENT_CATALOG, normalize_symbol
 
 logger = logging.getLogger(__name__)
 
@@ -92,7 +90,9 @@ class YahooFinanceProvider(BaseMarketDataProvider):
                 async with semaphore:
                     return await self.get_stock_quote(symbol)
 
-            quotes = await asyncio.gather(*(fetch_quote(symbol) for symbol in selected), return_exceptions=True)
+            quotes = await asyncio.gather(
+                *(fetch_quote(symbol) for symbol in selected), return_exceptions=True
+            )
             matches = [item for item in quotes if isinstance(item, dict)]
             if matches:
                 return matches
@@ -111,7 +111,9 @@ class YahooFinanceProvider(BaseMarketDataProvider):
                     continue
                 quote = await self.get_stock_quote(symbol)
                 if quote:
-                    quote["company_name"] = item.get("longname") or item.get("shortname") or quote["company_name"]
+                    quote["company_name"] = (
+                        item.get("longname") or item.get("shortname") or quote["company_name"]
+                    )
                     matches.append(quote)
                 if len(matches) >= 5:
                     break
@@ -148,9 +150,7 @@ class YahooFinanceProvider(BaseMarketDataProvider):
                 or combined.get("price")
             )
             prev_close = (
-                combined.get("regularMarketPreviousClose")
-                or combined.get("previousClose")
-                or price
+                combined.get("regularMarketPreviousClose") or combined.get("previousClose") or price
             )
             if price is None:
                 return None
@@ -172,22 +172,39 @@ class YahooFinanceProvider(BaseMarketDataProvider):
                 "symbol": canonical,
                 "company_name": company_name,
                 "exchange": (
-                    "NSE" if yf_symbol.endswith(".NS")
-                    else "BSE" if yf_symbol.endswith(".BO")
-                    else company.get("exchange") or combined.get("exchange") or combined.get("fullExchangeName") or "Unknown"
+                    "NSE"
+                    if yf_symbol.endswith(".NS")
+                    else "BSE"
+                    if yf_symbol.endswith(".BO")
+                    else company.get("exchange")
+                    or combined.get("exchange")
+                    or combined.get("fullExchangeName")
+                    or "Unknown"
                 ),
                 "sector": company.get("sector") or combined.get("sector") or "Unknown",
                 "price": current_price,
                 "currency": company.get("currency") or combined.get("currency") or "USD",
                 "change": change,
                 "change_percent": change_pct,
-                "open": self._coerce_float(combined.get("open", combined.get("regularMarketOpen", current_price))),
-                "high": self._coerce_float(combined.get("dayHigh", combined.get("regularMarketDayHigh", current_price))),
-                "low": self._coerce_float(combined.get("dayLow", combined.get("regularMarketDayLow", current_price))),
+                "open": self._coerce_float(
+                    combined.get("open", combined.get("regularMarketOpen", current_price))
+                ),
+                "high": self._coerce_float(
+                    combined.get("dayHigh", combined.get("regularMarketDayHigh", current_price))
+                ),
+                "low": self._coerce_float(
+                    combined.get("dayLow", combined.get("regularMarketDayLow", current_price))
+                ),
                 "prev_close": previous_close,
-                "high_52w": self._coerce_float(company.get("high_52w") or combined.get("fiftyTwoWeekHigh") or current_price),
-                "low_52w": self._coerce_float(company.get("low_52w") or combined.get("fiftyTwoWeekLow") or current_price),
-                "volume": int(combined.get("lastVolume") or combined.get("regularMarketVolume") or 0),
+                "high_52w": self._coerce_float(
+                    company.get("high_52w") or combined.get("fiftyTwoWeekHigh") or current_price
+                ),
+                "low_52w": self._coerce_float(
+                    company.get("low_52w") or combined.get("fiftyTwoWeekLow") or current_price
+                ),
+                "volume": int(
+                    combined.get("lastVolume") or combined.get("regularMarketVolume") or 0
+                ),
                 "timestamp": datetime.now(timezone.utc).isoformat(),
                 "time_formatted": format_ist_timestamp(now_ist),
                 "source": "Yahoo Finance",
@@ -230,7 +247,9 @@ class YahooFinanceProvider(BaseMarketDataProvider):
                     lambda: ticker.history(start=start, end=end, interval="1d", auto_adjust=True)
                 )
             else:
-                hist = await asyncio.to_thread(lambda: ticker.history(period=period, interval=interval))
+                hist = await asyncio.to_thread(
+                    lambda: ticker.history(period=period, interval=interval)
+                )
             if hist is None or hist.empty:
                 return []
 
@@ -238,17 +257,23 @@ class YahooFinanceProvider(BaseMarketDataProvider):
             frame = hist.reset_index()
             for _, row in frame.iterrows():
                 timestamp = row.iloc[0]
-                bars.append({
-                    "timestamp": timestamp.isoformat() if hasattr(timestamp, "isoformat") else str(timestamp),
-                    "time_label": timestamp.strftime("%Y-%m-%d %H:%M") if hasattr(timestamp, "strftime") else str(timestamp),
-                    "open": float(row.get("Open", 0.0) or 0.0),
-                    "high": float(row.get("High", 0.0) or 0.0),
-                    "low": float(row.get("Low", 0.0) or 0.0),
-                    "close": float(row.get("Close", 0.0) or 0.0),
-                    "volume": int(row.get("Volume", 0) or 0),
-                    "data_status": "LIVE",
-                    "source": "Yahoo Finance",
-                })
+                bars.append(
+                    {
+                        "timestamp": timestamp.isoformat()
+                        if hasattr(timestamp, "isoformat")
+                        else str(timestamp),
+                        "time_label": timestamp.strftime("%Y-%m-%d %H:%M")
+                        if hasattr(timestamp, "strftime")
+                        else str(timestamp),
+                        "open": float(row.get("Open", 0.0) or 0.0),
+                        "high": float(row.get("High", 0.0) or 0.0),
+                        "low": float(row.get("Low", 0.0) or 0.0),
+                        "close": float(row.get("Close", 0.0) or 0.0),
+                        "volume": int(row.get("Volume", 0) or 0),
+                        "data_status": "LIVE",
+                        "source": "Yahoo Finance",
+                    }
+                )
             return list(reversed(bars))
         except Exception as exc:
             logger.warning("Yahoo Finance historical fetch failed for %s: %s", yf_symbol, exc)
@@ -267,22 +292,33 @@ class YahooFinanceProvider(BaseMarketDataProvider):
                 if not fast:
                     continue
 
-                price = fast.get("lastPrice") or fast.get("regularMarketPrice") or fast.get("currentPrice") or info["price"]
-                prev_close = fast.get("regularMarketPreviousClose") or fast.get("previousClose") or info["prev_close"]
+                price = (
+                    fast.get("lastPrice")
+                    or fast.get("regularMarketPrice")
+                    or fast.get("currentPrice")
+                    or info["price"]
+                )
+                prev_close = (
+                    fast.get("regularMarketPreviousClose")
+                    or fast.get("previousClose")
+                    or info["prev_close"]
+                )
                 change = round(float(price) - float(prev_close), 2)
                 change_pct = round((change / float(prev_close)) * 100, 2) if prev_close else 0.0
 
-                results.append({
-                    "symbol": symbol,
-                    "name": info["canonical_name"],
-                    "exchange": info["exchange"],
-                    "price": float(price),
-                    "change": change,
-                    "change_percent": change_pct,
-                    "currency": info["currency"],
-                    "data_status": "LIVE",
-                    "source": "Yahoo Finance",
-                })
+                results.append(
+                    {
+                        "symbol": symbol,
+                        "name": info["canonical_name"],
+                        "exchange": info["exchange"],
+                        "price": float(price),
+                        "change": change,
+                        "change_percent": change_pct,
+                        "currency": info["currency"],
+                        "data_status": "LIVE",
+                        "source": "Yahoo Finance",
+                    }
+                )
             except Exception as exc:
                 logger.warning("Yahoo Finance index fetch failed for %s: %s", yf_symbol, exc)
 
