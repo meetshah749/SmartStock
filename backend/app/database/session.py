@@ -1,5 +1,5 @@
 from typing import AsyncGenerator
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, inspect
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.orm import sessionmaker, DeclarativeBase
 from app.core.config import settings
@@ -42,7 +42,7 @@ async def ensure_db_schema():
     async with async_engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
         profile_cols = {
-            "phone_verified": "BOOLEAN DEFAULT 0",
+            "phone_verified": "BOOLEAN DEFAULT FALSE",
             "date_of_birth": "VARCHAR(20)",
             "investment_horizon": "VARCHAR(50) DEFAULT '3-5 Years'",
             "risk_category": "VARCHAR(50) DEFAULT 'BALANCED'",
@@ -66,16 +66,17 @@ async def ensure_db_schema():
             "calculated_risk_category": "VARCHAR(50) DEFAULT 'BALANCED'",
             "calculated_risk_score": "BIGINT DEFAULT 15",
         }
-        for col, col_type in profile_cols.items():
-            try:
-                await conn.exec_driver_sql(f"ALTER TABLE user_profiles ADD COLUMN {col} {col_type}")
-            except Exception:
-                pass
-        for col, col_type in onboarding_cols.items():
-            try:
-                await conn.exec_driver_sql(f"ALTER TABLE onboarding_answers ADD COLUMN {col} {col_type}")
-            except Exception:
-                pass
+        # Inspect first: catching duplicate-column errors leaves PostgreSQL
+        # transactions aborted and hides genuine migration failures.
+        def existing_columns(sync_conn, table):
+            return {column['name'] for column in inspect(sync_conn).get_columns(table)}
+
+        for table, columns in (("user_profiles", profile_cols), ("onboarding_answers", onboarding_cols)):
+            existing = await conn.run_sync(existing_columns, table)
+            for column, definition in columns.items():
+                if column not in existing:
+                    await conn.exec_driver_sql(f"ALTER TABLE {table} ADD COLUMN {column} {definition}")
+
 
 
 async def get_async_db() -> AsyncGenerator[AsyncSession, None]:
