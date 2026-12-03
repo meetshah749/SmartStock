@@ -1,3 +1,5 @@
+"""Historical storage declarations retained for database migration compatibility."""
+
 from datetime import datetime, timezone
 
 from sqlalchemy import BigInteger, Boolean, DateTime, Float, String, Text

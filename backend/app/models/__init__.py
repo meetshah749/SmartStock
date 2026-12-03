@@ -2,13 +2,13 @@ from app.models.auth_tokens import EmailVerification, PasswordResetToken, Refres
 from app.models.backtesting import BacktestRun
 from app.models.base import BaseModel
 from app.models.consents import ConsentRecord
-from app.models.legacy_roles import Role, UserRole
-from app.models.market import (
+from app.models.legacy_market import (
     Exchange,
     HistoricalPrice,
     Stock,
     StockPrice,
 )
+from app.models.legacy_roles import Role, UserRole
 from app.models.trading import (
     Holding,
     Order,
