@@ -44,6 +44,8 @@ class ShareholdingImport(InstrumentInput):
     def validate_source(self):
         if not self.rights_confirmed or self.published_at.tzinfo is None:
             raise ValueError("Authorization and timezone-aware publication are required")
+        if self.source_url.scheme != "https" or self.source_url.username or self.source_url.password:
+            raise ValueError("Source must be HTTPS without embedded credentials")
         if any(
             not value.is_finite() or value < 0 or value > 100 for value in self.categories.values()
         ):
