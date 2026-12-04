@@ -65,3 +65,16 @@ targets main; UI foundation PR #4 targets the audit branch. Do not merge automat
 - Shared UX foundation: https://github.com/meetshah749/SmartStock/pull/4
   Base: modernization/phase-0-audit. Contains focused feature, test and report commits.
 - Both are open for review; neither was merged. Working tree is clean after handoff.
+ 
+## Phase 2 manual preview (4 December 2026)
+
+In progress on modernization/phase-2-market-discovery. The private Upstox adapter,
+same-origin proxy, market overview API and persistent watchlists are implemented.
+The frontend production build and backend Ruff passed. Fixture API smoke verified
+watchlist creation, rename, removal, duplicate membership, account isolation and
+overview. The local preview at http://127.0.0.1:3100 serves DEVELOPMENT DATA from
+a disposable backend. See UPSTOX_SETUP.md for reproducing it and configuring a token.
+
+Phase 2 remains open pending full provider contract and browser acceptance,
+market discovery UI and authenticated Upstox verification. Exchange-wide and
+licensed event feeds remain unavailable. Phases 3 through 11 remain pending.

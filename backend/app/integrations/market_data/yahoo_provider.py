@@ -1,32 +1,39 @@
 import asyncio
+import json
 import logging
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
 import yfinance as yf
 
+from app.integrations.market_data.async_cache import AsyncTTLCache
 from app.integrations.market_data.base import BaseMarketDataProvider
+from app.integrations.market_data.validation import number, timestamp, validate_candle
 from app.market.equity_universe import INDIAN_EQUITY_UNIVERSE
-from app.market.session_calendar import format_ist_timestamp, get_ist_now, get_market_status
+from app.market.session_calendar import get_market_status
 from app.market.symbols import INDICES_CATALOG, INSTRUMENT_CATALOG, normalize_symbol
 
 logger = logging.getLogger(__name__)
 
 
 class YahooFinanceProvider(BaseMarketDataProvider):
-    """Live public market-data provider backed by Yahoo Finance."""
+    """Personal-research snapshots; timing/redistribution entitlements are unverified."""
+
+    def __init__(self):
+        self.cache = AsyncTTLCache()
+        self._latest_timestamp = ""
 
     def is_live_provider(self) -> bool:
-        return True
+        return False
 
     def provider_name(self) -> str:
         return "Yahoo Finance"
 
     def provider_status(self) -> str:
-        return "LIVE"
+        return "SNAPSHOT_UNVERIFIED_DELAY"
 
     def get_latest_timestamp(self) -> str:
-        return datetime.now(timezone.utc).isoformat()
+        return self._latest_timestamp
 
     @staticmethod
     def map_symbol(symbol: str) -> str:
@@ -124,96 +131,93 @@ class YahooFinanceProvider(BaseMarketDataProvider):
 
     async def get_stock_quote(self, symbol: str) -> Optional[Dict[str, Any]]:
         canonical = normalize_symbol(symbol)
+        return await self.cache.get("quote:" + canonical, 15, lambda: self._load_quote(canonical))
+
+    async def _load_quote(self, canonical: str) -> Optional[Dict[str, Any]]:
         yf_symbol = self.map_symbol(canonical)
         ticker = await self._fetch_ticker(yf_symbol)
-
+        company = INSTRUMENT_CATALOG.get(canonical) or INDIAN_EQUITY_UNIVERSE.get(canonical, {})
         try:
-            info = await asyncio.to_thread(lambda: ticker.fast_info)
-            if not info:
-                info = await asyncio.to_thread(lambda: ticker.info)
-            if not info:
-                return None
 
-            company = INSTRUMENT_CATALOG.get(canonical) or INDIAN_EQUITY_UNIVERSE.get(canonical, {})
-            metadata: Dict[str, Any] = {}
-            if not company:
+            def snapshot():
                 try:
-                    metadata = await asyncio.to_thread(lambda: ticker.info)
+                    fast = dict(ticker.fast_info)
                 except Exception:
-                    metadata = {}
-            combined = {**metadata, **dict(info)}
+                    fast = {}
+                # All lazy yfinance property access stays off the event loop.
+                if not fast or not company:
+                    return {**dict(ticker.info or {}), **fast}
+                return fast
 
-            price = (
+            combined = await asyncio.wait_for(asyncio.to_thread(snapshot), timeout=10)
+            price = number(
                 combined.get("lastPrice")
                 or combined.get("regularMarketPrice")
-                or combined.get("currentPrice")
-                or combined.get("price")
-            )
-            prev_close = (
-                combined.get("regularMarketPreviousClose") or combined.get("previousClose") or price
+                or combined.get("currentPrice"),
+                positive=True,
             )
             if price is None:
                 return None
-
-            current_price = self._coerce_float(price)
-            previous_close = self._coerce_float(prev_close, current_price)
-            change = round(current_price - previous_close, 2)
-            change_pct = round((change / previous_close) * 100, 2) if previous_close else 0.0
-
-            market_info = get_market_status(provider_is_live=True, provider_name="Yahoo Finance")
-            now_ist = get_ist_now()
-            company_name = (
-                company.get("company_name")
-                or combined.get("longName")
-                or combined.get("shortName")
-                or canonical
+            venue = (
+                "NSE"
+                if yf_symbol.endswith(".NS")
+                else "BSE"
+                if yf_symbol.endswith(".BO")
+                else combined.get("exchange") or company.get("exchange") or "UNKNOWN"
             )
+            currency = combined.get("currency") or (
+                "INR" if venue in {"NSE", "BSE"} else company.get("currency")
+            )
+            if not currency:
+                return None
+            previous = number(
+                combined.get("regularMarketPreviousClose") or combined.get("previousClose"),
+                positive=True,
+            )
+            stamp = timestamp(combined.get("regularMarketTime"))
+            if stamp:
+                self._latest_timestamp = stamp
+            retrieved = datetime.now(timezone.utc).isoformat()
             return {
                 "symbol": canonical,
-                "company_name": company_name,
-                "exchange": (
-                    "NSE"
-                    if yf_symbol.endswith(".NS")
-                    else "BSE"
-                    if yf_symbol.endswith(".BO")
-                    else company.get("exchange")
-                    or combined.get("exchange")
-                    or combined.get("fullExchangeName")
-                    or "Unknown"
-                ),
+                "instrument_id": f"{venue}:{yf_symbol}",
+                "provider_instrument_key": yf_symbol,
+                "company_name": company.get("company_name")
+                or combined.get("longName")
+                or canonical,
+                "exchange": venue,
+                "isin": company.get("isin"),
+                "timezone": "Asia/Kolkata"
+                if venue in {"NSE", "BSE"}
+                else combined.get("exchangeTimezoneName"),
                 "sector": company.get("sector") or combined.get("sector") or "Unknown",
-                "price": current_price,
-                "currency": company.get("currency") or combined.get("currency") or "USD",
-                "change": change,
-                "change_percent": change_pct,
-                "open": self._coerce_float(
-                    combined.get("open", combined.get("regularMarketOpen", current_price))
+                "price": price,
+                "currency": currency,
+                "change": round(price - previous, 4) if previous else None,
+                "change_percent": round((price / previous - 1) * 100, 4) if previous else None,
+                "open": number(
+                    combined.get("open") or combined.get("regularMarketOpen"), positive=True
                 ),
-                "high": self._coerce_float(
-                    combined.get("dayHigh", combined.get("regularMarketDayHigh", current_price))
+                "high": number(
+                    combined.get("dayHigh") or combined.get("regularMarketDayHigh"), positive=True
                 ),
-                "low": self._coerce_float(
-                    combined.get("dayLow", combined.get("regularMarketDayLow", current_price))
+                "low": number(
+                    combined.get("dayLow") or combined.get("regularMarketDayLow"), positive=True
                 ),
-                "prev_close": previous_close,
-                "high_52w": self._coerce_float(
-                    company.get("high_52w") or combined.get("fiftyTwoWeekHigh") or current_price
-                ),
-                "low_52w": self._coerce_float(
-                    company.get("low_52w") or combined.get("fiftyTwoWeekLow") or current_price
-                ),
-                "volume": int(
-                    combined.get("lastVolume") or combined.get("regularMarketVolume") or 0
-                ),
-                "timestamp": datetime.now(timezone.utc).isoformat(),
-                "time_formatted": format_ist_timestamp(now_ist),
+                "prev_close": previous,
+                "volume": number(combined.get("lastVolume") or combined.get("regularMarketVolume")),
+                "high_52w": number(combined.get("fiftyTwoWeekHigh"), positive=True),
+                "low_52w": number(combined.get("fiftyTwoWeekLow"), positive=True),
+                "timestamp": stamp,
+                "retrieved_at": retrieved,
                 "source": "Yahoo Finance",
-                "market_status": market_info["market_status"],
-                "data_status": "LIVE",
-                "is_live": True,
+                "data_status": "SNAPSHOT_UNVERIFIED_DELAY",
+                "is_live": False,
+                "freshness": "UNKNOWN" if stamp is None else "TIMESTAMPED_SNAPSHOT",
+                "adjustment_status": "NOT_APPLICABLE_TO_QUOTE",
             }
-        except Exception as exc:
-            logger.warning("Yahoo Finance quote fetch failed for %s: %s", yf_symbol, exc)
+        except Exception:
+            logger.warning("Yahoo Finance quote unavailable for %s", yf_symbol)
             return None
 
     async def get_quote(self, symbol: str) -> Optional[Dict[str, Any]]:
@@ -222,6 +226,12 @@ class YahooFinanceProvider(BaseMarketDataProvider):
     async def get_historical_prices(
         self, symbol: str, timeframe: str = "1D", **kwargs
     ) -> List[Dict[str, Any]]:
+        key = json.dumps([symbol, timeframe, kwargs], sort_keys=True, default=str)
+        return await self.cache.get(
+            "history:" + key, 300, lambda: self._load_history(symbol, timeframe, **kwargs)
+        )
+
+    async def _load_history(self, symbol: str, timeframe: str = "1D", **kwargs):
         canonical = normalize_symbol(symbol)
         yf_symbol = self.map_symbol(canonical)
         ticker = await self._fetch_ticker(yf_symbol)
@@ -248,7 +258,7 @@ class YahooFinanceProvider(BaseMarketDataProvider):
                 )
             else:
                 hist = await asyncio.to_thread(
-                    lambda: ticker.history(period=period, interval=interval)
+                    lambda: ticker.history(period=period, interval=interval, auto_adjust=True)
                 )
             if hist is None or hist.empty:
                 return []
@@ -270,59 +280,30 @@ class YahooFinanceProvider(BaseMarketDataProvider):
                         "low": float(row.get("Low", 0.0) or 0.0),
                         "close": float(row.get("Close", 0.0) or 0.0),
                         "volume": int(row.get("Volume", 0) or 0),
-                        "data_status": "LIVE",
+                        "data_status": "HISTORICAL",
+                        "adjustment_status": "PROVIDER_AUTO_ADJUSTED",
+                        "provider_instrument_key": yf_symbol,
+                        "retrieved_at": datetime.now(timezone.utc).isoformat(),
                         "source": "Yahoo Finance",
                     }
                 )
-            return list(reversed(bars))
+            return sorted(
+                (bar for bar in bars if validate_candle(bar)), key=lambda bar: bar["timestamp"]
+            )
         except Exception as exc:
             logger.warning("Yahoo Finance historical fetch failed for %s: %s", yf_symbol, exc)
             return []
 
     async def get_market_indices(self) -> List[Dict[str, Any]]:
-        results: List[Dict[str, Any]] = []
-
-        for symbol, info in INDICES_CATALOG.items():
-            yf_symbol = self.map_symbol(symbol)
-            ticker = await self._fetch_ticker(yf_symbol)
-            try:
-                fast = await asyncio.to_thread(lambda: ticker.fast_info)
-                if not fast:
-                    fast = await asyncio.to_thread(lambda: ticker.info)
-                if not fast:
-                    continue
-
-                price = (
-                    fast.get("lastPrice")
-                    or fast.get("regularMarketPrice")
-                    or fast.get("currentPrice")
-                    or info["price"]
-                )
-                prev_close = (
-                    fast.get("regularMarketPreviousClose")
-                    or fast.get("previousClose")
-                    or info["prev_close"]
-                )
-                change = round(float(price) - float(prev_close), 2)
-                change_pct = round((change / float(prev_close)) * 100, 2) if prev_close else 0.0
-
-                results.append(
-                    {
-                        "symbol": symbol,
-                        "name": info["canonical_name"],
-                        "exchange": info["exchange"],
-                        "price": float(price),
-                        "change": change,
-                        "change_percent": change_pct,
-                        "currency": info["currency"],
-                        "data_status": "LIVE",
-                        "source": "Yahoo Finance",
-                    }
-                )
-            except Exception as exc:
-                logger.warning("Yahoo Finance index fetch failed for %s: %s", yf_symbol, exc)
-
-        return results
+        quotes = await self.get_bulk_quotes(list(INDICES_CATALOG))
+        return [
+            {
+                **quote,
+                "name": INDICES_CATALOG[quote["symbol"]]["canonical_name"],
+                "exchange": INDICES_CATALOG[quote["symbol"]]["exchange"],
+            }
+            for quote in quotes
+        ]
 
     async def get_company_info(self, symbol: str) -> Optional[Dict[str, Any]]:
         canonical = normalize_symbol(symbol)
@@ -409,7 +390,12 @@ class YahooFinanceProvider(BaseMarketDataProvider):
         }
 
     async def get_market_status(self) -> Dict[str, Any]:
-        return get_market_status(provider_is_live=True, provider_name="Yahoo Finance")
+        return {
+            **get_market_status(provider_is_live=False, provider_name="Yahoo Finance"),
+            "provider_status": self.provider_status(),
+            "data_status": "SNAPSHOT_UNVERIFIED_DELAY",
+            "notice": "Private-research snapshots. Delay and current exchange status are unverified.",
+        }
 
     async def subscribe_realtime(self, symbols: List[str]) -> None:
         return None

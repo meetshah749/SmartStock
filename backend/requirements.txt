@@ -17,3 +17,5 @@ yfinance>=0.2.58
 # Install from backend/; shared analytics live in the sibling ML package.
 -e ../ml
 websockets>=12.0
+# Official Upstox Market Data Feed V3 binary decoding (no broker SDK/order APIs).
+protobuf>=4.25.4,<8

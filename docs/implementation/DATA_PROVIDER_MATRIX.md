@@ -14,7 +14,7 @@ An API token does not establish redistribution rights. No broker orders are inte
 | TrueData (existing adapter) | Existing credential-dependent quote/history/stream code; contract-specific coverage | No credentials; price, quotas and display/non-display rights not verified in this run | Preserve adapter; not an approved live source. Missing credentials must be explicit; do not silently claim another provider is TrueData. |
 
 ## Fallback and activation
-Yahoo remains the local private-research default per user instruction. Fixture mode
+Upstox is now the preferred private development provider per the latest user instruction. No credentials are configured. Yahoo is an explicitly selected private-research alternative only, never an automatic fallback. Fixture mode
 requires explicit selection and stays DEVELOPMENT DATA. Upstox requires backend-only
 UPSTOX_ACCESS_TOKEN and UPSTOX_DATA_USE_APPROVED=true after account terms review.
 No paid service is purchased. Unsupported feeds return capability-level unavailable
@@ -28,3 +28,11 @@ Use a fixed-upstream Next server proxy by default; retain explicit direct API UR
 support for deployments which configure their own CORS. Existing Yahoo code labels
 unverified snapshots LIVE, stamps retrieval as exchange time and substitutes index
 catalog prices; these are implementation defects, not provider approval evidence.
+
+## Confirmed Upstox private-use policy
+The [official usage policy](https://upstox.com/developer/api-documentation/api-usage-policy/)
+permits personal analysis, local retention and private paper-trading/research within
+quotas, while disallowing display to other platform users. This supports the user's
+private development scope; it is not approval for the long-term public application.
+Market Data Feed V3 uses official protobuf decoding and one shared backend connection.
+No client receives the access token or authorized upstream WebSocket URL.

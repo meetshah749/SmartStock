@@ -11,7 +11,7 @@ def test_market_provider_factory_uses_yahoo_for_live_real_data(monkeypatch):
     provider = market_data.get_market_provider()
 
     assert provider.provider_name() == "Yahoo Finance"
-    assert provider.is_live_provider() is True
+    assert provider.is_live_provider() is False
 
 
 @pytest.mark.asyncio

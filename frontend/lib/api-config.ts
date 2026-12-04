@@ -1,8 +1,9 @@
 /**
  * Centralized API configuration and URL resolution for SmartStock AI.
- * Uses NEXT_PUBLIC_API_URL when set, falling back to local backend gateway http://localhost:8000.
+ * Relative URLs use the fixed-upstream Next server proxy. Explicit public API
+ * origins remain supported when a deployment configures matching backend CORS.
  */
 
 export const API_BASE_URL =
-  (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000").replace(/\/+$/, "");
+  (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/+$/, "");
 

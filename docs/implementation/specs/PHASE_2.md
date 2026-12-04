@@ -48,7 +48,7 @@ Baseline: Phase0/1 retained. User confirms private/local research and no paid su
 2. **User problem:** Prepare a supported broker-data integration without order routing
 3. **Existing implementation:** Missing; existing BaseMarketDataProvider reused
 4. **Data requirements:** Instrument master, V3 snapshots and candles; V2 exchange status/holidays
-5. **Provider / licensing:** Not activated: missing token and account use approval
+5. **Provider / licensing:** Private use authorized by user and supported by documented policy; live access blocked by missing token
 6. **Algorithm / library:** httpx already installed; normalized GET-only adapter
 7. **Backend:** integrations/market_data/upstox_provider.py and settings/factory
 8. **Database:** Instrument mapping reused by later persistent registry
@@ -88,7 +88,7 @@ Baseline: Phase0/1 retained. User confirms private/local research and no paid su
 2. **User problem:** Understand observed markets and discover research candidates
 3. **Existing implementation:** Indices and curated directory only; approximate holidays
 4. **Data requirements:** Finite timestamped quotes, volumes, sectors; complete licensed breadth/events absent
-5. **Provider / licensing:** Yahoo private snapshots; unsupported event feeds blocked
+5. **Provider / licensing:** Upstox preferred for private use; Yahoo explicit alternative; unsupported event feeds blocked
 6. **Algorithm / library:** Deterministic sorting/aggregation over disclosed tracked universe, not full-exchange statistics
 7. **Backend:** services/discovery_service.py + api/v1/market.py; optional provider capabilities
 8. **Database:** No market-data retention without reviewed source agreement
@@ -104,3 +104,16 @@ Baseline: Phase0/1 retained. User confirms private/local research and no paid su
 
 ## Gate
 Provider adapter tests do not establish live integration. Do not move to Phase3 while critical internal tests fail. Unsupported licensed feeds and unavailable credentials must stay explicitly blocked. No public redistribution is approved.
+
+## Updated provider/stream specification after user selection
+Preferred provider is Upstox, including V3 quotes, V3 historical OHLCV and Feed V3.
+The provider is GET-only, centrally rate-limited at one request/second, with bounded
+429/5xx retries and a short failure circuit. REST snapshots are never labelled live.
+A shared backend stream uses the official protobuf schema, LTPC mode, maintained
+subscription reference counts, ping/pong, reconnect backoff and stale-feed detection.
+Personal streaming access requires an authenticated application user and explicit
+backend owner ID; public/production distribution via this personal adapter is disabled.
+Tests use mocked official payloads and labelled benchmark data, not claimed live feeds.
+Missing tokens make no authenticated upstream request; setup instructions live in
+UPSTOX_SETUP.md. New protobuf dependency is solely for the official binary wire format;
+existing httpx/websockets cover REST and stream transport. No broker order method exists.
