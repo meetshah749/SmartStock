@@ -1,0 +1,49 @@
+{
+  "model": "ProsusAI/finbert",
+  "model_revision": "0bc2ac10dda6929bcb1f77ccc43c7ec5c424f031",
+  "dataset_version": "SEntFiN1.0@eba43610fe3cb57a3e5773cd6c037da1f8992ad5",
+  "is_fixture": false,
+  "observations": 300,
+  "confusion_matrix": {
+    "negative": {
+      "negative": 79,
+      "neutral": 14,
+      "positive": 7
+    },
+    "neutral": {
+      "negative": 10,
+      "neutral": 73,
+      "positive": 17
+    },
+    "positive": {
+      "negative": 4,
+      "neutral": 22,
+      "positive": 74
+    }
+  },
+  "balanced_accuracy": 0.7533333333333333,
+  "macro_f1": 0.7548973968390386,
+  "log_loss": 0.6907448501696127,
+  "notice": "Measured benchmark metrics, not fixture metrics or a guarantee of current news performance.",
+  "dataset_source": "https://github.com/pyRis/SEntFiN",
+  "dataset_sha256": "570af7ba58f724f3fcc414dd5ba80da5b1a3b342134d76c6ebdf53a32c54a92f",
+  "annotation_source": "Original published human entity annotations; no LLM/pseudo/manual-invented labels",
+  "sampling": "Deterministic SHA256 order,100 per class by default; only unanimous entity sentiment per headline; duplicates removed",
+  "population_class_support": {
+    "negative": 2698,
+    "neutral": 3409,
+    "positive": 3348
+  },
+  "excluded": {
+    "conflicting_entity_labels": 1226,
+    "duplicate_headline": 59,
+    "malformed_annotation": 13
+  },
+  "selected_class_support": {
+    "neutral": 100,
+    "positive": 100,
+    "negative": 100
+  },
+  "model_weights_sha256": "e5897858ff819aad7629b96ce521ae5477952d03634ef5dd30ed2d76357a9f00",
+  "evaluation_scope": "Frozen-model retrospective Indian financial-headline benchmark, no fine-tuning or threshold selection. Balanced sample is not natural sentiment prevalence. Conflicting entity headlines excluded: headline classifier does not establish per-entity sentiment. Historical benchmark does not certify current Indian-news quality or rule out undocumented pretraining overlap."
+}

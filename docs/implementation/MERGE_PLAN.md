@@ -1,28 +1,19 @@
-# Integration status and merge policy
+# Integration and merge policy
 
-The user authorized PR merges and Playwright testing on 4 December 2026.
-Completion of the eleven-phase product is not claimed.
+PR 10 and PR 11 are merged. The historical parent-branch stack is resolved. The current
+completion branch is modernization/remaining-phases, based on integrated main
+ae80b49545913e73f10821c79ab1ff681c7af171. User authorization includes Playwright and
+merging PRs after checks; no routine permission is required.
 
-PR #10 merged into main at c2c1efd after backend/frontend CI success. This
-integrates all missing continuation code. Earlier PRs #5/#6/#8/#9 had been
-closed after merging into parent branches; they no longer need separate merges.
-The historical dependency stack is resolved. Do not re-merge those closed PRs.
+Review the completion diff and secret scan, commit the backend/frontend/documentation
+batches, push and create the completion PR against main. Required GitHub jobs are
+backend, frontend and isolated PostgreSQL18. Browser checks were executed locally;
+workflow_dispatch can also run them explicitly. Merge the exact reviewed head only
+after all required jobs pass, then fetch and fast-forward local main to origin/main.
+Always inspect actual remote status; this document is the durable procedure and
+does not substitute for the PR's recorded state.
 
-[PR #11](https://github.com/meetshah749/SmartStock/pull/11) contains Phase 8 on
-modernization/phase-8-virtual-trading, based on integrated main. Local acceptance:
-147 backend/ML tests, 44 browser checks plus 4 final targeted browser checks and
-2 final admin/legacy concurrency checks; build/type/Ruff/format pass. Lint has
-0 errors and 14 existing warnings. If the PR is still open, merge the exact
-reviewed head with a merge commit only after current GitHub checks pass. If
-already merged, continue subsequent work from updated main. Always inspect actual
-remote state before choosing a branch/base; local main should match origin/main.
-
-Additive revision e6b8a2531c55 follows the research revision d5a7f1420b44. Apply
-reviewed migrations before deployment. Existing development/user data has not
-been migrated, reset or recreated; preservation checks used disposable SQLite.
-
-Phase 8 provides user-defined simulation charges, reservations, explicit limit
-lifecycle and equity observations. Legacy canonical migration, actual performance,
-remaining Phase 3-7 breadth/model policy and Phases 9-11 remain open. Live Upstox,
-licensed feeds, real evaluated models, SMTP and PostgreSQL acceptance stay separate
-from fixture-backed integration evidence.
+Database approval is separate: the user specifically requires approval before the
+existing development DB changes. Additive migration f7c9b3642d66 and clone rehearsal
+are verified, but the original unmanaged source is unmodified. MIGRATION_PLAN.md
+contains the backup, preservation evidence and proposed controlled adoption.

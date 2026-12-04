@@ -3,6 +3,14 @@
 Stock research and virtual trading for learning, built with Next.js, TypeScript,
 FastAPI and SQLAlchemy. SQLite is the local default; PostgreSQL is supported.
 
+For the completed private workspace, see [manual testing](docs/implementation/MANUAL_TESTING.md),
+[actual provider results](docs/implementation/PROVIDER_VALIDATION.md), and
+[FinBERT benchmark evidence](docs/implementation/FINBERT_EVALUATION.md).
+The isolated launcher supports configured Groq/Marketaux/local FinBERT while keeping
+user data disposable and market prices explicitly labelled development data.
+Upstox approval is pending; SMTP is intentionally deferred. The existing unmanaged
+database remains unchanged pending approval of [the backup/adoption plan](docs/implementation/MIGRATION_PLAN.md).
+
 ## Structure
 
 ```text

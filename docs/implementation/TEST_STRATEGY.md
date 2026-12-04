@@ -1,5 +1,43 @@
 # Test strategy and baseline
 
+## Completion and provider extension acceptance — 4 December 2026
+
+- Initial complete backend/ML gate:159 passed,1 existing warning,388.15s, including
+  isolated PostgreSQL18 migration preservation/concurrent idempotency/reservations.
+- Extended complete local collection:166 passed,1 failed of167,370.68s. The auth
+  fixed-window test crossed an actual minute boundary; it now freezes the consumed
+  window explicitly.13 focused auth/provider/document checks passed after correction;
+  final25 focused auth/provider/backtest/research checks passed in 54.35s. No product
+  limiter was loosened. Final GitHub checks execute backend, ML and isolated PG jobs.
+- Full Chromium/Firefox:46/46 passed in 3.3minutes. Final fixture-caption correction
+  followed by a fresh production build and2/2 completion journeys passing in 1.3min.
+  Further targeted completion/research checks cover the explicitly unconfigured
+  news-sync path with all provider keys disabled by the browser helper.
+- Build/type/lint pass; zero lint warnings. Ruff/format pass. Installed dependency
+  consistency(pip check) passes. Next16warns React18support is deprecated; preserved
+  the requested React18 stack rather than introducing a framework migration.
+- All six new Chromium390px report/profile/Lab captures opened and inspected in
+  light/dark themes; functional widths390/768/1440 in both browsers. Automated axe
+  scope includes reports/profile/Lab both themes and existing overview checks.
+  Fixed select names, keyboard scroll region, contrast and fixture provenance copy.
+- Actual Groq model/schema/source-selection calls pass. All six Indian companies
+  have mapped recent Marketaux articles;3 actual Infosys records/classifications
+  persisted and replayed without extra rows in a disposable DB. FMP72 Indian402s
+  are documented provider restrictions, not ignored successful tests.
+- Frozen FinBERT300 human-label evaluation: balanced accuracy 0.753333, macro F1
+  0.754897, log loss 0.690745. Full pinned safetensors SHA256 verified. Detailed
+  sampling/confusion matrix/limits are in FINBERT_EVALUATION.md.
+- LR/RF/XGBoost/LightGBM plus baselines ran at 1/5/20 horizons, with3 purged expanding
+  folds per candidate. This execution used explicit synthetic fixtures only.
+- Read-only source backup/clone rehearsal passed integrity, all original row hashes
+  and Alembic schema equality. A later read-only check confirmed the existing source
+  still has identical rows and no Alembic revision. No user DB was reset/stamped.
+- Manual launcher: proxied health/report HTTP200, loopback-only listeners, Ctrl+C
+  cleanup verified ports3100/8011closed. Scheduler default plan runs without opening
+  app data. Existing DB scheduler execution awaits explicit migration approval.
+
+Earlier entries are historical evidence, not current counts or unresolved backlog.
+
 Baseline captured on 3 December 2026 at a7aaf5f before application code changes.
 
 | Command | Executed result |

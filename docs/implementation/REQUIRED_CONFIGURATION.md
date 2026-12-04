@@ -1,5 +1,44 @@
 # External configuration needed
 
+## Latest configured-provider checkpoint
+
+Groq and Marketaux are configured and actually validated. FinBERT is downloaded,
+checksum-pinned, locally configured and measured on300 published human-labelled
+Indian headlines: balanced accuracy 0.753333, macro F1 0.754897, log loss 0.690745.
+See PROVIDER_VALIDATION.md and FINBERT_EVALUATION.md for evidence and limits.
+FMP authenticates for the US control, but all 72 Indian feature queries returned 402;
+no Indian fundamentals/actions adapter was activated. Its personal terms prohibit
+model development, independently of endpoint access. Authorized imports remain.
+Upstox approval/token is pending; SMTP is intentionally deferred. No production
+prediction artifact is activated. Local scheduler is prepared, not auto-installed.
+Existing development DB remains untouched pending the specifically requested approval;
+backup and clone rehearsal passed(MIGRATION_PLAN.md). Historical unconfigured/pending
+descriptions below are earlier checkpoints, superseded by this paragraph.
+
+## Completion setup status — 4 December 2026
+
+The manual fixture workspace is ready without external credentials; use
+MANUAL_TESTING.md. Upstox token/personal owner, SMTP, prediction artifacts and
+FinBERT are currently unconfigured. Do not repeatedly request these from the user;
+leave truthful unavailable states until the owner supplies authorized inputs.
+
+Managed/new databases apply additive f7c9b3642d66 after e6b8a2531c55. The existing
+local database is unmanaged (no Alembic revision) and was NOT reset/stamped/migrated.
+Do not blindly apply baseline create-table migrations over it. Its local startup
+compatibility path creates missing additive tables/alert metric only.
+
+Local PostgreSQL18 acceptance now verifies additive data preservation and locking
+in an isolated disposable database; this is not public deployment/load acceptance.
+Set SMARTSTOCK_PUBLIC_ORIGIN to the exact HTTPS application origin behind a reverse
+proxy. Configure trusted proxy attribution separately for public rate-limit fairness.
+
+Optional continuous alert evaluation: python -m scripts.alert_worker --user-id UUID
+--watch --interval-seconds 60. Add --deliver-email only when intended and configured.
+Nothing is scheduled automatically. Limit evaluation remains an explicit operation.
+Real model serving now needs the explicit promotion procedure in MODEL_SELECTION.md.
+
+## Historical implementation notes
+
 Keep secrets in backend/.env. Share provider names and coverage details in chat.
 
 | Feature | Configuration or access needed | Work that can continue independently |

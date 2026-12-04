@@ -1,5 +1,42 @@
 # Durable implementation progress
 
+## Current completion checkpoint — 4 December 2026
+
+The user's prior request and provider extension were both carried forward on
+modernization/remaining-phases, based on main ae80b495(PR 11 already merged after PR 10).
+Internal phases9–11 and recorded earlier gaps are implemented; ACCEPTANCE.md maps
+the twelve journeys. Saved editable strategies/reuse/exports, immutable owned
+stock/portfolio/risk reports, grounded explanations, applied defaults, published
+shareholding, scoped financial/sentiment screens, four alert metrics, actual saved
+performance, explicit legacy identity confirmation and preserved-history paper
+reset are implemented. HttpOnly proxy sessions/rotation/CSRF, truthful news/health,
+security headers, additive schema, PostgreSQL tests and mobile/theme fixes complete
+the independent system-acceptance work. All 14old lint warnings were resolved.
+
+New provider work: actual Groq and Marketaux pass; every required FMP Indian query
+is plan-restricted(72 HTTP402responses; US control works). No FMP adapter is enabled
+without sufficient coverage. FMP data is rejected for model development under its
+current terms. FinBERT weights/tokenizer are pinned/checksummed/configured locally;
+actual300-human-label Indian benchmark measured75.3%balanced accuracy/0.755macroF1.
+Real Infosys news synchronization/classification/deduplication passed in temporary
+SQLite. Optional research/FinBERT/LightGBM dependencies installed; four candidates
+and expanding purged folds executed on fixtures, with no real prediction promotion.
+Windows-compatible local scheduler has atomic claims, bounded retries/leases/logs,
+private source jobs and permanently disabled SMTP. It is prepared, not auto-started.
+
+Validation: full 159backend/ML pass; extended166/167with one minute-boundary test
+failure corrected and13/25 focused checks passing; full 46 browser checks plus final
+targeted correction checks; build/type/zero-warning lint/Ruff/format and pip check.
+Exact scope/results in TEST_STRATEGY.md. Final PR checks cover backend, frontend and
+PostgreSQL; merge only the reviewed exact head after passing checks, then synchronize
+main. Inspect actual GitHub state rather than treating this commit as a merge claim.
+
+Manual testing: MANUAL_TESTING.md. Backup and isolated legacy adoption rehearsal
+passed, original20 tables preserved and source still unmodified/unversioned. The
+user explicitly requires approval before that existing DB is changed; see concrete
+MIGRATION_PLAN.md. Upstox approval/token is the remaining live-market dependency;
+SMTP is intentionally deferred. Private localhost scope only, no paid subscriptions.
+
 Updated 3 December 2026. Starting commit: a7aaf5f on ashishnayak04/project-hardening.
 User authorizes full modernization, focused commits and PR creation. Preserve existing
 architecture and data. Work is phased; the complete product is not yet delivered.

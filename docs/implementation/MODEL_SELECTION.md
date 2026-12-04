@@ -1,5 +1,45 @@
 # Model selection
 
+## Current offline policy and real sentiment evidence
+
+Promotion policy is private-research-v2: prior held-out gates plus confirmed model
+development rights, HTTPS rights evidence, and at least two evaluated purged
+walk-forward folds for the selected candidate at every horizon. Manifest records
+rights and expanding walk-forward evidence. Real datasets require these rights at
+training time. FMP sources are rejected under the current personal-use AI policy.
+Optional --lightgbm enables the installed boosting extra. All four candidates and
+three horizons/folds executed on an explicit synthetic fixture; none promoted.
+This is pipeline acceptance, not real predictive quality. Upstox/other adjusted
+Indian histories and their model-development authorization remain unverified.
+
+FinBERT is now actually installed/pinned/evaluated; FINBERT_EVALUATION.md contains
+the300-human-label SEntFiN benchmark and limitations. The configured inference
+adapter checks local provenance/weights and attaches retrospective benchmark
+status. Source texts/weights/predictions remain ignored local artifacts.
+
+## Promotion and inference gate — 4 December 2026
+
+Serving now additionally requires promotion.json bound to the exact manifest SHA256.
+After real authorized adjusted-data evaluation and review, an operator can run:
+
+```powershell
+python -m smartstock_ml.model_promotion PATH_TO_TRUSTED_REGISTRY --reviewer OWNER --evidence-url https://YOUR_REVIEW_RECORD --reviewed
+```
+
+Policy requires nonfixture explicitly adjusted data, purged1/5/20 horizons, at least
+100 held-out observations each, three class supports >=15 that sum to test count,
+finite metrics, balanced accuracy >=0.35 and both baselines, and log loss at least
+0.01 better than the best baseline. This is an explicit minimum review gate, not a
+financial-quality guarantee. Inference verifies promotion/manifest/artifact/runtime,
+the same source/adjustment on every daily bar, chronological complete features and
+history no older than7calendar days. Training rejects future or mixed-source bars.
+
+No real registry was promoted or configured during this completion. Synthetic
+training establishes pipeline behavior only. Real quality, FinBERT domain quality
+and SHAP for a selected production runtime remain external acceptance.
+
+## Historical implementation notes
+
 No trained model selected. Phase4 pending: chronological 1/5/20-session LR, RF, XGBoost versus majority/momentum, purged gaps, training-only preprocessing, held-out calibration/evaluation, versioned artifacts and SHAP. Existing technical rules are not probabilities.
 
 ## Implemented offline pipeline (4 December 2026)
