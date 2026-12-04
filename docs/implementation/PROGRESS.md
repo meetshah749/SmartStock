@@ -205,3 +205,25 @@ Implementation commits a6d3e64 / a90e5e7 / 3688207; documentation adf88c5.
 Complete new-agent prompt saved in NEXT_AGENT_PROMPT.txt, including exact testing
 preferences, implementation state, remaining work, blockers and merge dependencies.
 Review chain: #7 -> #5 -> #6 -> #8 -> #9 -> #10. No PR was merged automatically.
+
+## Browser acceptance and integration resumed - 4 December 2026
+The user re-enabled Playwright, authorized PR merges and requested current main.
+Remote inspection found #7 on main, while #5/#6/#8/#9 had been merged into their
+respective parent branches. Retargeted #10 to main and merged origin/main into its
+branch without content conflicts, preserving history and all continuation code.
+
+Added a real-proxy owned-workspace browser journey: fixture statement/news imports,
+fixture visibility and exact normalized amounts, saved screen persistence/deletion,
+comparison, alert persistence/evaluation, notification preferences, disabled email,
+empty risk and 390/768/1440px layout in both themes. Browser server now explicitly
+disables configured prediction/FinBERT artifacts as well as SMTP and AI. Corrected
+older browser mocks to return real research response envelopes instead of arrays.
+Six mobile Chromium captures of screener/alerts/research in both themes were opened
+and inspected. No user database or actual email/provider model was used.
+
+Backend/ML regression: 132 passed; two temporary-directory setup errors under the
+old sandbox. The affected migration/model file rerun passed all 5 tests with full
+access, covering all 134 collected tests across the runs. Production build/type
+check and Ruff/format pass; lint remains 0 errors/14 existing warnings.
+Phase completion and external data/model/PostgreSQL acceptance remain separate.
+Complete Playwright rerun: 42/42 passed in Chromium and Firefox (2.2 minutes).

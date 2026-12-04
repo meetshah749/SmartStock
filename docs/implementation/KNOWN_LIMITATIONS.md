@@ -35,3 +35,9 @@ is incomplete. Alert evaluation needs explicit invocation or a configured extern
 worker; SMTP delivery is unverified and in-flight uncertain delivery is not retried
 automatically. New UI has build/type evidence only because the user deferred
 Playwright. Phases 8–11 and remaining internal gaps are still work.
+
+Latest acceptance supersedes the earlier no-browser limitation: the user re-enabled
+Playwright and the complete 42-test Chromium/Firefox suite passes, including sourced
+workspace imports, screens, alerts and empty risk via the real proxy. New risk
+metrics still lack live adjusted-source acceptance. No model/SMTP/PostgreSQL or
+broader phase completeness claim follows from the browser fixtures.

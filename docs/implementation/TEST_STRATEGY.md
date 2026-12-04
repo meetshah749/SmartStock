@@ -142,3 +142,16 @@ preceded the next broad checks, as requested by the user.
   root pytest settings now preserve this mode and explicit async fixture scope.
 No claim of a new full 134-test run is made after the final added test. UI browser/
 visual acceptance and live provider/model/SMTP acceptance remain unverified.
+
+## Resumed browser gate - 4 December 2026
+The user explicitly re-enabled Playwright. The new real-proxy workspace journey
+tests imports/fixture visibility, exact statement normalization, saved screens,
+comparison, alerts/preferences and truthful empty risk against disposable SQLite.
+All model/artifact paths, AI and SMTP are disabled in the browser server. Older
+authenticated research mocks now use actual response envelopes. Six Chromium mobile
+captures in both themes were visually inspected; layouts also assert 768/1440px.
+Backend/ML: 132 passed in the combined run; two sandbox temporary-directory setup
+errors. All 5 tests in the affected migration/model files passed with full access,
+covering the complete 134-test collection across these runs. Build/type/Ruff pass;
+lint 0 errors/14 existing warnings. Real feed/model/SMTP/PostgreSQL remain unverified.
+Complete resumed browser run: 42/42 passed in Chromium and Firefox (2.2 minutes).

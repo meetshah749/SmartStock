@@ -1,6 +1,13 @@
 # Review and merge dependencies
 
-No PR is merged automatically. Completion of the eleven-phase rollout is not claimed.
+The user authorized PR merges on 4 December 2026. Completion of the eleven-phase
+rollout is not claimed. The numbered chain below describes the historical stack.
+
+Latest remote inspection: #7 merged into main; #5/#6/#8/#9 merged only into their
+respective parent branches. #10 is retargeted to main and its branch includes
+origin/main via a content-conflict-free merge. Integrate #10 with a merge commit
+after current checks pass, preserving all earlier commits. Later work starts from
+the integrated main. Do not try to merge the already-closed parent PRs again.
 
 1. [PR #7](https://github.com/meetshah749/SmartStock/pull/7): integrate the Phase 1
    foundation into `main`. PR #4 was merged into the audit branch **after** #3 merged

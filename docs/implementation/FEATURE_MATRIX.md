@@ -82,3 +82,9 @@ reuse/exports and full Phase 9 verification remain pending.
   not implemented by this scenario, and live acceptance remains blocked.
 Backend/ML/API/migration/build checks were deferred until code through Phase 7.
 No Playwright was run in this batch; these new UI journeys are not browser-verified.
+
+Follow-up browser acceptance (4 December 2026): 42/42 Chromium/Firefox checks pass,
+including real-proxy workspace imports/fixture separation, saved screens/comparison,
+alerts/preferences and empty risk. Screener/alerts/research fit three viewport sizes
+in both themes; six mobile Chromium screenshots inspected. This supersedes the
+earlier deferred-browser status for these journeys, not the source/model limitations.

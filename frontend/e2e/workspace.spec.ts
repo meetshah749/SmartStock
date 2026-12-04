@@ -35,6 +35,17 @@ const user = {
 async function fixtureApi(page: Page) {
   await page.route("**/api/v1/**", async (route) => {
     const path = new URL(route.request().url()).pathname;
+    // New sourced-workspace routes need their actual envelopes. Returning [] for
+    // an object contract crashes the authenticated research component.
+    if (path.startsWith("/api/v1/research/")) {
+      const data = path.endsWith("/statements") ? { statements: [] }
+        : path.endsWith("/news") ? { articles: [] }
+        : path.endsWith("/peers") ? { symbols: [] }
+        : path.endsWith("/intelligence") ? { score: null, coverage: 0, status: "UNAVAILABLE", methodology: "Explicit test fixture: no sourced inputs." }
+        : { status: "UNAVAILABLE", notice: "No trained fixture model" };
+      await route.fulfill({ json: data });
+      return;
+    }
     if (path.endsWith("/prediction")) {
       await route.fulfill({
         status: 503,

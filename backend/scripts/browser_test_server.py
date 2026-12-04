@@ -20,6 +20,9 @@ def main():
             MARKET_DATA_PROVIDER="benchmark_fixture",
             SMTP_HOST="",
             AI_API_KEY="",
+            PREDICTION_ARTIFACT_DIR="",
+            FINBERT_MODEL_PATH="",
+            FINBERT_PRIVATE_USE_APPROVED="false",
             BACKEND_CORS_ORIGINS='["http://127.0.0.1:3100"]',
         )
         import uvicorn
