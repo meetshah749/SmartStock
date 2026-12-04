@@ -21,12 +21,11 @@ export function OverviewMarketChart() {
   useEffect(() => {
     const controller = new AbortController();
     const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]);
-    Promise.all([
-      fetch(`/api/v1/stocks/${symbol}/prices?timeframe=${period}`, { signal }).then(async response => { if (!response.ok) throw new Error(); return response.json(); }),
-      fetch(`/api/v1/stocks/${symbol}/quote`, { signal }).then(async response => response.ok ? response.json() : null).catch(() => null),
-    ]).then(([points, quote]) => {
+    fetch(`/api/v1/stocks/${symbol}/prices?timeframe=${period}`, { signal })
+      .then(async response => { if (!response.ok) throw new Error(); return response.json(); })
+      .then(points => {
       if (!Array.isArray(points) || !points.every(point => point && Number.isFinite(point.close) && point.close > 0 && Number.isFinite(Date.parse(point.timestamp)))) throw new Error();
-      if (!controller.signal.aborted) setState({ key, points: points.slice(-1000), quote: quote && Number.isFinite(quote.price) && typeof quote.data_status === "string" ? quote : null, error: "" });
+      if (!controller.signal.aborted) setState({ key, points: points.slice(-1000), quote: null, error: "" });
     }).catch(() => { if (!controller.signal.aborted) setState({ key, points: [], quote: null, error: "Price history is unavailable from the selected provider." }); });
     return () => controller.abort();
   }, [symbol, period, key]);

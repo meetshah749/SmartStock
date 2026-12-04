@@ -7,7 +7,7 @@ interface IndexData {
   symbol: string;
   name: string;
   price: number;
-  change_percent: number;
+  change_percent: number | null;
   currency: string;
   data_status: string;
   source?: string;
@@ -23,8 +23,8 @@ function validIndex(value: unknown): value is IndexData {
     typeof row.data_status === "string" &&
     typeof row.price === "number" &&
     Number.isFinite(row.price) &&
-    typeof row.change_percent === "number" &&
-    Number.isFinite(row.change_percent)
+    (row.change_percent === null ||
+      (typeof row.change_percent === "number" && Number.isFinite(row.change_percent)))
   );
 }
 export function MarketIndicesBar() {
@@ -94,10 +94,9 @@ export function MarketIndicesBar() {
                 {formatMarketPrice(index.price, index.currency)}
               </span>
               <span
-                className={`text-xs ${index.change_percent >= 0 ? "text-financial-profit" : "text-financial-loss"}`}
+                className={`text-xs ${index.change_percent === null ? "text-txt-muted" : index.change_percent >= 0 ? "text-financial-profit" : "text-financial-loss"}`}
               >
-                {index.change_percent > 0 ? "+" : ""}
-                {index.change_percent.toFixed(2)}%
+                {index.change_percent === null ? "Change unavailable" : `${index.change_percent > 0 ? "+" : ""}${index.change_percent.toFixed(2)}%`}
               </span>
             </p>
             <p className="mt-1 text-xs text-txt-muted">
