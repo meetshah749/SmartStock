@@ -37,6 +37,10 @@ async function fixtureApi(page: Page) {
     const path = new URL(route.request().url()).pathname;
     if (path.endsWith("/auth/me") && !(route.request().headers()["cookie"] || "").includes("smartstock_test_session=1")) { await route.fulfill({ status: 401, json: { detail: "Explicit logged-out fixture" } }); return; }
     if (path.endsWith("/documents/preferences")) { await route.fulfill({ json: { home_view: "overview", news_sort: "newest", statement_scope: "consolidated", default_horizon: 5 } }); return; }
+    if (path.endsWith("/market/catalog")) {
+      await route.fulfill({ json: { records: [{ ...stock, instrument_id: "NSE:TCS", sector: "Technology", listing_exchanges: ["NSE"] }], next_cursor: null, total: 1, directory_version: "explicit-browser-fixture" } });
+      return;
+    }
 
     if (path.endsWith("/orders/fees")) {
       await route.fulfill({ json: { version: 0, flat_paise: 0, basis_points: 0, methodology: "Explicit free test simulation" } });
@@ -287,21 +291,25 @@ test("indices and news recover from provider failure without endless loading", a
 test("directory survives quote failures and explains directory failure", async ({
   page,
 }) => {
-  await page.route("**/api/v1/stocks", (route) =>
+  await page.route("**/api/v1/market/events?**", (route) =>
     route.fulfill({ status: 503, json: {} }),
   );
+  await page.route("**/api/v1/market/changes?**", route => route.fulfill({ status: 503, json: {} }));
   await page.goto("/stocks");
   await expect(
-    page.getByText("Quotes are unavailable.", { exact: false }),
+    page.getByRole("status").filter({ hasText: "Reconnecting" }),
   ).toBeVisible();
+  await page.getByLabel("Filter directory", { exact: true }).fill("TCS");
   await expect(
     page.getByRole("link", { name: /Tata Consultancy/ }),
   ).toBeVisible();
-  await page.route("**/stocks/universe", (route) =>
+  const emptyCachePage = await page.context().browser()!.newPage();
+  await emptyCachePage.route("**/market/catalog?**", (route) =>
     route.fulfill({ status: 503, json: {} }),
   );
-  await page.reload();
-  await expect(page.getByText("Stock directory unavailable")).toBeVisible();
+  await emptyCachePage.goto(new URL("/stocks", page.url()).toString());
+  await expect(emptyCachePage.getByText("Stock directory unavailable")).toBeVisible();
+  await emptyCachePage.close();
 });
 
 for (const width of [390, 768, 1440]) {
