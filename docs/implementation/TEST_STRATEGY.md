@@ -92,3 +92,9 @@ Hidden Recharts tooltip overflow after resizing was reproduced in both browsers,
 fixed by chart containment and reverified with document-width assertions.
 These are labelled one-bar visual fixtures, not evidence of financial data coverage
 or complete Phase 3 acceptance. Existing Firefox axe limitation still applies.
+
+Final backend run after expanded provider contracts: **93 passed**, one existing
+Starlette/httpx deprecation warning (157.06s). Shared ML suite after statement
+normalization: **20 passed**. Statement tests cover decimal scale, independent
+margins/ROE/growth, incompatible periods/scopes/currencies, immutable records,
+publication cutoffs, future restatements and conflicting equal-time revisions.

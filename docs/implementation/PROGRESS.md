@@ -124,3 +124,11 @@ build and Ruff passed; lint 0 errors/14 warnings. Research screenshots at 390,
 a hidden Recharts tooltip causing mobile overflow; containing it within the chart
 fixed the regression. Both browsers passed the stricter screenshot/alignment test.
 Phase 3 is partial; statements, financial periods and peer research remain pending.
+
+Research draft PR: https://github.com/meetshah749/SmartStock/pull/6 (base Phase 2).
+Added pure publication-aware statement normalization: decimal scale, comparable
+fiscal periods, margins, YoY, average-equity ROE, immutable snapshots and historical
+restatement selection. Twenty ML tests pass with explicit fixtures. No statement
+feed/API/persistence or licensed source is activated; those remain pending.
+Final complete backend suite: 93 passed, one existing deprecation warning.
+Current checkpoint is partial delivery, not completion of all eleven phases.

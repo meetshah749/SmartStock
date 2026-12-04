@@ -13,3 +13,12 @@ and daily bars never claim session VWAP. No annualization applies to these metri
 RSI warmup is unavailable; zero average gain and loss is 50. Missing MACD histogram
 stays unavailable rather than neutral. Chart indicators join prices by timestamp,
 and latest summaries require matching final bar timestamps.
+
+Statement normalization (not yet an activated provider): explicit decimal scale
+converts amounts into base currency units. Margins divide operating/net profit by
+positive revenue. YoY compares matching scope, currency, canonical identity and
+annual/quarter duration, roughly one year apart; zero/negative prior values yield
+unavailable growth. ROE uses net income divided by average opening/closing positive
+equity, never just ending equity. Historical cutoffs exclude future publications
+and future restatements; conflicting equal-time revisions are rejected. Missing
+amounts remain null. These calculations do not establish source coverage or rights.

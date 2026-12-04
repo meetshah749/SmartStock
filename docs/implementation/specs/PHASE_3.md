@@ -22,3 +22,14 @@ Research request lifecycle: abort requests on symbol/attempt changes; discard la
 responses, clear old indicators, bound timeouts and expose retry. Valid quotes may
 lack a previous close; render session-change unavailable instead of calling numeric
 formatters on null. Chart summaries must match the latest price-bar timestamp.
+
+Fundamentals normalization (independent of source activation): add a pure
+`smartstock_ml.fundamentals` module accepting explicit statement type, canonical
+instrument ID, period start/end, publication timestamp, currency, scale, scope
+(consolidated/standalone), provider and source URL. Decimal values only, missing
+fields remain null, zero/negative ratio denominators are unavailable. Do not mix
+statement scopes, currencies, period durations or versions in growth calculations.
+YoY growth compares matching annual/quarter periods approximately one calendar year
+apart and requires a strictly positive baseline. ROE requires average beginning/end
+equity; no ending-equity shortcut. Historical views exclude unpublished records.
+This is source-normalization infrastructure, not an active statements feed/API.
