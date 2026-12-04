@@ -15,6 +15,8 @@ from decimal import ROUND_FLOOR, ROUND_HALF_UP, Decimal
 from typing import Any
 
 from smartstock_ml.technical_indicators import (
+    calculate_atr,
+    calculate_bollinger,
     calculate_ema,
     calculate_macd,
     calculate_rsi,
@@ -39,33 +41,9 @@ def _indicator_series(candles: list[dict[str, Any]]) -> dict[str, list[float | N
     rsi14 = calculate_rsi(closes, 14)
     macd = calculate_macd(closes, 12, 26, 9)
 
-    upper: list[float | None] = []
-    middle: list[float | None] = []
-    lower: list[float | None] = []
-    atr14: list[float | None] = []
-    true_ranges: list[float] = []
-    for index, bar in enumerate(candles):
-        if index >= 19:
-            window = closes[index - 19 : index + 1]
-            mean = sum(window) / 20
-            std = math.sqrt(sum((item - mean) ** 2 for item in window) / 20)
-            middle.append(mean)
-            upper.append(mean + 2 * std)
-            lower.append(mean - 2 * std)
-        else:
-            upper.append(None)
-            middle.append(None)
-            lower.append(None)
-
-        previous_close = closes[index - 1] if index else float(bar["close"])
-        true_ranges.append(
-            max(
-                float(bar["high"]) - float(bar["low"]),
-                abs(float(bar["high"]) - previous_close),
-                abs(float(bar["low"]) - previous_close),
-            )
-        )
-        atr14.append(sum(true_ranges[index - 13 : index + 1]) / 14 if index >= 13 else None)
+    bands = calculate_bollinger(closes)
+    upper, middle, lower = bands["upper"], bands["middle"], bands["lower"]
+    atr14 = calculate_atr(candles)
 
     return {
         "SMA20": sma20,
@@ -224,6 +202,8 @@ def validate_candles(candles: list[dict[str, Any]]) -> list[dict[str, Any]]:
     for candle in candles:
         try:
             timestamp = datetime.fromisoformat(str(candle["timestamp"]).replace("Z", "+00:00"))
+            if timestamp.tzinfo is None:
+                raise ValueError("Historical candle timestamps must include a timezone")
             values = {
                 name: float(candle[name]) for name in ("open", "high", "low", "close", "volume")
             }
@@ -584,6 +564,7 @@ def run_backtest(
         "equity_curve": equity_curve,
         "drawdown_curve": drawdown_curve,
         "data": {
+            "engine_version": "2.0-wilder-atr-shared-bands",
             "candles": len(rows),
             "frequency": "Daily",
             "first_timestamp": rows[0]["timestamp"].isoformat(),

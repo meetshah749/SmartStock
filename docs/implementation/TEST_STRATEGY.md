@@ -111,3 +111,12 @@ Two additive-table migrations round-trip on disposable SQLite; sentinel preserve
 Build/type-check/Ruff pass; lint 0 errors/14 warnings. Small final model-default and
 client preflight corrections additionally passed 11 focused financial/auth tests.
 PostgreSQL concurrency is not verified. No development DB migration/reset occurred.
+
+Strategy lab follow-up: 13 backend lab/provider tests and 21 ML tests passed.
+Four Chromium/Firefox research/account responsive cases passed, followed by both
+Lab adjustment opt-in cases (including 390/768/1440px in both themes). All six
+Chromium Lab captures were opened and inspected. Initial opt-in test had an
+ambiguous alert selector due to Next's route announcer; scoped it to main and both
+browsers passed. Production build/type-check/Ruff/format passed. Existing warnings
+remain. This targeted evidence follows the prior 100-backend/38-browser regression;
+it is not a claim of a new complete 102-backend/40-browser run.

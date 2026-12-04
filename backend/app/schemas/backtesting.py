@@ -71,6 +71,7 @@ class BacktestRequest(BaseModel):
     slippage_pct: Decimal = Field(default=Decimal("0.05"), ge=0, le=5)
     position_pct: Decimal = Field(default=Decimal("100"), gt=0, le=100)
     compare_strategies: bool = False
+    allow_unverified_adjustment: bool = False
 
     @model_validator(mode="after")
     def validate_dates_and_amounts(self):

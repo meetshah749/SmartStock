@@ -30,3 +30,10 @@ demo credit. Registration is the only automatic initial-credit workflow. Missing
 stale, invalid or non-INR valuation quotes fail explicitly; purchase costs never
 stand in for market value. Transaction idempotency records commit with the fill,
 wallet, ledger, holdings and cost-basis changes in one transaction.
+
+Backtesting now shares research's Wilder ATR and population-deviation Bollinger
+bands. Saved data records engine version `2.0-wilder-atr-shared-bands`; older saved
+runs retain their original metrics. Indian simulation boundaries use Asia/Kolkata
+midnight. Upstox daily history with unverified corporate actions requires explicit
+exploratory opt-in; its price returns must not be described as adjusted investment
+returns. Yahoo reports provider auto-adjustment, not independent action verification.

@@ -44,3 +44,8 @@ UNVERIFIED; Yahoo history explicitly reports provider auto-adjustment. Both adap
 label bar intervals so session VWAP cannot be inferred from daily candles. Contract,
 retry and synthetic stream tests passed; authenticated upstream acceptance remains
 blocked by credentials and must not be inferred from these tests.
+
+Backtesting now accepts selected Upstox daily history as well as Yahoo. Unknown
+corporate-action adjustment blocks by default; a user may explicitly permit an
+exploratory price-only simulation, disclosed in the UI and saved result. This
+opt-in does not establish adjustment quality, data entitlements or live acceptance.
