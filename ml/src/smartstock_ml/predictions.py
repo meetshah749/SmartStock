@@ -260,6 +260,8 @@ def train_dataset(dataset, output, *, include_lightgbm=False, walk_forward=True)
         },
         "horizons": {},
     }
+    if include_lightgbm:
+        report["library_versions"]["lightgbm"] = version("lightgbm")
     for horizon in (1, 5, 20):
         train, calibration, test = temporal_split(labelled_rows(history, horizon))
         x_train, y_train = (

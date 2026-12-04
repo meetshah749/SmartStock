@@ -2,6 +2,13 @@
 
 ## Latest executed gate
 
+Final model-runtime metadata/PDF Unicode guard review passed12focused document/ML
+checks(22.97s). Optional LightGBM pipeline execution was repeated and its installed
+runtime version is now recorded in the manifest; fixtures remain unpromoted.
+Configured existing-data startup/root/health passed without inserting test users;
+unauthenticated account/report boundaries remain401. The user's actual approved
+schema adoption and all original row preservation are recorded in MIGRATION_PLAN.md.
+
 PR #12(https://github.com/meetshah749/SmartStock/pull/12) passed backend, frontend and
 PostgreSQL GitHub jobs at code head 5a7f093. This covers the current 167-case collection:
 138 backend cases(the opt-in PG case runs in its own job) plus29 ML cases. The local

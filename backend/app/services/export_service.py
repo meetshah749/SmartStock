@@ -60,6 +60,8 @@ def pdf_bytes(data):
             character
             if ord(character) in glyphs or character in "\n\r\t"
             else f"\\u{ord(character):04x}"
+            if ord(character) <= 0xFFFF
+            else f"\\U{ord(character):08x}"
             for character in text
         )
 

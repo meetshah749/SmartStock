@@ -1,5 +1,34 @@
 # Manual testing — 4 December 2026
 
+## Use your preserved existing account
+
+The approved database upgrade is complete. To run the configured local app with
+your existing account, open two foreground PowerShell terminals.
+
+Backend:
+
+```powershell
+Set-Location D:\SmartStock\backend
+$env:DEBUG = 'false'
+$env:SMTP_HOST = ''
+.venv\Scripts\python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+Frontend (the production build is already prepared):
+
+```powershell
+Set-Location D:\SmartStock\frontend
+$env:BACKEND_API_URL = 'http://127.0.0.1:8000'
+npm run start -- -p 3000
+```
+
+Open http://127.0.0.1:3000 and sign in. The configured app passed root/health HTTP200
+and unauthenticated account/report HTTP401 checks after the upgrade. No test account
+was inserted into your existing database. Upstox quotes and eligible live paper
+fills remain unavailable until approval/token; use the isolated fixture workspace
+below to exercise the entire paper-trading journey immediately. Ctrl+C stops each
+foreground server. The scheduler remains opt-in and no SMTP delivery is started.
+
 ## Approved development database upgrade completed
 
 The user explicitly approved the reviewed operation on 4 December 2026. No local app
