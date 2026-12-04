@@ -13,8 +13,8 @@ async def get_stock_ai_prediction(symbol: str) -> Any:
 
 
 @router.get("/stocks/{symbol}/news")
-async def get_stock_news(symbol: str) -> Any:
-    return await stock_analysis_service.get_stock_news(symbol=symbol)
+async def get_stock_news(symbol: str, demo: bool = False) -> Any:
+    return await stock_analysis_service.get_stock_news(symbol=symbol) if demo else []
 
 
 @router.get("/stocks/compare")
@@ -26,5 +26,5 @@ async def compare_two_stocks(
 
 
 @router.get("/news")
-async def get_macro_market_news(category: Optional[str] = Query(None)) -> Any:
-    return await stock_analysis_service.get_macro_market_news(category=category)
+async def get_macro_market_news(category: Optional[str] = Query(None), demo: bool = False) -> Any:
+    return await stock_analysis_service.get_macro_market_news(category=category) if demo else []

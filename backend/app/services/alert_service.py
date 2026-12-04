@@ -9,6 +9,7 @@ from app.models.watchlists import Instrument
 from app.services.email_service import send_email
 from app.services.market_data_service import get_market_provider
 from app.services.research_service import resolve_instrument
+from app.services.trading_policy import trading_symbol
 from app.services.trading_service import execution_price_paise
 
 
@@ -23,6 +24,7 @@ async def create(db, user, payload):
         user_id=user.id,
         instrument_id=instrument.id,
         direction=payload.direction,
+        metric=payload.metric,
         threshold_paise=int(
             (payload.threshold * 100).quantize(Decimal("1"), rounding=ROUND_HALF_UP)
         ),
@@ -50,6 +52,13 @@ async def evaluate_alerts(db, user):
         try:
             symbol = instrument.symbol + (".BO" if instrument.exchange == "BSE" else "")
             quote = await provider.get_stock_quote(symbol)
+            if (
+                not quote
+                or trading_symbol(quote) != symbol
+                or quote.get("exchange") != instrument.exchange
+                or not quote.get("source")
+            ):
+                raise ValueError("Quote identity/source does not match this alert")
             stamp = (quote or {}).get("timestamp")
             if (
                 not quote
@@ -66,6 +75,41 @@ async def evaluate_alerts(db, user):
             ):
                 raise ValueError("Quote exceeds the 15-minute alert freshness limit")
             price = execution_price_paise(quote)
+            if alert.metric in {"volume", "change_percent"}:
+                observed = Decimal(
+                    str(quote.get("volume" if alert.metric == "volume" else "change_percent"))
+                )
+                if not observed.is_finite():
+                    raise ValueError("Missing finite alert metric")
+                price = int((observed * 100).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
+            elif alert.metric == "rsi14":
+                from smartstock_ml.technical_indicators import compute_indicators_series
+
+                history = await provider.get_historical_prices(symbol, timeframe="3M")
+                if not history or any(
+                    row.get("source") != provider.provider_name()
+                    or row.get("data_status") != "HISTORICAL"
+                    or row.get("adjustment_status") != "PROVIDER_AUTO_ADJUSTED"
+                    or row.get("bar_interval") != "1d"
+                    for row in history
+                ):
+                    raise ValueError("RSI alerts require sourced adjusted daily history")
+                history_time = datetime.fromisoformat(
+                    history[-1]["timestamp"].replace("Z", "+00:00")
+                )
+                if (
+                    history_time.tzinfo is None
+                    or not 0
+                    <= (datetime.now(timezone.utc) - history_time).total_seconds()
+                    <= 7 * 86400
+                ):
+                    raise ValueError("Technical history is stale or future-dated")
+                rsi = compute_indicators_series(history)["latest"]["rsi"]
+                if rsi is None:
+                    raise ValueError("RSI warmup unavailable")
+                price = int(
+                    (Decimal(str(rsi)) * 100).quantize(Decimal("1"), rounding=ROUND_HALF_UP)
+                )
         except Exception:
             unavailable.append(alert.id)
             continue
@@ -97,7 +141,8 @@ async def evaluate_alerts(db, user):
         if result.rowcount == 0:
             continue
         if alert.last_condition is False and condition and (in_app or email_enabled):
-            message = f"{instrument.symbol} ({instrument.exchange}) crossed {alert.direction} INR {alert.threshold_paise / 100:.2f}; observed INR {price / 100:.2f}. Source: {quote.get('source', provider.provider_name())}; quote {stamp}. Research alert, not an execution."
+            unit = "INR" if alert.metric == "price" else alert.metric
+            message = f"{instrument.symbol} ({instrument.exchange}) crossed {alert.direction} {unit} {alert.threshold_paise / 100:.2f}; observed {unit} {price / 100:.2f}. Source: {quote.get('source', provider.provider_name())}; quote {stamp}. Research alert, not an execution."
             row = Notification(
                 user_id=user.id,
                 alert_id=alert.id,

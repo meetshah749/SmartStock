@@ -12,6 +12,13 @@ from app.services import profile_service
 router = APIRouter(prefix="/users", tags=["Users & Profile"])
 
 
+@router.get("/me/consents")
+async def consents(
+    current_user: User = Depends(get_current_active_user), db: AsyncSession = Depends(get_async_db)
+):
+    return await profile_service.consents(db, current_user)
+
+
 @router.get("/me", response_model=UserOut)
 async def get_current_user_profile(
     current_user: User = Depends(get_current_active_user),

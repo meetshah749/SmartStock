@@ -62,6 +62,12 @@ class ScreenFilters(BaseModel):
     min_rsi: float | None = Field(default=None, ge=0, le=100, allow_inf_nan=False)
     max_rsi: float | None = Field(default=None, ge=0, le=100, allow_inf_nan=False)
     above_sma20: bool = False
+    min_revenue: float | None = Field(default=None, ge=0, allow_inf_nan=False)
+    financial_period: Literal["annual", "quarterly"] = "annual"
+    financial_scope: Literal["consolidated", "standalone"] = "consolidated"
+    min_profit_margin: float | None = Field(default=None, allow_inf_nan=False)
+    min_roe: float | None = Field(default=None, allow_inf_nan=False)
+    min_sentiment: float | None = Field(default=None, ge=0, le=100, allow_inf_nan=False)
     limit: int = Field(default=20, ge=1, le=40)
 
     @model_validator(mode="after")
@@ -89,8 +95,17 @@ class SavedScreenInput(BaseModel):
 
 
 class AlertInput(InstrumentInput):
+    metric: Literal["price", "rsi14", "volume", "change_percent"] = "price"
     direction: Literal["above", "below"]
-    threshold: Decimal = Field(gt=0, le=Decimal("1000000000"), allow_inf_nan=False)
+    threshold: Decimal = Field(ge=-100, le=Decimal("1000000000"), allow_inf_nan=False)
+
+    @model_validator(mode="after")
+    def metric_range(self):
+        if self.metric in {"price", "volume"} and self.threshold <= 0:
+            raise ValueError("Price/volume thresholds must be positive")
+        if self.metric == "rsi14" and not 0 <= self.threshold <= 100:
+            raise ValueError("RSI threshold must be between 0 and 100")
+        return self
 
 
 class PreferenceInput(BaseModel):

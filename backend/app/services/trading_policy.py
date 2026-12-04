@@ -30,22 +30,26 @@ def fee_paise(notional, schedule):
 
 
 async def reserved_cash(db, user_id):
-    return await db.scalar(
-        select(func.coalesce(func.sum(LimitIntent.reserved_paise), 0)).where(
-            LimitIntent.user_id == user_id,
-            LimitIntent.status == "PENDING",
-            LimitIntent.side == "BUY",
+    return int(
+        await db.scalar(
+            select(func.coalesce(func.sum(LimitIntent.reserved_paise), 0)).where(
+                LimitIntent.user_id == user_id,
+                LimitIntent.status == "PENDING",
+                LimitIntent.side == "BUY",
+            )
         )
     )
 
 
 async def reserved_shares(db, user_id, symbol):
-    return await db.scalar(
-        select(func.coalesce(func.sum(LimitIntent.quantity), 0)).where(
-            LimitIntent.user_id == user_id,
-            LimitIntent.status == "PENDING",
-            LimitIntent.side == "SELL",
-            LimitIntent.symbol == symbol,
+    return int(
+        await db.scalar(
+            select(func.coalesce(func.sum(LimitIntent.quantity), 0)).where(
+                LimitIntent.user_id == user_id,
+                LimitIntent.status == "PENDING",
+                LimitIntent.side == "SELL",
+                LimitIntent.symbol == symbol,
+            )
         )
     )
 

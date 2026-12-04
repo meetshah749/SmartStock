@@ -43,6 +43,7 @@ async def ensure_db_schema():
         for table, columns in (
             ("user_profiles", profile_cols),
             ("onboarding_answers", onboarding_cols),
+            ("price_alerts", {"metric": "VARCHAR(30) NOT NULL DEFAULT 'price'"}),
         ):
             existing = await conn.run_sync(existing_columns, table)
             for column, definition in columns.items():

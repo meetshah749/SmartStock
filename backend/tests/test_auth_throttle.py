@@ -31,7 +31,14 @@ async def test_shared_counter_atomic_limit_expiry_and_address_isolation():
 
 
 @pytest.mark.asyncio
-async def test_login_limit_is_applied_before_auth_and_cannot_be_bypassed_by_forwarded_ip():
+async def test_login_limit_is_applied_before_auth_and_cannot_be_bypassed_by_forwarded_ip(monkeypatch):
+    from app.core import auth_throttle
+
+    async def frozen_window(*args, **kwargs):
+        return await consume(*args, **kwargs, now=100)
+
+    # Keep the21 requests in one fixed window even when the suite crosses a minute.
+    monkeypatch.setattr(auth_throttle, "consume", frozen_window)
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         for index in range(21):
             response = await client.post(

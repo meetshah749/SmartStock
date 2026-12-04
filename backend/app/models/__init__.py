@@ -3,6 +3,7 @@ from app.models.auth_tokens import EmailVerification, PasswordResetToken, Refres
 from app.models.backtesting import BacktestRun
 from app.models.base import BaseModel
 from app.models.consents import ConsentRecord
+from app.models.documents import SavedDocument
 from app.models.legacy_market import (
     Exchange,
     HistoricalPrice,
@@ -22,6 +23,7 @@ from app.models.research import (
 from app.models.simulation import (
     EquitySnapshot,
     ExecutionSnapshot,
+    HoldingIdentity,
     LimitIntent,
     SimulationFeeSchedule,
 )
@@ -37,6 +39,8 @@ from app.models.wallets import Wallet, WalletLedger
 from app.models.watchlists import Instrument, Watchlist, WatchlistItem
 
 __all__ = [
+    "HoldingIdentity",
+    "SavedDocument",
     "EquitySnapshot",
     "ExecutionSnapshot",
     "LimitIntent",

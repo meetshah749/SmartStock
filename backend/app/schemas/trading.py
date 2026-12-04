@@ -61,6 +61,8 @@ class HoldingOut(BaseModel):
     source: str | None = None
     data_status: str = "UNKNOWN"
     quote_timestamp: str | None = None
+    instrument_id: str | None = None
+    identity_status: str = "LEGACY_UNRESOLVED"
 
 
 class PortfolioSummaryOut(BaseModel):
@@ -100,4 +102,9 @@ class LimitIntentInput(BaseModel):
     side: Literal["BUY", "SELL"]
     quantity: int = Field(gt=0, le=1000000, strict=True)
     limit_price_paise: int = Field(gt=0, le=100000000000, strict=True)
+    client_key: str = Field(min_length=1, max_length=100, pattern=r"^[\x21-\x7e]+$")
+
+
+class PaperResetInput(BaseModel):
+    confirmation: Literal["RESET VIRTUAL ACCOUNT"]
     client_key: str = Field(min_length=1, max_length=100, pattern=r"^[\x21-\x7e]+$")

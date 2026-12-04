@@ -5,7 +5,12 @@ from datetime import timezone
 from fastapi import HTTPException
 from sqlalchemy import func, select
 
-from app.models.simulation import EquitySnapshot, LimitIntent, SimulationFeeSchedule
+from app.models.simulation import (
+    EquitySnapshot,
+    HoldingIdentity,
+    LimitIntent,
+    SimulationFeeSchedule,
+)
 from app.models.trading import Holding, Portfolio
 from app.schemas.trading import OrderCreate
 from app.services import trading_policy as policy
@@ -207,7 +212,7 @@ async def evaluate_intent(db, user, intent_id):
     }
 
 
-async def save_equity_snapshot(db, user):
+async def save_equity_snapshot(db, user, *, commit=True):
     from app.services.portfolio_service import valuation_quote
 
     wallet = await trading.lock_wallet(db, user.id)
@@ -253,7 +258,10 @@ async def save_equity_snapshot(db, user):
         },
     )
     db.add(row)
-    await db.commit()
+    if commit:
+        await db.commit()
+    else:
+        await db.flush()
     return {"id": row.id, "created_at": created_at(row), **row.data}
 
 
@@ -267,3 +275,57 @@ async def list_equity_snapshots(db, user):
         )
     ).all()
     return [{"id": row.id, "created_at": created_at(row), **row.data} for row in rows]
+
+
+async def resolve_holding_identity(db, user, holding_id, payload):
+    await trading.lock_wallet(db, user.id)
+    holding = await db.scalar(
+        select(Holding)
+        .join(Portfolio, Holding.portfolio_id == Portfolio.id)
+        .where(Holding.id == holding_id, Portfolio.user_id == user.id)
+    )
+    if holding is None:
+        raise HTTPException(404, "Holding not found")
+    if holding.symbol.removesuffix(".NS").removesuffix(
+        ".BO"
+    ) != payload.symbol.strip().upper().removesuffix(".NS").removesuffix(".BO"):
+        raise HTTPException(422, "Canonical identity must retain the holding's original ticker")
+    instrument = await resolve_instrument(db, payload.symbol, payload.exchange)
+    binding = await db.scalar(
+        select(HoldingIdentity).where(HoldingIdentity.holding_id == holding.id)
+    )
+    if binding:
+        if binding.instrument_id != instrument.id:
+            raise HTTPException(409, "Holding already has a different confirmed canonical identity")
+        return {"instrument_id": binding.instrument_id, "status": "CANONICAL"}
+    pending = await db.scalar(
+        select(LimitIntent.id).where(
+            LimitIntent.user_id == user.id,
+            LimitIntent.symbol == holding.symbol,
+            LimitIntent.status == "PENDING",
+        )
+    )
+    if pending:
+        raise HTTPException(
+            409, "Cancel pending intents before confirming a legacy holding's venue"
+        )
+    symbol = instrument.symbol + (".BO" if instrument.exchange == "BSE" else "")
+    conflict = await db.scalar(
+        select(Holding.id).where(
+            Holding.portfolio_id == holding.portfolio_id,
+            Holding.symbol == symbol,
+            Holding.id != holding.id,
+        )
+    )
+    if conflict:
+        raise HTTPException(
+            409, "Another position already uses this identity; manual reconciliation is required"
+        )
+    holding.symbol = symbol
+    db.add(
+        HoldingIdentity(
+            holding_id=holding.id, portfolio_id=holding.portfolio_id, instrument_id=instrument.id
+        )
+    )
+    await db.commit()
+    return {"instrument_id": instrument.id, "status": "CANONICAL"}

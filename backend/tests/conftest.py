@@ -8,8 +8,12 @@ from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, Asyn
 
 # Configure before application imports instantiate settings and provider singletons.
 os.environ["MARKET_DATA_PROVIDER"] = "benchmark_fixture"
+os.environ["MARKET_DATA_USAGE"] = "private"
+os.environ["REDIS_URL"] = "redis://127.0.0.1:1/0"
 os.environ["SMTP_HOST"] = ""
 os.environ["AI_API_KEY"] = ""
+os.environ["MARKETAUX_API_KEY"] = ""
+os.environ["FMP_API_KEY"] = ""
 os.environ["FINBERT_MODEL_PATH"] = ""
 os.environ["PREDICTION_ARTIFACT_DIR"] = ""
 os.environ["DEBUG"] = "false"

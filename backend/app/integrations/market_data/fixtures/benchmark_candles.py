@@ -1,8 +1,7 @@
 """
-Recorded Benchmark Historical Candle Series.
-Provides authentic, deterministic historical price bars for all supported instruments.
-Contains strictly NO random walks, NO synthetic noise, and NO cross-symbol mixing.
-All data is explicitly marked as HISTORICAL.
+Deterministic development chart candles derived from catalog trajectory factors.
+These are synthetic fixtures, not verified recorded exchange observations.
+They never establish corporate-action adjustment or real model performance.
 """
 
 from datetime import datetime, timedelta, timezone
@@ -379,4 +378,8 @@ def generate_benchmark_candles(symbol: str, timeframe: str = "1D") -> List[Dict[
         candles[-1]["close"] = close_price
         candles[-1]["high"] = max(candles[-1]["high"], close_price)
 
+    for row in candles:
+        row["data_status"] = "DEVELOPMENT DATA"
+        row["source"] = "Benchmark Development Fixture"
+        row["adjustment_status"] = "FIXTURE_NO_CORPORATE_ACTIONS"
     return candles

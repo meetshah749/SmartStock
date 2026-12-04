@@ -2,6 +2,7 @@ from fastapi.testclient import TestClient
 import pytest
 
 import app.services.assistant_service as assistant
+from app.integrations import research_ai
 from app.core.config import settings
 from app.main import app
 
@@ -103,7 +104,7 @@ async def test_configured_model_receives_general_questions(monkeypatch):
             return MockResponse()
 
     monkeypatch.setattr(settings, "AI_API_KEY", "test-key")
-    monkeypatch.setattr(assistant.httpx, "AsyncClient", MockAsyncClient)
+    monkeypatch.setattr(research_ai.httpx, "AsyncClient", MockAsyncClient)
 
     response = client.post(
         "/api/v1/assistant/chat",

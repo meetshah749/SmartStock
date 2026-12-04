@@ -143,6 +143,7 @@ async def test_saved_screens_are_owned_and_missing_metrics_never_match():
 async def test_alert_initial_baseline_concurrent_crossing_dedup_and_preferences(monkeypatch):
     now = datetime.now(timezone.utc) - timedelta(seconds=30)
     quote = {
+        "symbol": "TCS", "exchange": "NSE",
         "price": 90,
         "currency": "INR",
         "source": "Explicit mock payload",

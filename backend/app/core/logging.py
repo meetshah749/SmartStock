@@ -13,6 +13,10 @@ def setup_logging() -> logging.Logger:
         datefmt="%Y-%m-%d %H:%M:%S",
         handlers=[logging.StreamHandler(sys.stdout)],
     )
+    # Provider APIs may require query-string credentials. HTTP debug/info logging
+    # would reveal full URLs, including signed sockets or tokens.
+    for name in ("httpx", "httpcore", "httpx2", "httpcore2", "websockets"):
+        logging.getLogger(name).setLevel(logging.WARNING)
 
     logger = logging.getLogger("smartstock")
     logger.setLevel(log_level)

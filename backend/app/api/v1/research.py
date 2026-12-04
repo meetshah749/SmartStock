@@ -8,9 +8,40 @@ from app.core.security import get_current_active_user
 from app.database.session import get_async_db
 from app.models.users import User
 from app.schemas.research import ArticleImport, StatementImport
-from app.services import intelligence_service, prediction_service, research_service
+from app.services import (
+    document_service,
+    intelligence_service,
+    prediction_service,
+    research_service,
+)
 
 router = APIRouter(prefix="/research", tags=["Sourced research"])
+
+
+@router.post("/{symbol}/sync-news")
+async def sync_news(
+    symbol: str,
+    exchange: Literal["NSE", "BSE"] = "NSE",
+    user: User = Depends(get_current_active_user),
+    db: AsyncSession = Depends(get_async_db),
+):
+    from app.integrations.marketaux import synchronize
+    from app.services.research_service import resolve_instrument
+
+    instrument = await resolve_instrument(db, symbol, exchange)
+    return await synchronize(db, user, instrument.symbol, exchange)
+
+
+@router.get("/{symbol}/shareholding")
+async def shareholding(
+    symbol: str,
+    exchange: Literal["NSE", "BSE"] = "NSE",
+    as_of: datetime | None = None,
+    include_fixtures: bool = False,
+    user: User = Depends(get_current_active_user),
+    db: AsyncSession = Depends(get_async_db),
+):
+    return await document_service.shareholdings(db, user, symbol, exchange, as_of, include_fixtures)
 
 
 @router.post("/statements", status_code=201)

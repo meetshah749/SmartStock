@@ -21,16 +21,21 @@ async def owned(db, model, user, row_id):
 
 
 @router.post("/screener")
-async def screen(payload: ScreenFilters, user: User = Depends(get_current_active_user)):
-    return await screener_service.screen(payload)
+async def screen(
+    payload: ScreenFilters,
+    user: User = Depends(get_current_active_user),
+    db: AsyncSession = Depends(get_async_db),
+):
+    return await screener_service.screen(payload, db, user)
 
 
 @router.get("/compare")
 async def compare(
     symbols: str = Query(min_length=3, max_length=500),
     user: User = Depends(get_current_active_user),
+    db: AsyncSession = Depends(get_async_db),
 ):
-    return await screener_service.compare(symbols.split(","))
+    return await screener_service.compare(symbols.split(","), db, user)
 
 
 @router.get("/screens")
@@ -87,6 +92,7 @@ async def alerts(
             "exchange": item.exchange,
             "instrument_id": item.id,
             "direction": row.direction,
+            "metric": row.metric,
             "threshold": row.threshold_paise / 100,
             "enabled": row.enabled,
             "last_quote_timestamp": row.last_quote_timestamp,

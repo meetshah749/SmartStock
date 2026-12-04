@@ -30,10 +30,11 @@ async def check_health(db: AsyncSession) -> Dict[str, Any]:
             )
             overall_healthy = False
     except Exception as e:
-        logger.warning(f"Health check DB warning: {str(e)}")
+        overall_healthy = False
+        logger.warning("Health check DB warning: %s", type(e).__name__)
         components["database"] = ComponentStatus(
             status="degraded",
-            details=f"Database connectivity warning/fallback: {str(e)}",
+            details="Database connectivity unavailable; no fallback data was selected",
         )
 
     # 2. Redis Check
@@ -41,22 +42,38 @@ async def check_health(db: AsyncSession) -> Dict[str, Any]:
         import redis.asyncio as aioredis
 
         r = aioredis.from_url(settings.REDIS_URL, socket_timeout=1.0)
-        await r.ping()
-        await r.aclose()
+        try:
+            await r.ping()
+        finally:
+            await r.aclose()
         components["redis"] = ComponentStatus(
             status="healthy",
             details="Redis cache ping successful",
         )
-    except Exception as e:
+    except Exception:
         components["redis"] = ComponentStatus(
             status="unconfigured",
-            details=f"Redis cache unreachable or optional fallback: {str(e)}",
+            details="Optional Redis cache is unavailable; no credentials are disclosed",
         )
 
     # 3. Market Data Service Check
+    from app.services.market_data_service import get_market_provider
+
+    provider = get_market_provider()
+    reason = getattr(provider, "disabled_reason", lambda: None)()
+    fixture = settings.MARKET_DATA_PROVIDER == "benchmark_fixture"
     components["market_data_provider"] = ComponentStatus(
-        status="healthy",
-        details=f"Configured provider: {settings.MARKET_DATA_PROVIDER}",
+        status="unconfigured"
+        if reason
+        else "development_data"
+        if fixture
+        else "configured_not_live_verified",
+        details=reason
+        or (
+            "Explicit DEVELOPMENT DATA; no live-provider acceptance"
+            if fixture
+            else f"Selected provider: {settings.MARKET_DATA_PROVIDER}; live acceptance is separate"
+        ),
     )
 
     return {

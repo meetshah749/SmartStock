@@ -1,4 +1,4 @@
-"""One bounded authorized alert/delivery sweep; schedule externally if desired."""
+"""Bounded authorized alert/delivery sweeps; optional explicit long-running watch."""
 
 import argparse
 import asyncio
@@ -31,9 +31,28 @@ async def run(user_id, email):
         await close_market_provider()
 
 
+async def watch(user_id, email, interval):
+    while True:
+        await run(user_id, email)
+        await asyncio.sleep(interval)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--user-id", required=True)
     parser.add_argument("--deliver-email", action="store_true")
+    parser.add_argument(
+        "--watch", action="store_true", help="Continue bounded sweeps until interrupted"
+    )
+    parser.add_argument("--interval-seconds", type=int, default=60)
     args = parser.parse_args()
-    asyncio.run(run(args.user_id, args.deliver_email))
+    if not 30 <= args.interval_seconds <= 3600:
+        parser.error("Watch interval must be between 30 and 3600 seconds")
+    try:
+        asyncio.run(
+            watch(args.user_id, args.deliver_email, args.interval_seconds)
+            if args.watch
+            else run(args.user_id, args.deliver_email)
+        )
+    except KeyboardInterrupt:
+        pass

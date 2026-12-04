@@ -7,12 +7,12 @@ from decimal import Decimal
 from typing import Any
 from uuid import uuid4
 
-import httpx
 from fastapi import HTTPException
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
+from app.integrations.market_data.benchmark_provider import FallbackBenchmarkProvider
 from app.integrations.market_data.upstox_provider import UpstoxProvider
 from app.integrations.market_data.yahoo_provider import YahooFinanceProvider
 from app.models.backtesting import BacktestRun
@@ -93,10 +93,25 @@ def _serialize_strategy(config) -> dict[str, Any]:
 
 
 async def _fetch_daily_history(
-    symbol: str, exchange: str | None, start_date, end_date, *, allow_unverified_adjustment=False
+    symbol: str,
+    exchange: str | None,
+    start_date,
+    end_date,
+    *,
+    allow_unverified_adjustment=False,
+    allow_development_data=False,
 ) -> tuple[list[dict[str, Any]], str]:
     provider = get_market_provider()
     provider_name = provider.provider_name()
+    if (
+        isinstance(provider, FallbackBenchmarkProvider)
+        and allow_development_data
+        and settings.ENVIRONMENT != "production"
+        and settings.MARKET_DATA_USAGE == "private"
+    ):
+        from app.integrations.market_data.fixtures.lab_candles import lab_fixture
+
+        return lab_fixture(symbol, exchange, start_date, end_date)
     if not isinstance(provider, (YahooFinanceProvider, UpstoxProvider)):
         raise HTTPException(
             status_code=503,
@@ -250,6 +265,7 @@ async def run_historical_backtest(
         payload.start_date,
         payload.end_date,
         allow_unverified_adjustment=payload.allow_unverified_adjustment,
+        allow_development_data=payload.allow_development_data,
     )
     session_zone = timezone(timedelta(hours=5, minutes=30))
     start_dt = datetime.combine(payload.start_date, time.min, tzinfo=session_zone)
@@ -297,6 +313,7 @@ async def run_historical_backtest(
             payload.start_date,
             payload.end_date,
             allow_unverified_adjustment=payload.allow_unverified_adjustment,
+            allow_development_data=payload.allow_development_data,
         )
         benchmark_rows = [
             row
@@ -304,6 +321,16 @@ async def run_historical_backtest(
             if start_dt <= row["timestamp"] < end_dt
         ]
         if len(benchmark_rows) >= 2 and benchmark_rows[0]["close"] > 0:
+            strategy_days = {
+                point["date"]
+                for point in result["equity_curve"]
+                if point.get("phase") != "initial_capital"
+            }
+            benchmark_days = {row["timestamp"].date().isoformat() for row in benchmark_rows}
+            if strategy_days != benchmark_days:
+                raise ValueError(
+                    "Benchmark and strategy sessions do not match; no forward-filled comparison"
+                )
             base_close = benchmark_rows[0]["close"]
             benchmark_map = {
                 row["timestamp"].date().isoformat(): float(initial_capital)
@@ -316,28 +343,23 @@ async def run_historical_backtest(
                 "initial_capital": float(initial_capital),
                 "final_value": round(benchmark_final, 2),
                 "total_return_pct": round((benchmark_final / float(initial_capital) - 1) * 100, 4),
-                "method": "NIFTY 50 price-index return; scaled to initial capital, no investable units or trading costs assumed.",
+                "method": "Hypothetical NIFTY-labelled development baseline; not observed index returns."
+                if benchmark_candles[0].get("data_status") == "DEVELOPMENT DATA"
+                else "NIFTY 50 price-index return; scaled to initial capital, no investable units or trading costs assumed.",
             }
     except (HTTPException, ValueError) as exc:
+        benchmark_map = {}
+        benchmark_metrics = None
         logger.info("NIFTY 50 benchmark unavailable for this period: %s", exc)
 
     baseline_map = {item["date"]: item["portfolio_value"] for item in baseline["equity_curve"]}
-    benchmark_dates = sorted(benchmark_map)
-    benchmark_cursor = 0
-    benchmark_last_value: float | None = None
     for point in result["equity_curve"]:
         if point.get("phase") == "initial_capital":
             point["buy_hold_value"] = float(initial_capital)
             point["benchmark_value"] = float(initial_capital) if benchmark_metrics else None
             continue
         point["buy_hold_value"] = baseline_map.get(point["date"])
-        while (
-            benchmark_cursor < len(benchmark_dates)
-            and benchmark_dates[benchmark_cursor] <= point["date"]
-        ):
-            benchmark_last_value = benchmark_map[benchmark_dates[benchmark_cursor]]
-            benchmark_cursor += 1
-        point["benchmark_value"] = benchmark_last_value
+        point["benchmark_value"] = benchmark_map.get(point["date"])
 
     strategy_return = result["metrics"]["total_return_pct"]
     buy_hold_return = baseline["metrics"]["total_return_pct"]
@@ -386,6 +408,8 @@ async def run_historical_backtest(
         strategy_comparison.sort(key=lambda row: row["return_pct"], reverse=True)
 
     response_data = {
+        "request": payload.model_dump(mode="json"),
+        "schema_version": 2,
         "backtest_id": str(uuid4()),
         "symbol": market_symbol,
         "strategy": strategy,
@@ -415,9 +439,22 @@ async def run_historical_backtest(
         "data": {
             **result["data"],
             "provider": candles[0]["source"],
-            "source": candles[0]["source"] + " historical OHLCV",
-            "status": "HISTORICAL",
-            "price_adjustment": "Provider auto-adjusted; corporate actions are provider-reported"
+            "source": candles[0]["source"]
+            + (
+                " hypothetical OHLCV"
+                if candles[0].get("data_status") == "DEVELOPMENT DATA"
+                else " historical OHLCV"
+            ),
+            "status": "DEVELOPMENT DATA"
+            if candles[0].get("data_status") == "DEVELOPMENT DATA"
+            else "HISTORICAL",
+            "is_fixture": candles[0].get("data_status") == "DEVELOPMENT DATA",
+            "fixture_notice": "Hypothetical deterministic weekday calendar, not exchange sessions or observed prices. Never predictive quality evidence."
+            if candles[0].get("data_status") == "DEVELOPMENT DATA"
+            else None,
+            "price_adjustment": "DEVELOPMENT FIXTURE: no real corporate actions or observed returns"
+            if candles[0].get("data_status") == "DEVELOPMENT DATA"
+            else "Provider auto-adjusted; corporate actions are provider-reported"
             if all(row.get("adjustment_status") == "PROVIDER_AUTO_ADJUSTED" for row in candles)
             else "UNVERIFIED: exploratory price-only simulation; corporate actions can distort returns",
             "unverified_adjustment_allowed": payload.allow_unverified_adjustment,
@@ -426,9 +463,13 @@ async def run_historical_backtest(
                 "end": payload.end_date.isoformat(),
             },
             "warmup_days": 450,
+            "benchmark_alignment": "Exact matching session set; no forward fill. Nifty is a price-index comparison, not total return or an investable after-cost strategy.",
+            "benchmark_method_version": "exact-session-v2",
             "retrieved_at": datetime.now(timezone.utc).isoformat(),
         },
-        "notice": "Historical simulation only. Past backtest performance does not guarantee future results.",
+        "notice": "DEVELOPMENT DATA: hypothetical simulation, not observed investment performance or predictive evidence."
+        if candles[0].get("data_status") == "DEVELOPMENT DATA"
+        else "Historical simulation only. Past backtest performance does not guarantee future results.",
     }
     db.add(
         BacktestRun(
@@ -468,67 +509,26 @@ async def analyze_backtest(
             "backtest_id": result.get("backtest_id"),
             "mode": "deterministic explanation of server-calculated metrics",
         }
-    grounded = {
-        "symbol": result["symbol"],
-        "strategy": result["strategy"],
-        "period": result.get("period") or result.get("data", {}).get("requested_period"),
-        "metrics": metrics,
-        "comparison": result.get("comparison"),
-        "trade_count": len(result.get("trades", [])),
-        "best_and_worst_trade_records": sorted(
-            [trade for trade in result.get("trades", []) if trade.get("realized_pnl") is not None],
-            key=lambda trade: trade["realized_pnl"],
-        )[:1]
-        + sorted(
-            [trade for trade in result.get("trades", []) if trade.get("realized_pnl") is not None],
-            key=lambda trade: trade["realized_pnl"],
-            reverse=True,
-        )[:1],
-    }
-    system = (
-        "You explain historical backtests using only the supplied, server-calculated values. Never calculate, alter, infer, or invent financial metrics or missing periods. "
-        "Use these exact headings: Overall Assessment; What Worked; Risk; Weaknesses; Important Observations; Final Assessment. "
-        "Explain observations only where supported by the supplied data; if timing or strongest/weakest periods are not provided, say that they are unavailable. "
-        "Use cautious phrases such as historically and under these assumptions. Never say buy this stock, guarantee profits, or claim future performance. "
-        "Always end with: Past backtest performance does not guarantee future results. This is not financial advice."
+    from app.integrations.research_ai import select_facts
+
+    facts = {f"metrics.{key}": value for key, value in metrics.items()}
+    facts.update({f"comparison.{key}": value for key, value in comparison.items()})
+    selected = await select_facts(
+        "Explain the historical return, drawdown, trading costs and benchmark comparison", facts
     )
-    try:
-        async with httpx.AsyncClient(timeout=30) as client:
-            response = await client.post(
-                f"{settings.AI_BASE_URL.rstrip('/')}/chat/completions",
-                headers={"Authorization": f"Bearer {settings.AI_API_KEY}"},
-                json={
-                    "model": settings.AI_MODEL,
-                    "temperature": 0.2,
-                    "max_tokens": 700,
-                    "messages": [
-                        {"role": "system", "content": system},
-                        {
-                            "role": "user",
-                            "content": f"Explain these verified backtest results using the required headings. Do not recalculate them:\n{grounded}",
-                        },
-                    ],
-                },
-            )
-            response.raise_for_status()
-            analysis = response.json()["choices"][0]["message"]["content"]
-            if not isinstance(analysis, str) or not analysis.strip():
-                raise ValueError("The AI provider returned an empty analysis.")
-    except (httpx.HTTPError, KeyError, IndexError, TypeError, ValueError) as exc:
-        logger.exception("Backtest AI analysis failed for user %s", current_user.id)
-        raise HTTPException(
-            status_code=502, detail="SmartStock AI could not analyze this result right now."
-        ) from exc
-    analysis = analysis.strip()
-    required_notice = (
-        "Past backtest performance does not guarantee future results. This is not financial advice."
-    )
-    if required_notice not in analysis:
-        analysis = f"{analysis}\n\n{required_notice}"
+    analysis = _metrics_based_analysis(result, metrics, comparison)
+    if selected["selected"]:
+        analysis += "\n\nCited saved fields:\n" + "\n".join(
+            f"{key}: {facts[key]}" for key in selected["selected"]
+        )
     return {
         "analysis": analysis,
         "backtest_id": result.get("backtest_id"),
-        "mode": "AI explanation of server-calculated metrics",
+        "mode": "AI explanation of server-calculated metrics"
+        if selected["selected"]
+        else "deterministic explanation of server-calculated metrics",
+        "ai_status": selected["status"],
+        "source_fields": selected["selected"],
     }
 
 

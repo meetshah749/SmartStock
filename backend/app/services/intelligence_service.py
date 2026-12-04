@@ -2,9 +2,11 @@
 
 import asyncio
 import hashlib
+import json
 import re
 from datetime import datetime, timedelta, timezone
 from functools import lru_cache
+from pathlib import Path
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from fastapi import HTTPException
@@ -44,6 +46,19 @@ def finbert_pipeline():
         return None
     from transformers import AutoModelForSequenceClassification, AutoTokenizer, pipeline
 
+    root = Path(settings.FINBERT_MODEL_PATH)
+    provenance = json.loads((root / "provenance.json").read_text(encoding="utf-8"))
+    expected = (
+        provenance.get("sha256")
+        or provenance.get("model_sha256")
+        or provenance.get("checksums", {}).get("model.safetensors")
+    )
+    if (
+        provenance.get("revision") != settings.FINBERT_REVISION
+        or hashlib.sha256((root / "model.safetensors").read_bytes()).hexdigest() != expected
+    ):
+        raise ValueError("Local FinBERT provenance/checksum mismatch")
+
     tokenizer = AutoTokenizer.from_pretrained(
         settings.FINBERT_MODEL_PATH, local_files_only=True, trust_remote_code=False
     )
@@ -67,14 +82,43 @@ async def sentiment(text):
         scores = {item["label"].lower(): float(item["score"]) for item in raw}
         if set(scores) != {"positive", "neutral", "negative"}:
             return None
+        evaluation = None
+        if settings.FINBERT_EVALUATION_PATH:
+            try:
+                evidence = json.loads(
+                    Path(settings.FINBERT_EVALUATION_PATH).read_text(encoding="utf-8")
+                )
+                if (
+                    evidence.get("model_revision") == settings.FINBERT_REVISION
+                    and evidence.get("is_fixture") is False
+                    and evidence.get("observations", 0) >= 100
+                ):
+                    evaluation = {
+                        key: evidence[key]
+                        for key in [
+                            "dataset_version",
+                            "observations",
+                            "balanced_accuracy",
+                            "macro_f1",
+                            "log_loss",
+                            "evaluation_scope",
+                        ]
+                    }
+            except (OSError, ValueError, KeyError):
+                pass
         return {
             "model": "ProsusAI/finbert",
             "revision": settings.FINBERT_REVISION,
             "scores": scores,
             "label": max(scores, key=scores.get),
             "score": scores["positive"] - scores["negative"],
-            "status": "MODEL_INFERENCE_UNEVALUATED",
-            "notice": "Model output; Indian-company sentiment evaluation is not yet verified",
+            "status": "RETROSPECTIVE_BENCHMARK_EVALUATED"
+            if evaluation
+            else "MODEL_INFERENCE_UNEVALUATED",
+            "evaluation": evaluation,
+            "notice": "Headline-level model interpretation, not human ground truth or entity-specific sentiment. Retrospective benchmark does not certify current Indian-news quality."
+            if evaluation
+            else "Model output; Indian-company sentiment evaluation is not yet verified",
         }
 
     try:

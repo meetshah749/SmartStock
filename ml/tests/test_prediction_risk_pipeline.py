@@ -7,6 +7,32 @@ from smartstock_ml.predictions import features, infer, labelled_rows, temporal_s
 from smartstock_ml.risk import scenario
 
 
+def test_walk_forward_purges_labels_at_every_boundary():
+    from smartstock_ml.predictions import walk_forward_splits
+
+    for horizon in [1, 5, 20]:
+        folds = walk_forward_splits(labelled_rows(synthetic_history(), horizon))
+        assert len(folds) == 3
+        for train, calibration, test in folds:
+            assert max(row["label_end_index"] for row in train) < calibration[0]["index"]
+            assert max(row["label_end_index"] for row in calibration) < test[0]["index"]
+        assert folds[0][0][-1]["index"] < folds[-1][0][-1]["index"]
+
+
+def test_model_development_rejects_fmp_even_when_claimed_adjusted(tmp_path):
+    with pytest.raises(ValueError, match="FMP"):
+        train_dataset(
+            {
+                "source": "FinancialModelingPrep",
+                "adjustment_status": "PROVIDER_AUTO_ADJUSTED",
+                "instrument_id": "NSE:test",
+                "is_fixture": False,
+                "history": [],
+            },
+            tmp_path,
+        )
+
+
 def synthetic_history(length=700):
     result = []
     price = 100

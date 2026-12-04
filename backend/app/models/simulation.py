@@ -54,3 +54,17 @@ class EquitySnapshot(BaseModel):
         String(36), ForeignKey("users.id", ondelete="CASCADE"), index=True
     )
     data: Mapped[dict[str, Any]] = mapped_column(JSON)
+
+
+class HoldingIdentity(BaseModel):
+    __tablename__ = "holding_identities"
+    __table_args__ = (
+        UniqueConstraint("portfolio_id", "instrument_id", name="uq_holding_canonical_instrument"),
+    )
+    holding_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("holdings.id", ondelete="CASCADE"), unique=True
+    )
+    portfolio_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("portfolios.id", ondelete="CASCADE")
+    )
+    instrument_id: Mapped[str] = mapped_column(String(36), ForeignKey("instruments.id"))
