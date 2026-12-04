@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { csvText } from "../lib/csv";
 
 // All market values and accounts here are explicit test simulations. No live API
 // writes, production database, provider credentials or email delivery are used.
@@ -34,6 +35,17 @@ const user = {
 async function fixtureApi(page: Page) {
   await page.route("**/api/v1/**", async (route) => {
     const path = new URL(route.request().url()).pathname;
+    // New sourced-workspace routes need their actual envelopes. Returning [] for
+    // an object contract crashes the authenticated research component.
+    if (path.startsWith("/api/v1/research/")) {
+      const data = path.endsWith("/statements") ? { statements: [] }
+        : path.endsWith("/news") ? { articles: [] }
+        : path.endsWith("/peers") ? { symbols: [] }
+        : path.endsWith("/intelligence") ? { score: null, coverage: 0, status: "UNAVAILABLE", methodology: "Explicit test fixture: no sourced inputs." }
+        : { status: "UNAVAILABLE", notice: "No trained fixture model" };
+      await route.fulfill({ json: data });
+      return;
+    }
     if (path.endsWith("/prediction")) {
       await route.fulfill({
         status: 503,
@@ -41,7 +53,7 @@ async function fixtureApi(page: Page) {
       });
       return;
     }
-    const data = path.endsWith("/stocks/indices")
+    const data = path.endsWith("/wallet/balance") ? { balance_paise: 50000, currency: "INR" } : path.endsWith("/stocks/indices")
       ? [index]
       : path.endsWith("/stocks/search")
         ? [stock]
@@ -89,6 +101,11 @@ async function fixtureApi(page: Page) {
 
 test.beforeEach(async ({ page }) => {
   await fixtureApi(page);
+});
+
+test("CSV export escapes quoted text and formula-like cells while retaining numeric debits", () => {
+  expect(csvText([["=1+1", 'contains,"quote"', -1.25, null]])).toBe('"\'=1+1","contains,""quote""",-1.25,""');
+  expect(csvText([["\t@fixture", "safe"], ["next", 0]])).toBe('"\'\t@fixture","safe"\r\n"next",0');
 });
 
 test("overview exposes the three existing tasks and provider provenance", async ({
@@ -379,4 +396,124 @@ test("research and portfolio show unavailable states rather than fabricated metr
   await page.goto("/portfolio");
   await expect(page.getByText("Portfolio unavailable", { exact: true })).toBeVisible();
   await expect(page.getByText("Portfolio Net Worth", { exact: true })).toBeHidden();
+});
+
+test("research indicators disclose warmup and reject misaligned snapshots", async ({ page }, testInfo) => {
+  const timestamp = "2026-12-03T09:15:00+05:30";
+  await page.route("**/api/v1/stocks/TCS/prices?*", route => route.fulfill({ json: [
+    { timestamp, time_label: "Fixture session", open: 100, high: 102, low: 98, close: 100, volume: 10 },
+  ] }));
+  let aligned = true;
+  await page.route("**/api/v1/stocks/TCS/indicators?*", route => route.fulfill({ json: {
+    timestamps: [aligned ? timestamp : "2026-12-02T09:15:00+05:30"],
+    indicators: { latest: { atr14: 4, bollinger_lower: 90, bollinger_upper: 110, session_vwap: null },
+      methodology: { atr: "Wilder smoothing; 14 bars", bollinger: "20 bars; population standard deviation", vwap: "Unavailable: daily bars cannot establish session VWAP" } },
+  } }));
+  await page.goto("/stocks/TCS");
+  const metrics = page.getByRole("definition");
+  await expect(metrics.filter({ hasText: "₹4.00" })).toBeVisible();
+  await expect(page.getByText("₹90.00 / ₹110.00", { exact: true })).toBeVisible();
+  await page.getByText("Indicator methodology", { exact: true }).click();
+  await expect(page.getByText(/daily bars cannot establish session VWAP/)).toBeVisible();
+  for (const width of [390, 768, 1440]) {
+    await page.setViewportSize({ width, height: 1000 });
+    for (const theme of ["light", "dark"]) {
+      if (!(await page.locator("html").getAttribute("class"))?.split(" ").includes(theme))
+        await page.getByRole("button", { name: "Toggle Theme" }).click();
+      await expect(page.locator("html")).toHaveClass(new RegExp(theme));
+      await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      await page.screenshot({ path: testInfo.outputPath(`research-${theme}-${width}.png`), fullPage: true });
+    }
+  }
+  aligned = false;
+  await page.getByRole("button", { name: "1W", exact: true }).click();
+  await expect(page.getByText("₹90.00 / ₹110.00", { exact: true })).toBeHidden();
+  await expect(page.getByText("Unavailable / Unavailable", { exact: true })).toBeVisible();
+});
+
+test("research accepts a valid price without previous close and retries provider failure", async ({ page }) => {
+  let available = false;
+  await page.route("**/api/v1/stocks/TCS", route => available
+    ? route.fulfill({ json: { ...stock, quote: { ...stock, change: null, change_percent: null } } })
+    : route.fulfill({ status: 503, json: { detail: "Explicit fixture outage" } }));
+  const errors: string[] = [];
+  page.on("pageerror", error => errors.push(error.message));
+  await page.goto("/stocks/TCS");
+  await expect(page.getByText("Stock data unavailable", { exact: true })).toBeVisible();
+  available = true;
+  await page.getByRole("button", { name: "Try again", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "TCS", exact: true })).toBeVisible();
+  await expect(page.getByText("Session change unavailable", { exact: true })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("wallet failure and holdings failure never become invented balances or empty holdings", async ({ page }) => {
+  await page.addInitScript(value => {
+    localStorage.setItem("smartstock_access_token", "simulated-test-token");
+    localStorage.setItem("smartstock_user", JSON.stringify(value));
+  }, user);
+  await page.route("**/api/v1/wallet/balance", route => route.fulfill({ status: 503, json: { detail: "Explicit fixture failure" } }));
+  await page.goto("/wallet");
+  await expect(page.getByText("Wallet unavailable", { exact: true })).toBeVisible();
+  await expect(page.getByText("Available Demo Cash", { exact: true })).toBeHidden();
+  await page.route("**/api/v1/portfolio/holdings", route => route.fulfill({ status: 503, json: {} }));
+  await page.goto("/portfolio");
+  await expect(page.getByText("Portfolio unavailable", { exact: true })).toBeVisible();
+  await expect(page.getByText(/You do not have any active stock holdings/)).toBeHidden();
+});
+
+test("an ambiguous order retry keeps its idempotency key", async ({ page }) => {
+  await page.addInitScript(value => {
+    localStorage.setItem("smartstock_access_token", "simulated-test-token");
+    localStorage.setItem("smartstock_user", JSON.stringify(value));
+  }, user);
+  const keys: string[] = [];
+  await page.route("**/api/v1/orders/buy", async route => {
+    keys.push(route.request().headers()["idempotency-key"]);
+    if (keys.length === 1) await route.abort("failed");
+    else await route.fulfill({ status: 201, json: { id: "explicit-fixture-order" } });
+  });
+  await page.goto("/stocks/TCS");
+  await page.getByRole("button", { name: "Virtual Buy", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Virtual buy order for TCS" });
+  await dialog.getByRole("button", { name: "Confirm Virtual BUY" }).click();
+  await expect(dialog.getByRole("alert")).toBeVisible();
+  await dialog.getByRole("button", { name: "Confirm Virtual BUY" }).click();
+  await expect(dialog).toBeHidden();
+  expect(keys).toHaveLength(2);
+  expect(keys[0]).toBeTruthy();
+  expect(keys[1]).toBe(keys[0]);
+});
+
+test("backtesting requires an explicit opt-in for unverified price adjustment", async ({ page }, testInfo) => {
+  await page.addInitScript(value => {
+    localStorage.setItem("smartstock_access_token", "simulated-test-token");
+    localStorage.setItem("smartstock_user", JSON.stringify(value));
+  }, user);
+  const requests: boolean[] = [];
+  await page.route("**/api/v1/backtesting/run", route => {
+    requests.push(route.request().postDataJSON().allow_unverified_adjustment);
+    return route.fulfill({ status: 422, json: { detail: "Explicit fixture: corporate-action adjustment is unverified" } });
+  });
+  await page.goto("/backtesting");
+  await page.getByPlaceholder(/Search TCS/).fill("TCS");
+  await page.getByRole("button").filter({ hasText: "Tata Consultancy Services (test fixture)" }).click();
+  const optIn = page.getByRole("checkbox", { name: /Allow unverified corporate-action adjustment/ });
+  await expect(optIn).not.toBeChecked();
+  await page.getByRole("button", { name: /Run Backtest/i }).click();
+  await expect(page.getByRole("main").getByRole("alert")).toContainText("adjustment is unverified");
+  await optIn.check();
+  await page.getByRole("button", { name: /Run Backtest/i }).click();
+  await expect.poll(() => requests.length).toBe(2);
+  expect(requests).toEqual([false, true]);
+  for (const width of [390, 768, 1440]) {
+    await page.setViewportSize({ width, height: 1000 });
+    for (const theme of ["light", "dark"]) {
+      if (!(await page.locator("html").getAttribute("class"))?.split(" ").includes(theme))
+        await page.getByRole("button", { name: "Toggle Theme" }).click();
+      await expect(page.locator("html")).toHaveClass(new RegExp(theme));
+      await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      await page.screenshot({ path: testInfo.outputPath(`lab-${theme}-${width}.png`), fullPage: true });
+    }
+  }
 });

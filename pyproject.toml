@@ -2,7 +2,7 @@
 target-version = "py311"
 line-length = 100
 src = ["backend", "ml/src"]
-extend-exclude = ["backend/alembic/versions"]
+extend-exclude = ["backend/alembic/versions", "backend/app/integrations/market_data/upstox_proto"]
 
 [tool.ruff.lint]
 select = ["E4", "E9", "F", "I"]
@@ -10,3 +10,9 @@ select = ["E4", "E9", "F", "I"]
 [tool.ruff.lint.per-file-ignores]
 # Test environment must be set before importing settings or the application.
 "backend/tests/conftest.py" = ["E402"]
+
+[tool.pytest.ini_options]
+addopts = "--import-mode=importlib"
+pythonpath = ["backend"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"

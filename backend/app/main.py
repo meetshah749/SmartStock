@@ -10,6 +10,7 @@ from app.core.config import settings
 from app.core.logging import logger
 from app.database.schema import ensure_db_schema
 from app.database.session import async_engine
+from app.integrations.market_data.errors import ProviderUnavailable
 from app.services.market_data_service import close_market_provider
 
 
@@ -60,6 +61,11 @@ async def global_exception_handler(request: Request, exc: Exception):
 
 
 app.include_router(api_router, prefix=settings.API_V1_STR)
+
+
+@app.exception_handler(ProviderUnavailable)
+async def provider_unavailable_handler(request: Request, exc: ProviderUnavailable):
+    return JSONResponse(status_code=503, content={"detail": str(exc), "code": exc.code})
 
 
 @app.get("/", include_in_schema=False)

@@ -8,6 +8,7 @@ import {
 import { MarketIndicesBar } from "@/components/market/MarketIndicesBar";
 import { StockSearch } from "@/components/market/StockSearch";
 import { MarketNewsFeed } from "@/components/market/MarketNewsFeed";
+import { DiscoveryOverview } from "@/components/market/DiscoveryOverview";
 
 const tasks = [
   {
@@ -86,6 +87,7 @@ export default function HomePage() {
         </div>
       </section>
       <MarketNewsFeed />
+      <DiscoveryOverview />
     </div>
   );
 }

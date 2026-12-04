@@ -2,6 +2,7 @@
 
 from typing import Any
 
+from fastapi import HTTPException
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -15,13 +16,15 @@ async def get_wallet_balance(current_user: User, db: AsyncSession) -> Any:
     res = await db.execute(stmt)
     wallet = res.scalar_one_or_none()
 
-    balance_paise = wallet.balance_paise if wallet else 50000
+    if wallet is None:
+        raise HTTPException(503, "Wallet unavailable; no substitute balance was used")
+    balance_paise = wallet.balance_paise
 
     return {
         "user_id": current_user.id,
         "balance_paise": balance_paise,
         "balance_rupees": round(balance_paise / 100.0, 2),
-        "currency": wallet.currency if wallet else "INR",
+        "currency": wallet.currency,
     }
 
 
@@ -30,7 +33,7 @@ async def get_wallet_ledger(current_user: User, db: AsyncSession) -> Any:
     wallet = wallet_res.scalar_one_or_none()
 
     if not wallet:
-        return []
+        raise HTTPException(503, "Wallet unavailable; ledger could not be loaded")
 
     stmt = (
         select(WalletLedger)

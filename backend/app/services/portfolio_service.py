@@ -2,6 +2,7 @@
 
 from typing import Any
 
+from fastapi import HTTPException
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -10,14 +11,30 @@ from app.models.users import User
 from app.models.wallets import Wallet
 from app.schemas.trading import HoldingOut, PortfolioSummaryOut
 from app.services.market_data_service import get_market_provider
+from app.services.trading_service import execution_price_paise
 
 market_provider = get_market_provider()
+
+
+async def valuation_quote(symbol):
+    quote = await market_provider.get_stock_quote(symbol)
+    if (
+        not quote
+        or quote.get("currency") != "INR"
+        or quote.get("data_status") in {"STALE", "UNAVAILABLE"}
+    ):
+        raise HTTPException(
+            503, f"Valuation unavailable for {symbol}; no substitute price was used"
+        )
+    return quote, execution_price_paise(quote)
 
 
 async def get_portfolio_summary(current_user: User, db: AsyncSession) -> Any:
     wallet_res = await db.execute(select(Wallet).where(Wallet.user_id == current_user.id))
     wallet = wallet_res.scalar_one_or_none()
-    wallet_balance = (wallet.balance_paise / 100.0) if wallet else 500.0
+    if wallet is None:
+        raise HTTPException(503, "Wallet unavailable; no substitute balance was used")
+    wallet_balance = wallet.balance_paise / 100.0
 
     # 2. Fetch User Portfolio
     port_res = await db.execute(select(Portfolio).where(Portfolio.user_id == current_user.id))
@@ -38,17 +55,19 @@ async def get_portfolio_summary(current_user: User, db: AsyncSession) -> Any:
     hold_res = await db.execute(select(Holding).where(Holding.portfolio_id == portfolio.id))
     holdings = hold_res.scalars().all()
 
-    total_invested = 0.0
-    current_val = 0.0
+    total_invested_paise = 0
+    current_value_paise = 0
+    statuses = set()
 
     for h in holdings:
-        inv = h.total_invested_paise / 100.0
-        total_invested += inv
-        quote = await market_provider.get_stock_quote(h.symbol)
-        curr_price = quote["price"] if quote else (h.avg_buy_price_paise / 100.0)
-        current_val += curr_price * h.quantity
+        total_invested_paise += h.total_invested_paise
+        quote, price_paise = await valuation_quote(h.symbol)
+        current_value_paise += price_paise * h.quantity
+        statuses.add(quote.get("data_status", "UNKNOWN"))
 
-    unrealized_pnl = current_val - total_invested
+    total_invested = total_invested_paise / 100.0
+    current_val = current_value_paise / 100.0
+    unrealized_pnl = (current_value_paise - total_invested_paise) / 100.0
     unrealized_pnl_pct = (unrealized_pnl / total_invested * 100.0) if total_invested > 0 else 0.0
     realized_pnl = portfolio.realized_pnl_paise / 100.0
 
@@ -60,6 +79,7 @@ async def get_portfolio_summary(current_user: User, db: AsyncSession) -> Any:
         realized_pnl_rupees=round(realized_pnl, 2),
         wallet_balance_rupees=round(wallet_balance, 2),
         holdings_count=len(holdings),
+        valuation_status=", ".join(sorted(statuses)) if statuses else "NO_HOLDINGS",
     )
 
 
@@ -75,11 +95,11 @@ async def get_portfolio_holdings(current_user: User, db: AsyncSession) -> Any:
 
     results = []
     for h in holdings:
-        quote = await market_provider.get_stock_quote(h.symbol)
-        curr_price = quote["price"] if quote else (h.avg_buy_price_paise / 100.0)
-        curr_val = curr_price * h.quantity
+        quote, price_paise = await valuation_quote(h.symbol)
+        curr_price = price_paise / 100.0
+        curr_val = price_paise * h.quantity / 100.0
         total_inv = h.total_invested_paise / 100.0
-        unrealized = curr_val - total_inv
+        unrealized = (price_paise * h.quantity - h.total_invested_paise) / 100.0
         unrealized_pct = (unrealized / total_inv * 100.0) if total_inv > 0 else 0.0
 
         results.append(
@@ -96,6 +116,9 @@ async def get_portfolio_holdings(current_user: User, db: AsyncSession) -> Any:
                 current_value_rupees=round(curr_val, 2),
                 unrealized_pnl_rupees=round(unrealized, 2),
                 unrealized_pnl_percent=round(unrealized_pct, 2),
+                source=quote.get("source"),
+                data_status=quote.get("data_status", "UNKNOWN"),
+                quote_timestamp=quote.get("timestamp"),
             )
         )
 

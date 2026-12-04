@@ -11,7 +11,7 @@ class AdminUserOut(BaseModel):
     is_verified: bool
     is_admin: bool
     created_at: Any
-    wallet_balance_rupees: float
+    wallet_balance_rupees: float | None
 
 
 class WalletAdjustRequest(BaseModel):

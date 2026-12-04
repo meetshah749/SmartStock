@@ -1,4 +1,4 @@
-from sqlalchemy import BigInteger, Boolean, ForeignKey, Integer, String
+from sqlalchemy import BigInteger, Boolean, ForeignKey, Integer, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import BaseModel
@@ -70,3 +70,19 @@ class VirtualTrade(BaseModel):
     realized_pnl_paise: Mapped[int] = mapped_column(BigInteger, default=0, nullable=False)
 
     order: Mapped["Order"] = relationship("Order", back_populates="trade")
+
+
+class OrderIntent(BaseModel):
+    __tablename__ = "order_intents"
+    __table_args__ = (UniqueConstraint("user_id", "key", name="uq_order_intent_user_key"),)
+
+    user_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    key: Mapped[str] = mapped_column(String(100), nullable=False)
+    side: Mapped[str] = mapped_column(String(10), nullable=False)
+    symbol: Mapped[str] = mapped_column(String(20), nullable=False)
+    quantity: Mapped[int] = mapped_column(Integer, nullable=False)
+    order_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("orders.id", ondelete="CASCADE"), nullable=False
+    )

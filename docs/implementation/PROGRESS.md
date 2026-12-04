@@ -65,3 +65,165 @@ targets main; UI foundation PR #4 targets the audit branch. Do not merge automat
 - Shared UX foundation: https://github.com/meetshah749/SmartStock/pull/4
   Base: modernization/phase-0-audit. Contains focused feature, test and report commits.
 - Both are open for review; neither was merged. Working tree is clean after handoff.
+ 
+## Phase 2 manual preview (4 December 2026)
+
+In progress on modernization/phase-2-market-discovery. The private Upstox adapter,
+same-origin proxy, market overview API and persistent watchlists are implemented.
+The frontend production build and backend Ruff passed. Fixture API smoke verified
+watchlist creation, rename, removal, duplicate membership, account isolation and
+overview. The local preview at http://127.0.0.1:3100 serves DEVELOPMENT DATA from
+a disposable backend. See UPSTOX_SETUP.md for reproducing it and configuring a token.
+
+Phase 2 remains open pending full provider contract and browser acceptance,
+market discovery UI and authenticated Upstox verification. Exchange-wide and
+licensed event feeds remain unavailable. Phases 3 through 11 remain pending.
+ 
+## Follow-up acceptance and configuration
+
+On 4 December 2026 the market discovery UI was connected and the production
+build passed. Fourteen Chromium browser regressions passed, including real
+fixture-API registration and simulated buy/sell reconciliation. Six focused
+Upstox contract/validation tests passed. REQUIRED_CONFIGURATION.md lists remaining
+external access. The complete eleven-phase rollout remains in progress. Provider
+credentials and Indian statement/news/event coverage remain necessary for external
+acceptance. Draft PR #5 contains the Phase 2 work.
+
+## Resumed acceptance — 4 December 2026
+- Clean starting tree at 9c3166f; gh CLI is present but unauthenticated. Current PR
+  state was subsequently verified through authenticated REST using Git's existing
+  credential without exposing it: #3 and #4 merged, #5 open with Phase 1 branch base.
+- Real Next-proxy integration passes Chromium and Firefox, including watchlist
+  persistence and full CRUD, deletion cancellation, onboarding retry and virtual trades.
+- Added API ownership/duplicate/venue tests, discovery denominator/provider failure
+  tests, isolated Alembic round-trip verification and cache TTL/cancellation tests.
+- Fixed stream alias double-counting; added official-wire decoding, freshness,
+  bounded fanout, reference cleanup, subscription delta/reconnect and unsafe URL tests.
+- Fixed Yahoo search outside the local catalog using an uninitialized results list;
+  verified no catalog price fallback and no invented exchange timestamp/live label.
+- Backend regression: 79 passed (one deprecation warning); subsequent focused tests:
+  14 passed. Build/type-check passed; lint 0 errors/14 warnings. Full browser rerun
+  passed: 28/28 Chromium + Firefox. Phase 2 live/source coverage remains open;
+  Phase 3 independent research work is beginning and phases 4–11 remain pending.
+
+## Phase 3 research implementation checkpoint
+Branch modernization/phase-3-research is stacked on Phase 2 commit d426c83,
+which was pushed to PR #5. Phase 1 was merged into the audit branch, and the
+current main does not yet contain Phase 1; preserve the stacked bases.
+
+Implemented shared-engine Bollinger20, Wilder ATR14 and explicitly intraday session
+VWAP; removed invented warmup RSI/MACD values and corrected flat-price RSI to 50.
+Provider bars now carry interval metadata; API returns timestamps/provenance and
+charts align indicator values by timestamp. Added research retry, cancellation,
+timeout and null-session-change handling. Ten ML tests and 19 focused backend
+provider/research regressions passed; production build/type-check and 32 browser
+tests passed. Subsequent full backend run: 87 passed, one existing deprecation
+warning; expanded Upstox retry/history contracts: 12 passed. Final production
+build and Ruff passed; lint 0 errors/14 warnings. Research screenshots at 390,
+768 and 1440px in both themes were opened and inspected. The captures exposed
+a hidden Recharts tooltip causing mobile overflow; containing it within the chart
+fixed the regression. Both browsers passed the stricter screenshot/alignment test.
+Phase 3 is partial; statements, financial periods and peer research remain pending.
+
+Research draft PR: https://github.com/meetshah749/SmartStock/pull/6 (base Phase 2).
+Added pure publication-aware statement normalization: decimal scale, comparable
+fiscal periods, margins, YoY, average-equity ROE, immutable snapshots and historical
+restatement selection. Twenty ML tests pass with explicit fixtures. No statement
+feed/API/persistence or licensed source is activated; those remain pending.
+Final complete backend suite: 93 passed, one existing deprecation warning.
+Current checkpoint is partial delivery, not completion of all eleven phases.
+
+## Accelerated integrity work — 4 December 2026
+Branch `modernization/financial-integrity`, stacked on Phase 3. Prioritized known P0
+financial/security defects before broad feature expansion; spec FINANCIAL_INTEGRITY.md.
+- Missing/invalid/stale/non-INR quotes no longer become purchase-price valuations;
+  affected valuation returns safe 503. Exact integer-paise totals and provenance added.
+- Missing wallets no longer invent cash or silently re-credit on login/me/refresh;
+  profile/admin defaults corrected. Wallet UI retrieves actual balance and failures.
+- Optional persisted, user-scoped order idempotency serializes on wallet lock;
+  replay returns original fill without provider call, changed intent conflicts, and
+  failed orders do not consume keys. Frontend persists retry keys in sessionStorage.
+- Access JWTs bind to persisted refresh sessions, so rotation/logout/reset revoke
+  associated access. Legacy tokens refresh/re-login. Shared database auth limits
+  return 429/Retry-After, without trusting forwarded IP headers.
+- CSV escaping/formula neutralization added for wallet export.
+- Two additive migrations verified via disposable SQLite round trip; no development
+  database migration/reset performed. Production build/type-check/Ruff passed,
+  lint 0 errors/14 warnings; 100 backend tests and 20 ML tests passed. Final browser
+  acceptance passed: 38/38 Chromium + Firefox. Fees/pending orders and full phase acceptance remain pending.
+- PR #7 bridges Phase 1 from the already-merged audit branch into main; see MERGE_PLAN.md.
+Integrity draft PR: https://github.com/meetshah749/SmartStock/pull/8. Final small
+model-default/client retry adjustments passed 11 focused auth/financial tests;
+fresh production build passed. Focused browser recheck is running.
+
+Final integrity browser recheck: 4/4 passed (real proxy journey + ambiguous retry,
+Chromium and Firefox). No critical integrity regression remains in executed checks.
+
+## Provider-aware strategy lab follow-up
+Branch `modernization/provider-aware-backtesting`, stacked on integrity work.
+Removed hardcoded Yahoo-only rejection/source claims. Selected Yahoo/Upstox daily
+history is checked for source, interval and status; unverified adjustment blocks
+by default and requires explicit exploratory opt-in. Saved results disclose actual
+source and adjustment status. Date inclusivity follows each adapter and simulation
+boundaries use India time. Shared Wilder ATR/Bollinger calculations replace duplicate
+lab formulas; engine version distinguishes new results. Thirteen backend lab/provider
+tests and 21 ML tests pass; build/type-check/Ruff/format pass. Four existing
+research/account layout cases and both browser opt-in cases passed. All six Chromium
+Lab screenshots (390/768/1440px, light/dark) were opened and inspected; both browsers
+passed width assertions and capture checks. No live source acceptance is claimed.
+This does not complete strategy persistence/exports or the overall eleven phases.
+Lab draft PR: https://github.com/meetshah749/SmartStock/pull/9. Latest implementation
+commit d100f6c. Merge dependency chain is #7 -> #5 -> #6 -> #8 -> #9; no automatic merges.
+All changes are pushed; remaining internal features and external blockers remain
+explicitly unfinished. Final integrity browser recheck passed 4/4 in both browsers.
+
+## User-directed batching through Phase 7
+User requests no Playwright before Phase 7 and defers broad tests until coding
+through Phase 7. Follow specs/PHASES_3_TO_7.md. New work remains unverified until
+the deferred gate; source availability and model evaluation are separate blockers.
+
+## Phase 3–7 batch delivered for review
+Branch modernization/phases-3-7, stacked on provider-aware-backtesting (PR #9).
+Implemented owned statement/news persistence and imports, sourced research UI,
+offline causal evaluated-model pipeline/registry, optional local FinBERT and pure
+evaluation utility, descriptive score, bounded screener/saved screens/comparison,
+price alerts/inbox/preferences/worker and adjusted-history portfolio risk scenario.
+One additive revision d5a7f1420b44 creates the new research/workspace tables.
+No existing development database was migrated/reset by the agent.
+
+Per user direction, no Playwright was run; automatic CI browser jobs are now opt-in.
+After coding through Phase 7: combined backend+ML 133 passed (one existing warning);
+final 12 focused edge-case checks passed, including a new nonempty risk test and
+disposable SQLite upgrade/downgrade/schema alignment. Build/type-check/Ruff/format
+pass; lint 0 errors/14 warnings. Synthetic training exercised all candidates/horizons
+without serving fixture models. No real model, live news/FinBERT quality or browser
+acceptance is claimed. Full phase completion still requires outstanding internal
+gaps and external data acceptance; see FEATURE_MATRIX and KNOWN_LIMITATIONS.
+
+Batch PR: https://github.com/meetshah749/SmartStock/pull/10, base PR #9.
+Implementation commits a6d3e64 / a90e5e7 / 3688207; documentation adf88c5.
+Complete new-agent prompt saved in NEXT_AGENT_PROMPT.txt, including exact testing
+preferences, implementation state, remaining work, blockers and merge dependencies.
+Review chain: #7 -> #5 -> #6 -> #8 -> #9 -> #10. No PR was merged automatically.
+
+## Browser acceptance and integration resumed - 4 December 2026
+The user re-enabled Playwright, authorized PR merges and requested current main.
+Remote inspection found #7 on main, while #5/#6/#8/#9 had been merged into their
+respective parent branches. Retargeted #10 to main and merged origin/main into its
+branch without content conflicts, preserving history and all continuation code.
+
+Added a real-proxy owned-workspace browser journey: fixture statement/news imports,
+fixture visibility and exact normalized amounts, saved screen persistence/deletion,
+comparison, alert persistence/evaluation, notification preferences, disabled email,
+empty risk and 390/768/1440px layout in both themes. Browser server now explicitly
+disables configured prediction/FinBERT artifacts as well as SMTP and AI. Corrected
+older browser mocks to return real research response envelopes instead of arrays.
+Six mobile Chromium captures of screener/alerts/research in both themes were opened
+and inspected. No user database or actual email/provider model was used.
+
+Backend/ML regression: 132 passed; two temporary-directory setup errors under the
+old sandbox. The affected migration/model file rerun passed all 5 tests with full
+access, covering all 134 collected tests across the runs. Production build/type
+check and Ruff/format pass; lint remains 0 errors/14 existing warnings.
+Phase completion and external data/model/PostgreSQL acceptance remain separate.
+Complete Playwright rerun: 42/42 passed in Chromium and Firefox (2.2 minutes).

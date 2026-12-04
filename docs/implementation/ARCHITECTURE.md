@@ -28,6 +28,13 @@ Password reset revokes refresh tokens; existing access tokens remain valid until
 expiry. Shared throttling and verification attempt limits need implementation.
 ProtectedRoute is a UX gate; backend ownership checks are the security boundary.
 
+Integrity follow-up: access JWT sid now binds to an owned active persisted refresh
+session, so logout/reset/rotation revoke associated access. Database-backed fixed
+window auth buckets share limits across workers. OrderIntent persistence references
+filled orders, with a unique user/key and atomic commit under the existing wallet
+lock. Portfolio valuation and wallet absence return unavailable, never fabricated
+cash or purchase-price market values. Two additive migrations add only these tables.
+
 ## Providers
 Factory selects Yahoo Finance, credential-dependent TrueData, or explicitly selected
 benchmark fixtures. Public provider data is not guaranteed live or licensed for

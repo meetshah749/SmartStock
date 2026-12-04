@@ -63,3 +63,95 @@ widths. Firefox 159 on this Windows host crashes during axe evaluation, in both
 partial and legacy modes, while its functional tests pass. Axe is therefore scoped
 to Chromium; Firefox still runs all functional, theme, layout and screenshot checks.
 This limitation is explicit and is not a claim of Firefox accessibility compliance.
+
+## Phase 2 acceptance follow-up — 4 December 2026
+The integration spec now uses the actual Next proxy without broad interception.
+Only the explicit onboarding failure is intercepted. Chromium and Firefox both
+passed registration, onboarding retry, research, watchlist create/save/reload/
+rename/remove/delete/cancel and simulated buy/sell/order/ledger reconciliation.
+Order bodies are independently retrieved from the persisted orders endpoint;
+Chromium CDP response-body retrieval stalled after removing the onboarding route,
+although the application received the response and completed the order.
+
+Backend regression run: 79 passed, one existing Starlette/httpx warning. Subsequent
+focused cache/Yahoo/stream run: 14 passed. Migration test uses a temporary SQLite
+file and runs upgrade to pre-watchlist revision, upgrade head, downgrade and upgrade
+again with a preserved sentinel. This is SQLite evidence, not PostgreSQL acceptance.
+Production build and type-check passed; lint: 0 errors, 14 existing warnings.
+Full browser regression rerun: 28 passed (Chromium + Firefox, 1.4 minutes).
+
+## Phase 3 research acceptance — 4 December 2026
+Ten ML tests passed, including hand-computed Bollinger/ATR/VWAP, flat RSI, warmup
+and invalid-period checks. Focused research/provider regression: 19 passed. Full
+backend regression: 87 passed, one existing warning; subsequent expanded Upstox
+contracts: 12 passed. Build/type-check/Ruff passed; lint 0 errors, 14 warnings.
+Full browser suite: 32 passed. Subsequent stricter research captures/alignment test:
+2 passed (Chromium/Firefox), six viewport/theme captures per browser. Opened and
+inspected all six Chromium research screenshots at 390/768/1440px light/dark.
+Hidden Recharts tooltip overflow after resizing was reproduced in both browsers,
+fixed by chart containment and reverified with document-width assertions.
+These are labelled one-bar visual fixtures, not evidence of financial data coverage
+or complete Phase 3 acceptance. Existing Firefox axe limitation still applies.
+
+Final backend run after expanded provider contracts: **93 passed**, one existing
+Starlette/httpx deprecation warning (157.06s). Shared ML suite after statement
+normalization: **20 passed**. Statement tests cover decimal scale, independent
+margins/ROE/growth, incompatible periods/scopes/currencies, immutable records,
+publication cutoffs, future restatements and conflicting equal-time revisions.
+
+## Financial/session integrity acceptance — 4 December 2026
+100 backend tests passed (one existing Starlette/httpx warning), 20 ML tests passed;
+38 Chromium/Firefox browser tests passed. New checks cover atomic concurrent order
+replay/user isolation/conflicts/failure retry, exact paise valuation, unavailable
+wallet/quotes, shared atomic auth counters, forwarded-IP spoof rejection and
+reset/logout/refresh access revocation. Real proxy browser journey replays a filled
+buy after selling and verifies unchanged cash/holdings. UI tests check ambiguity
+retry keys and wallet/holdings error states. CSV quoted/formula-like cells tested.
+Two additive-table migrations round-trip on disposable SQLite; sentinel preserved.
+Build/type-check/Ruff pass; lint 0 errors/14 warnings. Small final model-default and
+client preflight corrections additionally passed 11 focused financial/auth tests.
+PostgreSQL concurrency is not verified. No development DB migration/reset occurred.
+
+Strategy lab follow-up: 13 backend lab/provider tests and 21 ML tests passed.
+Four Chromium/Firefox research/account responsive cases passed, followed by both
+Lab adjustment opt-in cases (including 390/768/1440px in both themes). All six
+Chromium Lab captures were opened and inspected. Initial opt-in test had an
+ambiguous alert selector due to Next's route announcer; scoped it to main and both
+browsers passed. Production build/type-check/Ruff/format passed. Existing warnings
+remain. This targeted evidence follows the prior 100-backend/38-browser regression;
+it is not a claim of a new complete 102-backend/40-browser run.
+
+## User-directed Phase 3–7 batch gate
+No Playwright was run. CI browser steps now require explicit workflow_dispatch
+run_browser=true instead of running automatically on PRs. Coding through Phase 7
+preceded the next broad checks, as requested by the user.
+- Combined backend/ML: 133 passed, one existing Starlette/httpx warning, 266.35s.
+  Command from backend: `python -m pytest tests ../ml/tests --import-mode=importlib -q`.
+- Final edge-case corrections and one added risk test: 12 focused tests passed,
+  35.89s, covering imports, ownership, alert races, risk, synthetic model training,
+  sentiment evaluation and migration round-trip/schema alignment.
+- Production build and TypeScript passed; lint 0 errors/14 existing warnings;
+  Ruff and formatting passed (120 files in checked scope).
+- Synthetic training executed LR, RF, XGBoost and both baselines at 1/5/20 horizons;
+  manifest serialization/fixture-serving rejection and temporal purging verified.
+  These results establish pipeline behavior, never real predictive performance.
+- Migration check initially flagged the deliberately unmanaged preservation sentinel;
+  the test now removes only its own disposable sentinel after verifying preservation,
+  then runs Alembic schema check successfully. No user DB migration/reset occurred.
+- A combined-run module basename collision was resolved using importlib collection;
+  root pytest settings now preserve this mode and explicit async fixture scope.
+No claim of a new full 134-test run is made after the final added test. UI browser/
+visual acceptance and live provider/model/SMTP acceptance remain unverified.
+
+## Resumed browser gate - 4 December 2026
+The user explicitly re-enabled Playwright. The new real-proxy workspace journey
+tests imports/fixture visibility, exact statement normalization, saved screens,
+comparison, alerts/preferences and truthful empty risk against disposable SQLite.
+All model/artifact paths, AI and SMTP are disabled in the browser server. Older
+authenticated research mocks now use actual response envelopes. Six Chromium mobile
+captures in both themes were visually inspected; layouts also assert 768/1440px.
+Backend/ML: 132 passed in the combined run; two sandbox temporary-directory setup
+errors. All 5 tests in the affected migration/model files passed with full access,
+covering the complete 134-test collection across these runs. Build/type/Ruff pass;
+lint 0 errors/14 existing warnings. Real feed/model/SMTP/PostgreSQL remain unverified.
+Complete resumed browser run: 42/42 passed in Chromium and Firefox (2.2 minutes).

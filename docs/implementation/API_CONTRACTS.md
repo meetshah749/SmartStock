@@ -1,0 +1,81 @@
+# API contracts
+
+Phase2 is specified in specs/PHASE_2.md. Existing stock endpoints retain legacy fields with added explicit provenance; detailed implemented contracts and verification results will be added with code. New persistent IDs are UUIDs associated with exchange and instrument identity. Authentication and ownership must be checked server-side.
+
+Implemented Phase 2 routes (all under `/api/v1`):
+- `GET /market/overview`: eight-stock sample, observed/expected counts, sample
+  breadth, equal-weight sector proxies, source/status and unavailable capabilities.
+- `GET /market/provider`: selected source, capabilities, configuration reason and
+  explicit public-distribution approval flag (false).
+- `/watchlists`: authenticated GET (limit/offset), POST (name, 201).
+- `/watchlists/{id}`: authenticated GET, PATCH (name), DELETE (204).
+- `/watchlists/{id}/items`: POST (symbol, exchange NSE/BSE); duplicate membership
+  returns the existing list. Conflicting suffix/venue returns 422.
+- `/watchlists/{id}/items/{member_id}`: DELETE (204). Another user's list/member
+  returns 404. Names are trimmed, length bounded and unique per user (409).
+- `WS /market/stream`: first-message application token, configured personal-owner
+  check; subscribe/unsubscribe with canonical `instrument_keys`. At most 100 keys
+  per browser; shared reference-counted upstream capped at 500 instruments.
+
+Browser acceptance uses the real fixed-upstream Next proxy, including bearer
+headers, POST/PATCH/DELETE and empty 204 responses. Fixtures establish no live rights.
+
+Research indicators: `GET /stocks/{symbol}/indicators?timeframe=...` preserves
+existing arrays and adds `bollinger20` (upper/middle/lower), `atr14`, `session_vwap`,
+methodology and latest summaries. Warmup/missing values are null, status UNAVAILABLE.
+Top-level timestamps align arrays to price bars, with source/status/adjustment metadata.
+Daily or unspecified bar intervals never qualify for session VWAP. Invalid closes
+return safe 503 rather than non-finite JSON or invented values.
+
+Financial integrity: buy/sell accept optional printable non-whitespace ASCII
+`Idempotency-Key` (1–100 chars), unique per user. Identical completed requests
+replay the same 201 order; changed side/symbol/quantity returns 409. Key and fill
+commit atomically; failed fills leave the key reusable. Legacy requests without
+keys remain supported. Apply the additive order-intent migration before deployment.
+Order timestamps normalize to UTC, including SQLite reloads.
+
+Wallet/valuation absence returns safe 503, never invented cash or purchase-price
+valuation. Holding responses add source/data_status/quote_timestamp; summary adds
+valuation_status. Auth access JWT sid references an owned active persisted refresh
+session; logout/reset/rotation revoke corresponding access. Old access tokens need
+refresh/re-login. Auth limit failures return 429/Retry-After; see integrity spec for
+quotas and current fixed-window/private-proxy assumptions.
+
+Backtest requests add `allow_unverified_adjustment` (false by default). The selected
+Yahoo/Upstox daily source must disclose history/interval/adjustment provenance.
+Unknown adjustment returns 422 unless explicitly opted in; saved `data` includes
+actual provider/source, price_adjustment, opt-in flag and shared engine_version.
+No provider fallback is used. Upstox ranges include warmup and respect its adapter
+limit. Exchange/suffix mismatch is 422. Existing runs remain readable unchanged.
+
+## Phase 3–7 batch
+All user-owned routes require active authentication; IDs are scoped to the user.
+- POST /research/statements: instrument symbol/exchange, kind (income/balance_sheet/
+  cash_flow), annual/quarterly period, publication time, currency/scale/scope,
+  provider/source_url/version/values and rights_confirmed. Private use only;
+  immutable digest deduplication, maximum 500 snapshots per instrument/account.
+- GET /research/{symbol}/statements: exchange, scope, as_of and include_fixtures.
+  Publication-aware revision selection, decimal amounts, margins, comparable YoY
+  and period return on average equity when both balance-sheet endpoints exist.
+- POST /research/articles: authorized title/excerpt/source/HTTPS URL/publication,
+  instrument associations, fixture classification. No full article mirroring.
+- GET /research/{symbol}/news and /intelligence: owned source records and descriptive
+  score with explicit coverage; fixture records never enter the sourced score.
+- GET /research/{symbol}/prediction?horizon=1|5|20: eligible trusted artifact output
+  or explicit UNAVAILABLE, separate from legacy rule-based signals.
+- GET /research/{symbol}/peers: bounded curated sector peers (public metadata).
+- POST /workspace/screener: combined quote/technical filters; returns bounded
+  coverage, source/status and missing-metric behavior. GET /workspace/compare
+  accepts 2–6 comma-separated symbols and returns common, currency-labelled metrics.
+- GET/POST /workspace/screens, DELETE /workspace/screens/{id}: owned filter saves.
+- GET/POST /workspace/alerts, DELETE /workspace/alerts/{id}: canonical-instrument
+  price crossing rules. POST /workspace/alerts/evaluate establishes baseline before
+  crossing events, requires fresh timestamped quotes and deduplicates atomically.
+- GET/PUT /workspace/preferences: in-app/email flags. GET /workspace/notifications,
+  PATCH /workspace/notifications/{id}/seen, POST /workspace/notifications/deliver:
+  owned notifications, bounded verified-email delivery and recorded unavailable/
+  failure states. Evaluation and delivery require explicit invocation or a worker.
+- GET /portfolio/risk: at most 20 current holdings, cash-inclusive weights and
+  adjusted-history constant-weight scenario. Empty/insufficient/unknown-adjustment
+  states contain no invented risk estimates. Actual cash-flow-adjusted returns
+  are not claimed. Methodology and date/benchmark coverage accompany metrics.

@@ -18,6 +18,7 @@ import { API_BASE_URL } from "@/lib/api-config";
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 import { TradeModal } from "@/components/trading/TradeModal";
 import { DataState } from "@/components/ui/DataState";
+import { PortfolioRisk } from "@/components/market/PortfolioRisk";
 
 interface HoldingItem {
   id: string;
@@ -30,6 +31,8 @@ interface HoldingItem {
   current_value_rupees: number;
   unrealized_pnl_rupees: number;
   unrealized_pnl_percent: number;
+  data_status?: string;
+  source?: string;
 }
 
 interface PortfolioSummary {
@@ -40,6 +43,7 @@ interface PortfolioSummary {
   realized_pnl_rupees: number;
   wallet_balance_rupees: number;
   holdings_count: number;
+  valuation_status?: string;
 }
 
 const COLORS = ["#3B82F6", "#10B981", "#8B5CF6", "#F59E0B", "#06B6D4", "#EC4899"];
@@ -68,7 +72,7 @@ function PortfolioContent() {
       }).then((res) => (res.ok ? res.json() : null)),
       fetch(`${API_BASE_URL}/api/v1/portfolio/holdings`, {
         headers: { Authorization: `Bearer ${accessToken}` },
-      }).then((res) => (res.ok ? res.json() : [])),
+      }).then((res) => { if (!res.ok) throw new Error("Holdings unavailable"); return res.json(); }),
     ])
       .then(([sumData, holdData]) => {
         if (!sumData || !Array.isArray(holdData)) throw new Error("Portfolio unavailable");
@@ -101,6 +105,7 @@ function PortfolioContent() {
           <p className="text-xs text-txt-muted mt-1">
             Review simulated positions, returns, cash and allocation using the latest available quotes.
           </p>
+          <p className="mt-2 text-xs text-txt-muted">Valuation: {summary.valuation_status || "Source status unavailable"}</p>
         </div>
 
         <button
@@ -221,7 +226,7 @@ function PortfolioContent() {
                         </td>
                         <td className="py-3.5 font-bold text-txt-primary">{h.quantity}</td>
                         <td className="py-3.5 text-txt-secondary">₹{h.avg_buy_price_rupees.toFixed(2)}</td>
-                        <td className="py-3.5 font-bold text-txt-primary">₹{h.current_price_rupees.toFixed(2)}</td>
+                        <td className="py-3.5 font-bold text-txt-primary">₹{h.current_price_rupees.toFixed(2)}<span className="block text-[10px] font-normal text-txt-muted">{h.data_status || "Source status unavailable"}</span></td>
                         <td className="py-3.5">
                           <span
                             className={`font-bold ${
@@ -322,6 +327,8 @@ function PortfolioContent() {
       </div>
 
       {/* Trade Modal Trigger */}
+      <PortfolioRisk />
+
       {activeTrade && (
         <TradeModal
           symbol={activeTrade.symbol}

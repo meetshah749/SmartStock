@@ -8,6 +8,10 @@ from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, Asyn
 
 # Configure before application imports instantiate settings and provider singletons.
 os.environ["MARKET_DATA_PROVIDER"] = "benchmark_fixture"
+os.environ["SMTP_HOST"] = ""
+os.environ["AI_API_KEY"] = ""
+os.environ["FINBERT_MODEL_PATH"] = ""
+os.environ["PREDICTION_ARTIFACT_DIR"] = ""
 os.environ["DEBUG"] = "false"
 os.environ["SECRET_KEY"] = secrets.token_urlsafe(48)
 

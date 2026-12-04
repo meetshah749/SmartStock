@@ -33,3 +33,58 @@ support, unavailable states and responsive layout are verified by the 28-test br
 suite. Specialized feature rows remain at their existing statuses until their full
 phase acceptance is met. This does not mark predictions, news, risk or reports complete.
 Onboarding failure/retry and real simulated buy/sell reconciliation are also verified.
+
+Phase 2 follow-up: watchlist CRUD, canonical venue identity, duplicate handling,
+ownership and SQLite migration round trip are implemented and tested. Chromium and
+Firefox verify persistence and full CRUD through the actual Next proxy. Watchlists
+are verified for this private fixture-backed scope; live quote enrichment is not
+claimed. Discovery remains partial: eight-stock sample only, unsupported feeds
+disclosed. Upstox fixtures do not establish live acceptance.
+
+Phase 3 partial progress: SMA/EMA/RSI/MACD retained; Bollinger20/ATR14/session VWAP
+added with explicit methodology, warmup nulls and timestamp alignment. The research
+chart shows the metrics and unavailable daily VWAP. Independent calculation tests
+and two-browser alignment/error/retry tests pass. Financial statements, shareholding
+and peer research remain incomplete; do not mark the research phase complete.
+
+Integrity follow-up: portfolio/wallet fabricated fallbacks are removed, including
+auth/profile/admin responses. Missing valuation fails explicitly. User-scoped order
+idempotency and atomic intent persistence are implemented; fee and pending/cancel
+lifecycle work is still pending. Persisted auth limits and access-session revocation
+are implemented; browser localStorage exposure and wider security acceptance remain.
+These scoped fixes do not mark phases 7, 8 or 11 complete.
+
+Strategy lab follow-up: selected Upstox daily history is now supported, with strict
+source/interval/status checks and an explicit unverified-adjustment opt-in. Shared
+ATR/Bollinger methodology and saved engine version align with research. Provider
+contracts and two-browser opt-in/responsive checks pass; live acceptance, strategy
+reuse/exports and full Phase 9 verification remain pending.
+
+## Phase 3–7 coding batch (user-directed deferred verification)
+- Research: persisted owned statement/source imports, publication-aware revisions,
+  margins/YoY/period ROE, peer metadata and research UI now exist. Live statement/
+  shareholding source coverage and comprehensive financial research acceptance remain.
+- Predictions: LR/RF/XGBoost, purged chronological partitions, baselines, calibration,
+  registry integrity and optional SHAP code are implemented. All candidates/horizons
+  execute on labelled synthetic fixtures. No real model is activated or verified.
+- News: authorized excerpt imports, URL deduplication, entity associations, normalized
+  headline clusters, optional local FinBERT, evaluation utility and transparent score
+  are implemented. No live news feed or real sentiment quality is established.
+- Screener/comparison: bounded combined quote/technical filters, owned saved screens
+  and 2–6 instrument comparison have APIs/UI. This is not exchange-wide coverage or
+  a fully sourced fundamentals/sentiment screening universe.
+- Alerts: canonical price-crossing rules, baseline suppression, atomic event dedupe,
+  preferences, inbox, bounded delivery and explicit worker/API evaluation exist.
+  No scheduler was installed; broader alert types and SMTP acceptance remain.
+- Risk: cash-inclusive current-weight historical scenario, alignment, volatility,
+  beta/correlation, Sharpe/Sortino, drawdown and historical VaR/CVaR now have API/UI.
+  Adjusted history is required. Actual cash-flow-adjusted account performance is
+  not implemented by this scenario, and live acceptance remains blocked.
+Backend/ML/API/migration/build checks were deferred until code through Phase 7.
+No Playwright was run in this batch; these new UI journeys are not browser-verified.
+
+Follow-up browser acceptance (4 December 2026): 42/42 Chromium/Firefox checks pass,
+including real-proxy workspace imports/fixture separation, saved screens/comparison,
+alerts/preferences and empty risk. Screener/alerts/research fit three viewport sizes
+in both themes; six mobile Chromium screenshots inspected. This supersedes the
+earlier deferred-browser status for these journeys, not the source/model limitations.
