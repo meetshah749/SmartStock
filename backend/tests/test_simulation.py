@@ -278,6 +278,12 @@ async def test_competing_reservations_fill_cancel_race_and_admin_conserve_cash()
             json={"amount_rupees": 1, "mode": "set", "reason": "Explicit reservation fixture"},
         )
         assert adjustment.status_code == 409, adjustment.text
+        missing = await client.post(
+            "/api/v1/admin/users/00000000-0000-0000-0000-000000000000/adjust-wallet",
+            headers=headers,
+            json={"amount_rupees": 1, "mode": "set", "reason": "Explicit missing-wallet fixture"},
+        )
+        assert missing.status_code == 404
         results = await asyncio.gather(
             *[
                 client.post(f"/api/v1/orders/limits/{row['id']}/{action}", headers=headers)

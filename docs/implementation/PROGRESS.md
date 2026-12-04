@@ -266,3 +266,6 @@ Live Upstox, adjusted data/models, SMTP and PostgreSQL concurrency remain separa
 acceptance gaps. Remaining Phase 3-7 breadth/performance/model-promotion work and
 Phases 9-11 are unfinished. Merge this batch only after its GitHub checks pass;
 continue subsequent work from integrated main and inspect actual remote PR state.
+Phase 8 PR: https://github.com/meetshah749/SmartStock/pull/11 (base main).
+Final admin compatibility correction preserves 404 for a missing adjustment wallet;
+two focused reservation/admin and legacy concurrent-market checks passed afterward.

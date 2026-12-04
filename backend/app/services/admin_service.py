@@ -117,10 +117,7 @@ async def adjust_user_wallet_balance(
     user_id: str, payload: WalletAdjustRequest, admin: User, db: AsyncSession
 ) -> Any:
     """Adjust or set demo wallet balance in Rupees for a specified user."""
-    wallet = await lock_wallet(db, user_id)
-
-    if not wallet:
-        raise HTTPException(status_code=404, detail="User wallet not found")
+    wallet = await lock_wallet(db, user_id, missing_status=404)
 
     before_paise = wallet.balance_paise
     amount_paise = int(

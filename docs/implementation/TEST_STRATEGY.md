@@ -168,3 +168,5 @@ expected-error logging corrections followed by fresh build and 4/4 targeted real
 proxy journeys in both browsers (39.1s). This is a full run followed by focused
 correction verification, not another complete 44-test rerun. Build/type/Ruff/format
 pass; lint 0 errors/14 existing warnings. Both mobile order-book themes inspected.
+Final shared-lock admin compatibility correction: 2 focused checks passed, preserving
+missing-wallet 404 and verifying reservation/admin plus legacy concurrent-market paths.

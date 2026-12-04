@@ -18,6 +18,7 @@ PR #10 merged into main at c2c1efd with backend/frontend CI passing. This brough
 all missing continuation code from parent PRs #5/#6/#8/#9, which were closed after
 merging into parent branches rather than main. The old merge dependency is resolved.
 Phase 8 branch modernization/phase-8-virtual-trading is based on integrated main.
+Phase 8 PR is https://github.com/meetshah749/SmartStock/pull/11, base main.
 The current session is authorized to push/review/merge its PR after CI. Inspect the
 actual remote state first; it may already be merged. Continue from updated main.
 Git's stored credential works for GitHub REST; do not print it. A session-local
@@ -53,6 +54,8 @@ LATEST CHECKS
   journeys passing in both browsers (39.1s). Not a second full browser rerun.
 - Build/type/Ruff/format pass; lint 0 errors/14 existing warnings. Both mobile
   order-book themes visually inspected. All tests disable SMTP/AI/model artifacts.
+- Final admin lock compatibility adjustment passed 2 focused tests, preserving
+  missing-wallet 404 and legacy/concurrent reservation accounting.
 - PostgreSQL locking, actual Upstox, real model quality, FinBERT and SMTP unverified.
 
 NEXT WORK

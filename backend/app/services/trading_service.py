@@ -35,7 +35,7 @@ def execution_price_paise(quote: dict) -> int:
         raise HTTPException(status_code=503, detail="A valid execution quote is unavailable")
 
 
-async def lock_wallet(db: AsyncSession, user_id: str) -> Wallet:
+async def lock_wallet(db: AsyncSession, user_id: str, *, missing_status: int = 400) -> Wallet:
     # An UPDATE acquires a write lock on SQLite and a row lock on PostgreSQL.
     # Always acquire this before reading holdings to serialize each user's orders.
     result = await db.execute(
@@ -47,7 +47,7 @@ async def lock_wallet(db: AsyncSession, user_id: str) -> Wallet:
     )
     wallet = result.scalar_one_or_none()
     if wallet is None:
-        raise HTTPException(status_code=400, detail="User wallet not found")
+        raise HTTPException(status_code=missing_status, detail="User wallet not found")
     return wallet
 
 
