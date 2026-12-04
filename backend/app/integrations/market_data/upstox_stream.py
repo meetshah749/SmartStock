@@ -69,11 +69,11 @@ class UpstoxStream:
             queue.put_nowait(event)
 
     async def subscribe(self, symbols):
-        keys = []
+        keys = set()
         for symbol in dict.fromkeys(symbols):
             item = await self.provider.instrument(symbol)
             if item:
-                keys.append(item["instrument_key"])
+                keys.add(item["instrument_key"])
                 self.symbol_keys[symbol] = item["instrument_key"]
                 self.symbol_keys[item["instrument_key"]] = item["instrument_key"]
         if len(set(self.references) | set(keys)) > 500:
@@ -87,9 +87,9 @@ class UpstoxStream:
             self.task = asyncio.create_task(self.run())
 
     async def unsubscribe(self, symbols):
-        for symbol in dict.fromkeys(symbols):
-            key = self.symbol_keys.get(symbol)
-            if key:
+        keys = {self.symbol_keys[symbol] for symbol in symbols if symbol in self.symbol_keys}
+        for key in keys:
+            if key in self.references:
                 self.references[key] -= 1
                 if self.references[key] <= 0:
                     self.references.pop(key, None)

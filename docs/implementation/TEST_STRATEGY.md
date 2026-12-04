@@ -63,3 +63,19 @@ widths. Firefox 159 on this Windows host crashes during axe evaluation, in both
 partial and legacy modes, while its functional tests pass. Axe is therefore scoped
 to Chromium; Firefox still runs all functional, theme, layout and screenshot checks.
 This limitation is explicit and is not a claim of Firefox accessibility compliance.
+
+## Phase 2 acceptance follow-up — 4 December 2026
+The integration spec now uses the actual Next proxy without broad interception.
+Only the explicit onboarding failure is intercepted. Chromium and Firefox both
+passed registration, onboarding retry, research, watchlist create/save/reload/
+rename/remove/delete/cancel and simulated buy/sell/order/ledger reconciliation.
+Order bodies are independently retrieved from the persisted orders endpoint;
+Chromium CDP response-body retrieval stalled after removing the onboarding route,
+although the application received the response and completed the order.
+
+Backend regression run: 79 passed, one existing Starlette/httpx warning. Subsequent
+focused cache/Yahoo/stream run: 14 passed. Migration test uses a temporary SQLite
+file and runs upgrade to pre-watchlist revision, upgrade head, downgrade and upgrade
+again with a preserved sentinel. This is SQLite evidence, not PostgreSQL acceptance.
+Production build and type-check passed; lint: 0 errors, 14 existing warnings.
+Full browser regression rerun: 28 passed (Chromium + Firefox, 1.4 minutes).

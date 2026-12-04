@@ -103,6 +103,13 @@ Baseline: Phase0/1 retained. User confirms private/local research and no paid su
 17. **Acceptance:** Internal discovery verified; licensed full breadth/sectors/events and live feed remain BLOCKED
 
 ## Gate
+Acceptance follow-up (4 December): run the real browser journey through the Next
+proxy, including persistent watchlist CRUD and deletion cancellation, in Chromium
+and Firefox. Add API ownership/duplicate/venue-conflict checks and stream tests for
+canonical-key deduplication, reference counts, cleanup, freshness and URL rejection.
+Each subscriber must contribute at most one reference per canonical instrument,
+even if several ticker aliases resolve to that instrument. Use isolated fixtures.
+
 Provider adapter tests do not establish live integration. Do not move to Phase3 while critical internal tests fail. Unsupported licensed feeds and unavailable credentials must stay explicitly blocked. No public redistribution is approved.
 
 ## Updated provider/stream specification after user selection

@@ -33,3 +33,10 @@ support, unavailable states and responsive layout are verified by the 28-test br
 suite. Specialized feature rows remain at their existing statuses until their full
 phase acceptance is met. This does not mark predictions, news, risk or reports complete.
 Onboarding failure/retry and real simulated buy/sell reconciliation are also verified.
+
+Phase 2 follow-up: watchlist CRUD, canonical venue identity, duplicate handling,
+ownership and SQLite migration round trip are implemented and tested. Chromium and
+Firefox verify persistence and full CRUD through the actual Next proxy. Watchlists
+are verified for this private fixture-backed scope; live quote enrichment is not
+claimed. Discovery remains partial: eight-stock sample only, unsupported feeds
+disclosed. Upstox fixtures do not establish live acceptance.

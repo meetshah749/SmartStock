@@ -71,6 +71,7 @@ class YahooFinanceProvider(BaseMarketDataProvider):
             return [quote] if quote else []
 
         candidates: dict[str, tuple[int, str]] = {}
+        matches: List[Dict[str, Any]] = []
         directory = {**INDIAN_EQUITY_UNIVERSE, **INSTRUMENT_CATALOG}
         for symbol, info in directory.items():
             symbol_lower = symbol.lower()

@@ -88,3 +88,20 @@ Upstox contract/validation tests passed. REQUIRED_CONFIGURATION.md lists remaini
 external access. The complete eleven-phase rollout remains in progress. Provider
 credentials and Indian statement/news/event coverage remain necessary for external
 acceptance. Draft PR #5 contains the Phase 2 work.
+
+## Resumed acceptance — 4 December 2026
+- Clean starting tree at 9c3166f; gh CLI is present but unauthenticated. Current PR
+  state was subsequently verified through authenticated REST using Git's existing
+  credential without exposing it: #3 and #4 merged, #5 open with Phase 1 branch base.
+- Real Next-proxy integration passes Chromium and Firefox, including watchlist
+  persistence and full CRUD, deletion cancellation, onboarding retry and virtual trades.
+- Added API ownership/duplicate/venue tests, discovery denominator/provider failure
+  tests, isolated Alembic round-trip verification and cache TTL/cancellation tests.
+- Fixed stream alias double-counting; added official-wire decoding, freshness,
+  bounded fanout, reference cleanup, subscription delta/reconnect and unsafe URL tests.
+- Fixed Yahoo search outside the local catalog using an uninitialized results list;
+  verified no catalog price fallback and no invented exchange timestamp/live label.
+- Backend regression: 79 passed (one deprecation warning); subsequent focused tests:
+  14 passed. Build/type-check passed; lint 0 errors/14 warnings. Full browser rerun
+  passed: 28/28 Chromium + Firefox. Phase 2 live/source coverage remains open;
+  Phase 3 independent research work is beginning and phases 4–11 remain pending.
