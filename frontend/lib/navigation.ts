@@ -1,5 +1,7 @@
 import {
   Bookmark,
+  Bell,
+  Filter,
   BriefcaseBusiness,
   CircleUserRound,
   FlaskConical,
@@ -18,6 +20,8 @@ export const navigation = [
       { href: "/", label: "Overview", icon: LayoutDashboard },
       { href: "/stocks", label: "Markets", icon: Globe2 },
       { href: "/watchlists", label: "Watchlists", icon: Bookmark },
+      { href: "/screener", label: "Screener", icon: Filter },
+      { href: "/alerts", label: "Alerts", icon: Bell },
       { href: "/compare", label: "Compare stocks", icon: Scale },
     ],
   },

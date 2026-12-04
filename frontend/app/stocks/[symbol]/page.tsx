@@ -20,6 +20,7 @@ import { TradeModal } from "@/components/trading/TradeModal";
 import { TechnicalSignalCard } from "@/components/market/TechnicalSignalCard";
 import { MarketNewsFeed } from "@/components/market/MarketNewsFeed";
 import { WatchlistPicker } from "@/components/market/WatchlistPicker";
+import { ResearchWorkspace } from "@/components/market/ResearchWorkspace";
 import { useAuth } from "@/lib/auth-context";
 
 interface StockDetails {
@@ -242,6 +243,8 @@ export default function StockDetailPage() {
         <TechnicalSignalCard symbol={details.symbol} />
         <MarketNewsFeed tickerSymbol={details.symbol} />
       </div>
+
+      <ResearchWorkspace symbol={details.symbol} exchange={details.exchange} />
 
       {/* Trade Modal */}
       {tradeModal && (

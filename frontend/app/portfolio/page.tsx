@@ -18,6 +18,7 @@ import { API_BASE_URL } from "@/lib/api-config";
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 import { TradeModal } from "@/components/trading/TradeModal";
 import { DataState } from "@/components/ui/DataState";
+import { PortfolioRisk } from "@/components/market/PortfolioRisk";
 
 interface HoldingItem {
   id: string;
@@ -326,6 +327,8 @@ function PortfolioContent() {
       </div>
 
       {/* Trade Modal Trigger */}
+      <PortfolioRisk />
+
       {activeTrade && (
         <TradeModal
           symbol={activeTrade.symbol}
