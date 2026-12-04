@@ -76,7 +76,11 @@ class Settings(BaseSettings):
     REDIS_URL: str = "redis://localhost:6379/0"
 
     # Market Data Provider & Live Data Integration
-    MARKET_DATA_PROVIDER: str = "yahoo"  # Options: yahoo, truedata, benchmark_fixture
+    MARKET_DATA_PROVIDER: str = "upstox"
+    MARKET_DATA_USAGE: str = "private"
+    UPSTOX_ACCESS_TOKEN: str = Field(default="", repr=False)
+    # Application user UUID allowed to consume personal streaming. Never a broker ID.
+    UPSTOX_PERSONAL_USER_ID: str = ""
     TRUEDATA_USERNAME: str = ""
     TRUEDATA_PASSWORD: str = ""
     TRUEDATA_URL: str = "https://history.truedata.in"

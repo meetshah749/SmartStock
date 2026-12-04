@@ -143,6 +143,18 @@ async def market_data_websocket(websocket: WebSocket):
     """
     await websocket.accept()
     provider = get_market_provider()
+    from app.integrations.market_data.upstox_provider import UpstoxProvider
+
+    if isinstance(provider, UpstoxProvider):
+        await websocket.send_json(
+            {
+                "type": "status",
+                "data_status": "UNAVAILABLE",
+                "message": "Use the authenticated personal /api/v1/market/stream endpoint.",
+            }
+        )
+        await websocket.close(code=1008)
+        return
     subscribed_symbols: set = set()
 
     # Initial connection status notification

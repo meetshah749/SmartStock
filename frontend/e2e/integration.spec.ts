@@ -6,14 +6,10 @@ test("register, research, simulated buy/sell and ledger reconcile through the re
   test.setTimeout(60000);
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
-  // Forward to the disposable benchmark API. Responses are genuine backend
-  // results, not mocked successes; all writes stay in its temporary database.
-  await page.route("**/api/v1/**", async (route) => {
-    const url = new URL(route.request().url());
-    const response = await route.fetch({
-      url: `http://127.0.0.1:8011${url.pathname}${url.search}`,
-    });
-    await route.fulfill({ response });
+  // Exercise the actual Next proxy; its upstream is the disposable fixture API.
+  page.on("request", request => {
+    if (request.url().includes("/api/v1/"))
+      expect(new URL(request.url()).origin).toBe("http://127.0.0.1:3100");
   });
   await page.goto("/register");
   await page
@@ -54,6 +50,26 @@ test("register, research, simulated buy/sell and ledger reconcile through the re
   await expect(
     page.getByRole("heading", { name: "TATASTEEL", exact: true }),
   ).toBeVisible();
+  await page.getByText("Save to watchlist", { exact: true }).click();
+  await page.getByLabel("New watchlist name").fill("Browser research");
+  await page.getByRole("button", { name: "Create and save" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "TATASTEEL saved" })).toBeVisible();
+  await page.goto("/watchlists");
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Browser research" })).toBeVisible();
+  await expect(page.getByRole("link").filter({ hasText: "TATASTEEL" })).toBeVisible();
+  await page.getByLabel("Watchlist name", { exact: true }).fill("Reviewed companies");
+  await page.getByRole("button", { name: "Rename watchlist" }).click();
+  await expect(page.getByRole("heading", { name: "Reviewed companies" })).toBeVisible();
+  await page.getByRole("button", { name: "Remove TATASTEEL" }).click();
+  await expect(page.getByText(/No companies saved yet/)).toBeVisible();
+  await page.getByRole("button", { name: "Delete watchlist", exact: true }).click();
+  await page.getByRole("button", { name: "Keep watchlist" }).click();
+  await expect(page.getByRole("heading", { name: "Reviewed companies" })).toBeVisible();
+  await page.getByRole("button", { name: "Delete watchlist", exact: true }).click();
+  await page.getByRole("button", { name: "Confirm delete" }).click();
+  await expect(page.getByText("Your research starts here")).toBeVisible();
+  await page.goto("/stocks/TATASTEEL");
   await page.getByRole("button", { name: "Virtual Buy", exact: true }).click();
   const buy = page.getByRole("dialog", {
     name: "Virtual buy order for TATASTEEL",
@@ -65,8 +81,7 @@ test("register, research, simulated buy/sell and ledger reconcile through the re
       response.url().endsWith("/orders/buy") && response.status() === 201,
   );
   await buy.getByRole("button", { name: "Confirm Virtual BUY" }).click();
-  const bought = await (await buyResponse).json();
-  expect(bought.is_virtual).toBe(true);
+  await buyResponse;
   await expect(buy).toBeHidden();
   await page.getByRole("button", { name: "Virtual Sell", exact: true }).click();
   const sell = page.getByRole("dialog", {
@@ -78,20 +93,30 @@ test("register, research, simulated buy/sell and ledger reconcile through the re
       response.url().endsWith("/orders/sell") && response.status() === 201,
   );
   await sell.getByRole("button", { name: "Confirm Virtual SELL" }).click();
-  const sold = await (await sellResponse).json();
-  expect(sold.total_amount_paise).toBe(bought.total_amount_paise);
+  await sellResponse;
   await expect(sell).toBeHidden();
   const token = await page.evaluate(() =>
     localStorage.getItem("smartstock_access_token"),
   );
   const headers = { Authorization: `Bearer ${token}` };
+  // Independently verify persisted orders through the proxy. Chromium's CDP body
+  // retrieval can stall after route interception is removed, despite UI completion.
+  const ordersResponse = await page.request.get("/api/v1/orders", { headers });
+  expect(ordersResponse.ok()).toBe(true);
+  const orders = await ordersResponse.json();
+  expect(orders).toHaveLength(2);
+  const bought = orders.find((order: { order_type: string }) => order.order_type === "BUY");
+  const sold = orders.find((order: { order_type: string }) => order.order_type === "SELL");
+  expect(bought.is_virtual).toBe(true);
+  expect(sold.is_virtual).toBe(true);
+  expect(sold.total_amount_paise).toBe(bought.total_amount_paise);
   const balance = await page.request.get(
-    "http://127.0.0.1:8011/api/v1/wallet/balance",
+    "/api/v1/wallet/balance",
     { headers },
   );
   expect((await balance.json()).balance_paise).toBe(50000);
   const holdings = await page.request.get(
-    "http://127.0.0.1:8011/api/v1/portfolio/holdings",
+    "/api/v1/portfolio/holdings",
     { headers },
   );
   expect(await holdings.json()).toEqual([]);

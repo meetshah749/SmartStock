@@ -18,8 +18,12 @@ from app.models.trading import (
 from app.models.user_profiles import OnboardingAnswer, UserProfile
 from app.models.users import User
 from app.models.wallets import Wallet, WalletLedger
+from app.models.watchlists import Instrument, Watchlist, WatchlistItem
 
 __all__ = [
+    "Instrument",
+    "Watchlist",
+    "WatchlistItem",
     "BaseModel",
     "User",
     "Wallet",

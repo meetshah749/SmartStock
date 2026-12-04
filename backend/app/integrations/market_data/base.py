@@ -1,13 +1,33 @@
+import asyncio
 from abc import ABC, abstractmethod
 from typing import Any, Dict, List, Optional
 
 
 class BaseMarketDataProvider(ABC):
-    """
-    Standard Market Data Provider abstraction for SmartStock AI.
-    Exposes unified operations for stock quotes, search, historical candles,
-    market indices, company profiles, and real-time streaming subscriptions.
-    """
+    """Shared quote/history interface; optional capabilities are reported separately."""
+
+    async def get_bulk_quotes(self, symbols: List[str]) -> List[Dict[str, Any]]:
+        """Bounded fallback; adapters can override with a native bulk endpoint."""
+        semaphore = asyncio.Semaphore(4)
+
+        async def quote(symbol):
+            async with semaphore:
+                return await asyncio.wait_for(self.get_stock_quote(symbol), timeout=12)
+
+        rows = await asyncio.gather(
+            *(quote(symbol) for symbol in dict.fromkeys(symbols)), return_exceptions=True
+        )
+        return [row for row in rows if isinstance(row, dict)]
+
+    def capabilities(self) -> Dict[str, bool]:
+        return {
+            "quotes": True,
+            "history": True,
+            "corporate_actions": False,
+            "earnings_calendar": False,
+            "exchange_breadth": False,
+            "licensed_streaming": False,
+        }
 
     @abstractmethod
     async def search_stocks(self, query: str) -> List[Dict[str, Any]]:

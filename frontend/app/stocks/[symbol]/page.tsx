@@ -19,6 +19,7 @@ import { FinancialChart } from "@/components/market/FinancialChart";
 import { TradeModal } from "@/components/trading/TradeModal";
 import { TechnicalSignalCard } from "@/components/market/TechnicalSignalCard";
 import { MarketNewsFeed } from "@/components/market/MarketNewsFeed";
+import { WatchlistPicker } from "@/components/market/WatchlistPicker";
 import { useAuth } from "@/lib/auth-context";
 
 interface StockDetails {
@@ -176,6 +177,7 @@ export default function StockDetailPage() {
       </div>
 
       {/* Main Grid: Chart & Indicators */}
+      {(["NSE", "BSE"].includes(details.exchange)) && <WatchlistPicker symbol={details.symbol} exchange={details.exchange} />}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         
         {/* Interactive Financial Chart */}
