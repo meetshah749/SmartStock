@@ -1,0 +1,92 @@
+{
+  "scope": "Rendered Superdesign approval prototype, not the running Next application",
+  "records": [
+    {
+      "theme": "light",
+      "width": 1440,
+      "file": "overview-light-1440.png",
+      "overflow": false,
+      "canvas": "rgb(245, 247, 250)",
+      "chartPoints": 22,
+      "mainHeight": 1491
+    },
+    {
+      "theme": "light",
+      "width": 1024,
+      "file": "overview-light-1024.png",
+      "overflow": false,
+      "canvas": "rgb(245, 247, 250)",
+      "chartPoints": 22,
+      "mainHeight": 1663
+    },
+    {
+      "theme": "light",
+      "width": 768,
+      "file": "overview-light-768.png",
+      "overflow": false,
+      "canvas": "rgb(245, 247, 250)",
+      "chartPoints": 22,
+      "mainHeight": 2533
+    },
+    {
+      "theme": "light",
+      "width": 390,
+      "file": "overview-light-390.png",
+      "overflow": false,
+      "canvas": "rgb(245, 247, 250)",
+      "chartPoints": 22,
+      "mainHeight": 1723
+    },
+    {
+      "theme": "dark",
+      "width": 1440,
+      "file": "overview-dark-1440.png",
+      "overflow": false,
+      "canvas": "rgb(21, 27, 36)",
+      "chartPoints": 22,
+      "mainHeight": 1491
+    },
+    {
+      "theme": "dark",
+      "width": 1024,
+      "file": "overview-dark-1024.png",
+      "overflow": false,
+      "canvas": "rgb(21, 27, 36)",
+      "chartPoints": 22,
+      "mainHeight": 1663
+    },
+    {
+      "theme": "dark",
+      "width": 768,
+      "file": "overview-dark-768.png",
+      "overflow": false,
+      "canvas": "rgb(21, 27, 36)",
+      "chartPoints": 22,
+      "mainHeight": 2533
+    },
+    {
+      "theme": "dark",
+      "width": 390,
+      "file": "overview-dark-390.png",
+      "overflow": false,
+      "canvas": "rgb(21, 27, 36)",
+      "chartPoints": 22,
+      "mainHeight": 1723
+    }
+  ],
+  "errors": [],
+  "keyboard": {
+    "drawerEscape": true,
+    "globalSearchShortcut": true
+  },
+  "violations": [
+    {
+      "theme": "light",
+      "findings": []
+    },
+    {
+      "theme": "dark",
+      "findings": []
+    }
+  ]
+}

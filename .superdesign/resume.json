@@ -4,38 +4,90 @@
     "/": {
       "targetKind": "existing-ui",
       "projectId": "67398fc3-0666-4a85-959e-e53c05b5383e",
-      "baselineDraftId": "e923c614-46c5-41b3-bb75-edeb9ae44e52",
-      "activeDraftId": "e923c614-46c5-41b3-bb75-edeb9ae44e52",
+      "baselineDraftId": "9a3a0354-5377-485d-a16c-4687e39806cc",
+      "activeDraftId": "9a3a0354-5377-485d-a16c-4687e39806cc",
       "designSystemPath": ".superdesign/design-system.md",
       "contextFiles": [
         "frontend/app/page.tsx",
         "frontend/app/layout.tsx",
+        "frontend/components/layout/AppShell.tsx",
+        "frontend/components/layout/Sidebar.tsx",
         "frontend/components/layout/Header.tsx",
         "frontend/components/layout/Footer.tsx",
-        "frontend/components/market/StockSearch.tsx",
+        "frontend/lib/navigation.ts",
+        "frontend/components/market/OverviewWorkspace.tsx",
         "frontend/components/market/MarketIndicesBar.tsx",
+        "frontend/components/market/StockSearch.tsx",
         "frontend/components/market/MarketNewsFeed.tsx",
+        "frontend/components/market/DiscoveryOverview.tsx",
+        "frontend/components/market/PreferredWorkspace.tsx",
+        "frontend/components/ui/DataState.tsx",
+        "frontend/components/theme/ThemeProvider.tsx",
+        "frontend/components/theme/ThemeToggle.tsx",
+        "frontend/components/assistant/StockAssistant.tsx",
         "frontend/app/globals.css",
         "frontend/tailwind.config.js",
-        ".superdesign/design-system.md"
+        ".superdesign/design-system.md",
+        "docs/design/DESIGN_PRINCIPLES.md",
+        "docs/design/DESIGN_TOKENS.md",
+        "docs/design/NAVIGATION.md",
+        ".superdesign/fixtures/tatasteel-design-preview.json"
       ],
       "fingerprints": {
-        "frontend/app/page.tsx": "f56b258899a94983cde0b27e4d02b2e91652498ff6865ec1320e917b22545a13",
-        "frontend/app/layout.tsx": "10149768f9e063a9e4c59fe7db42bac7576fe54884e8c2f232b2ec95e0409c16",
-        "frontend/components/layout/Header.tsx": "9dafbb771ec9b3dea4289829bd8e925a977729e418b980928fe3e7bf6765869d",
-        "frontend/components/layout/Footer.tsx": "90c8df0fbb266c1230e04506ec09898d27456a54bec4363657ecfe4f00a31547",
-        "frontend/components/market/StockSearch.tsx": "8bcf1b8b7e7caaa6a2854138b5796000db15d6d4ee94af76a3b0c72c0c8d9dc1",
-        "frontend/components/market/MarketIndicesBar.tsx": "b60c4a7ec1e7435d4370abde4ea34c93fe3076a3b7b352811b65fda105c6e8ea",
-        "frontend/components/market/MarketNewsFeed.tsx": "914036cd333ba687355b9f77cedb5a391e65d9fcbde019d1b15c8f9670ae6138",
-        "frontend/app/globals.css": "ceb8c948115efd67ceec4526d97b4bd16a86ba592717ea788ad943c1b6cc65d0",
-        "frontend/tailwind.config.js": "21ffd026a5e8f957d83ba758acc5cc6f12afb0bdb58e1b047fb0d0ee695d30d3",
-        ".superdesign/design-system.md": "f3ce714baeb3635f0779ea2504b1aa139e67f21fb93013466903a42af5e1482d"
+        "frontend/app/page.tsx": "459978b0512f715794040d0947518653a9fa8ff9662d88a3a69bec3f07934d5d",
+        "frontend/app/layout.tsx": "e02f113c72b00be326fba6907feb8f279fa5ffa7eaa26220b6d124ec536cba4f",
+        "frontend/components/layout/AppShell.tsx": "f4bf8023ed0a023016c80a9706a7730b0657b6ee568b4dc7f4b4f484b314b9ff",
+        "frontend/components/layout/Sidebar.tsx": "b497b1e3bb0bb440e8c80f253f063f13b0dd00ca4578619d60c77eaf338e020f",
+        "frontend/components/layout/Header.tsx": "2a843abe6cbb649b69762b68fcb6569d2c7fb5f2a13dba03a50ea11f7da2a469",
+        "frontend/components/layout/Footer.tsx": "f88c1e5eff21b939059cbc502b3dc4b6a912ed6a5d948416a4557f80e249d685",
+        "frontend/lib/navigation.ts": "bc9369eba8c977aee22f6babab4dcef9363a75112f3280f6d880627872f0834e",
+        "frontend/components/market/OverviewWorkspace.tsx": "b7aec0cb630e89cfcdb409289fa73ed59e1f095bd85b6f3874165f60ff9f4f22",
+        "frontend/components/market/MarketIndicesBar.tsx": "084ae8b6474562c3b12304a21747aa371e9ead1dad833c5a44ba5b43adca566b",
+        "frontend/components/market/StockSearch.tsx": "f813cf136b58682df7d6344f71800bdf90c056207da3c2cfa72073413f2a1ed9",
+        "frontend/components/market/MarketNewsFeed.tsx": "bb5a002410a95b68408ed4f0c5d3a43da2e8843b14ff22a52706354c95cc6b90",
+        "frontend/components/market/DiscoveryOverview.tsx": "dad68bd9c74dd96564c7401d0f60cd11bf1b2c2e39f0c0062b2990ae079208eb",
+        "frontend/components/market/PreferredWorkspace.tsx": "dbf5b2013109ddae5a596cd55145d4bc77d1f127517b04598f7a59af2234d870",
+        "frontend/components/ui/DataState.tsx": "75c105d4c606244252e454ca090c1b3d025868923335f76382626078d95a2375",
+        "frontend/components/theme/ThemeProvider.tsx": "e087e00737642578a162043c677b2b80afafcf86ae36c64c53eb924f50f075ac",
+        "frontend/components/theme/ThemeToggle.tsx": "00e981c144aa8bbc1555245df8cd71bec457500cc0b94d3b2ec569e1d7ddb440",
+        "frontend/components/assistant/StockAssistant.tsx": "8070a1f4b95e3126bb175b46e47c2814e9315a5c906bb1adc047eeeab09a6b86",
+        "frontend/app/globals.css": "a8c21ebd6e1efabaee45db88f4e8c46b4c53735e05e8927184f4f3ab2fae5b0f",
+        "frontend/tailwind.config.js": "494d77bfd3f4409223f08560050ab34e5183362768c0b4c7fcfa9e86aa89078f",
+        ".superdesign/design-system.md": "8af6d0a743a84c9492bcdbaa03c702c64e467f967c125c7f62b2a1d5c40f4885",
+        "docs/design/DESIGN_PRINCIPLES.md": "6d1fd9729e96c88e38a85460a4aa09e12852ac21b4219ae3f65f7eaac49a2217",
+        "docs/design/DESIGN_TOKENS.md": "99f8ab3554f4c3ac48c12439aa7b8cd2edcde2394d0a704f257eee5fc134b596",
+        "docs/design/NAVIGATION.md": "66310bc2f4df73d18124e9c44c8f008d83b40fa15011e477605d1fe142db0fd0",
+        ".superdesign/fixtures/tatasteel-design-preview.json": "f8b2c8ab49a3d4cd727125e96e25aac493497ded9ac3cce82b1c04ecfa1c36ea"
       },
       "components": [
         {
-          "name": "Header",
-          "id": "73223969-ff0a-46b6-be2f-1cd0b5384a6a",
+          "name": "WorkspaceSidebar",
+          "id": "2ca945e1-47a3-40e4-92bf-1e462cf62390",
+          "sourcePath": "frontend/components/layout/Sidebar.tsx"
+        },
+        {
+          "name": "WorkspaceHeader",
+          "id": "51a1d0f1-23df-4d46-b902-6759c4a9a73e",
           "sourcePath": "frontend/components/layout/Header.tsx"
+        },
+        {
+          "name": "WorkspaceFooter",
+          "id": "7231f0fc-3a78-4ce6-a61f-ae79c70d228e",
+          "sourcePath": "frontend/components/layout/Footer.tsx"
+        },
+        {
+          "name": "SlateSidebar",
+          "id": "73c65b8c-6907-4cf3-9445-f4e2b2a29d1b",
+          "sourcePath": "frontend/components/layout/Sidebar.tsx",
+          "templatePath": ".superdesign/components/slate-sidebar.html",
+          "currentVersion": 1
+        },
+        {
+          "name": "SlateHeader",
+          "id": "bcad5949-27cf-4685-8b95-282813ba26ff",
+          "sourcePath": "frontend/components/layout/Header.tsx",
+          "templatePath": ".superdesign/components/slate-header.html",
+          "currentVersion": 2
         }
       ],
       "drafts": {
@@ -43,9 +95,19 @@
           "title": "Modern Financial Workspace",
           "visualDirection": "Graphite workspace with 216px sidebar, compact header, research search and three task links",
           "currentVersion": 2
+        },
+        "9a3a0354-5377-485d-a16c-4687e39806cc": {
+          "title": "SmartStock AI - Slate & Cobalt Overview",
+          "currentVersion": 5,
+          "visualDirection": "Approved account-first Slate & Cobalt, semantic graphite dark theme, compact mobile indices and progressive disclosure",
+          "approvedByUser": true
         }
       },
-      "updatedAt": "2026-12-03T00:00:00+05:30"
+      "updatedAt": "2026-12-04T16:51:25.673399+05:30",
+      "baselineVersion": 1,
+      "referenceIds": [
+        "7bed7b2f-d7c9-4b9f-9945-58dca3e806e0"
+      ]
     }
   }
 }

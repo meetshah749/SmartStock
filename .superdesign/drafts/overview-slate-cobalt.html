@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en" suppresshydrationwarning="">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>SmartStock AI — Financial Intelligence &amp; Virtual Trading Platform</title>
+<meta content="Stock research, technical analysis, historical backtesting, and simulated trading for learning." name="description"/>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://code.iconify.design/iconify-icon/1.0.7/iconify-icon.min.js"></script>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
+<script>
+      tailwind.config = {
+        darkMode: 'class',
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+              mono: ['"IBM Plex Mono"', 'ui-monospace', 'monospace'],
+            },
+            colors: {
+              canvas: {
+                light: '#F5F7FA',
+                dark: '#151B24'
+              },
+              surface: {
+                light: '#FFFFFF',
+                dark: '#1E2733'
+              },
+              secondary: {
+                light: '#EEF2F7',
+                dark: '#19212C'
+              },
+              elevated: {
+                light: '#E9EFF8',
+                dark: '#273344'
+              },
+              text: {
+                primary: {
+                  light: '#202B3B',
+                  dark: '#EDF1F6'
+                },
+                secondary: {
+                  light: '#64748B',
+                  dark: '#AAB7C7'
+                },
+                muted: {
+                  light: '#58677D',
+                  dark: '#AAB7C7'
+                }
+              },
+              brand: {
+                primary: {
+                  light: '#355D98',
+                  dark: '#7B9FD8'
+                },
+                bright: {
+                  light: '#355D98',
+                  dark: '#9AB8E6'
+                },
+                deep: {
+                  light: '#2B4D80',
+                  dark: '#9AB8E6'
+                },
+                on: {
+                  light: '#FFFFFF',
+                  dark: '#151B24'
+                }
+              },
+              border: {
+                light: '#DFE5ED',
+                dark: '#303C4D'
+              },
+              status: {
+                positive: {
+                  mark: {
+                    light: '#168569',
+                    dark: '#57C6A3'
+                  },
+                  text: {
+                    light: '#11694F',
+                    dark: '#57C6A3'
+                  }
+                },
+                negative: {
+                  mark: {
+                    light: '#D14D55',
+                    dark: '#F28C95'
+                  },
+                  text: {
+                    light: '#B63A44',
+                    dark: '#F28C95'
+                  }
+                },
+                warning: {
+                  mark: {
+                    light: '#B7791F',
+                    dark: '#E2B768'
+                  },
+                  text: {
+                    light: '#80530C',
+                    dark: '#E2B768'
+                  }
+                }
+              }
+            },
+            boxShadow: {
+              overlay: '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)',
+            }
+          }
+        }
+      }
+    </script>
+<style type="text/tailwindcss">
+      @layer base {
+        :root {
+          --bg-main: theme('colors.canvas.light');
+          --bg-surface: theme('colors.surface.light');
+          --bg-secondary: theme('colors.secondary.light');
+          --bg-elevated: theme('colors.elevated.light');
+          
+          --text-primary: theme('colors.text.primary.light');
+          --text-secondary: theme('colors.text.secondary.light');
+          --text-muted: theme('colors.text.muted.light');
+          
+          --brand-primary: theme('colors.brand.primary.light');
+          --brand-bright: theme('colors.brand.bright.light');
+          --brand-deep: theme('colors.brand.deep.light');
+          --on-brand: theme('colors.brand.on.light');
+          
+          --border-color: theme('colors.border.light');
+          
+          --positive-mark: theme('colors.status.positive.mark.light');
+          --positive-text: theme('colors.status.positive.text.light');
+          
+          --negative-mark: theme('colors.status.negative.mark.light');
+          --negative-text: theme('colors.status.negative.text.light');
+          
+          --warning-mark: theme('colors.status.warning.mark.light');
+          --warning-text: theme('colors.status.warning.text.light');
+        }
+        
+        .dark {
+          --bg-main: theme('colors.canvas.dark');
+          --bg-surface: theme('colors.surface.dark');
+          --bg-secondary: theme('colors.secondary.dark');
+          --bg-elevated: theme('colors.elevated.dark');
+          
+          --text-primary: theme('colors.text.primary.dark');
+          --text-secondary: theme('colors.text.secondary.dark');
+          --text-muted: theme('colors.text.muted.dark');
+          
+          --brand-primary: theme('colors.brand.primary.dark');
+          --brand-bright: theme('colors.brand.bright.dark');
+          --brand-deep: theme('colors.brand.deep.dark');
+          --on-brand: theme('colors.brand.on.dark');
+          
+          --border-color: theme('colors.border.dark');
+          
+          --positive-mark: theme('colors.status.positive.mark.dark');
+          --positive-text: theme('colors.status.positive.text.dark');
+          
+          --negative-mark: theme('colors.status.negative.mark.dark');
+          --negative-text: theme('colors.status.negative.text.dark');
+          
+          --warning-mark: theme('colors.status.warning.mark.dark');
+          --warning-text: theme('colors.status.warning.text.dark');
+        }
+
+        body {
+          @apply bg-[var(--bg-main)] text-[var(--text-primary)] font-sans antialiased text-[14px] leading-[22px];
+        }
+      }
+
+      @layer components {
+        .page-title {
+          @apply text-[26px] leading-[34px] font-semibold tracking-tight;
+        }
+        .section-title {
+          @apply text-[17px] leading-[24px] font-semibold tracking-tight;
+        }
+        .body-text {
+          @apply text-[14px] leading-[22px];
+        }
+        .secondary-text {
+          @apply text-[12px] md:text-[13px] leading-[18px] md:leading-[20px] text-[var(--text-secondary)];
+        }
+        .main-figure {
+          @apply text-[30px] leading-[38px] font-semibold tabular-nums;
+        }
+        .workspace-panel {
+          @apply bg-[var(--bg-surface)] border border-[var(--border-color)] rounded-[10px] md:rounded-[12px];
+        }
+        .controls-radius {
+          @apply rounded-[8px];
+        }
+        .btn-primary {
+          @apply inline-flex items-center justify-center gap-2 px-4 h-[40px] md:h-[44px] bg-[var(--brand-primary)] hover:bg-[var(--brand-deep)] text-[var(--on-brand)] font-medium text-[14px] transition-colors duration-150 rounded-[8px];
+        }
+        .btn-secondary {
+          @apply inline-flex items-center justify-center gap-2 px-4 h-[40px] md:h-[44px] bg-transparent hover:bg-[var(--bg-elevated)] text-[var(--brand-primary)] border border-[var(--border-color)] font-medium text-[14px] transition-colors duration-150 rounded-[8px];
+        }
+        .data-badge {
+          @apply inline-flex items-center px-1.5 py-0.5 rounded-[4px] text-[12px] font-mono border border-[var(--border-color)] text-[var(--text-muted)] bg-[var(--bg-main)] uppercase;
+        }
+      }
+      
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.01ms !important;
+          scroll-behavior: auto !important;
+        }
+      }
+    </style>
+<style>
+:root { --bg-card:var(--bg-surface); --border:var(--border-color); }
+.secondary-text { color:var(--text-muted)!important; }
+.main-figure { font-family:Inter,system-ui,sans-serif!important; font-variant-numeric:tabular-nums; }
+:focus-visible { outline:2px solid var(--brand-primary); outline-offset:3px; }
+.slate-fixture-chart { width:100%; height:220px; display:block; }
+.history-meta { display:flex;justify-content:space-between;font-size:12px;color:var(--text-muted);margin-top:8px; }
+.history-footer { flex-wrap:wrap;gap:12px; }
+dialog.prototype-drawer { inset:0 auto 0 0;margin:0;padding:0;width:min(264px,86vw);max-height:100dvh;height:100dvh;border:0;background:var(--bg-card);color:var(--text-primary); }
+dialog.prototype-drawer::backdrop { background:rgba(15,23,42,.42); }
+dialog.prototype-drawer .slate-sidebar { width:100%!important; }
+.prototype-drawer-close { position:absolute;right:8px;top:15px;border:1px solid var(--border);border-radius:8px;background:var(--bg-card);width:36px;height:36px;z-index:2; }
+@media(max-width:767px) { .slate-fixture-chart{height:180px;} .history-source{max-width:100%;} }
+</style><script>
+document.addEventListener('click',function(event){
+ const theme=event.target.closest('[data-theme-toggle]');
+ if(theme){const root=document.documentElement;root.classList.toggle('dark');root.classList.toggle('light',!root.classList.contains('dark'));theme.setAttribute('aria-pressed',String(root.classList.contains('dark')));}
+ const open=event.target.closest('[data-open-navigation]');
+ const close=event.target.closest('[data-close-navigation]');
+ const drawer=document.getElementById('mobile-drawer');
+ if(open&&drawer){drawer.showModal();document.body.style.overflow='hidden';}
+ if(close&&drawer){drawer.close();document.body.style.overflow='';}
+ if(drawer&&event.target===drawer){const r=drawer.getBoundingClientRect();if(event.clientX>r.right||event.clientX<r.left){drawer.close();document.body.style.overflow='';}}
+});
+document.addEventListener('keydown',function(event){if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='k'){event.preventDefault();document.querySelector('[data-global-search]')?.focus();}});
+document.addEventListener('DOMContentLoaded',function(){document.getElementById('mobile-drawer')?.addEventListener('close',function(){document.body.style.overflow='';});});
+</script><style>
+#overview-explore-markets{white-space:nowrap;flex-shrink:0;}
+.mobile-disclosure-summary{display:none;}
+@media(max-width:767px){
+ .market-index-strip{flex-direction:row!important;}
+ .market-index-strip>div{min-width:0;padding:12px 10px!important;border-top:0!important;}
+ .market-index-strip>div+div{border-left:1px solid var(--border-color);}
+ .market-index-strip .data-badge{display:none;}
+ .market-index-strip .secondary-text{font-size:12px;letter-spacing:0;white-space:nowrap;}
+ .market-index-strip>div>div:last-child{display:block;margin-top:6px;}
+ .market-index-strip>div>div:last-child>span:first-child{font-size:16px;white-space:nowrap;}
+ .market-index-strip>div>div:last-child>span:last-child{display:block;margin-top:2px;font-size:12px;}
+ .desktop-research-links{display:none;}
+ .mobile-disclosure-summary{display:flex;flex-direction:column;gap:4px;cursor:pointer;font-size:16px;line-height:24px;font-weight:600;list-style:none;}
+ .mobile-disclosure-summary::after{content:'+';position:absolute;right:20px;color:var(--brand-primary);font-size:20px;}
+ .mobile-disclosure-section{position:relative;}
+ .mobile-disclosure[open]>.mobile-disclosure-summary::after{content:'−';}
+ .mobile-disclosure-content{padding-top:20px;}
+ .mobile-disclosure-content h2{display:none;}
+}
+</style><script>
+document.addEventListener('DOMContentLoaded',function(){
+ let compact;
+ function updateDisclosures(){const next=window.innerWidth<768;if(compact===next)return;compact=next;document.querySelectorAll('.mobile-disclosure').forEach(function(el){el.open=!compact;});}
+ updateDisclosures();window.addEventListener('resize',updateDisclosures);
+});
+</script></head>
+<body>
+<div class="min-h-screen lg:pl-[224px] flex flex-col">
+<!-- Desktop Sidebar -->
+<aside class="fixed inset-y-0 left-0 hidden w-[224px] lg:block z-40 bg-[var(--bg-main)] border-r border-[var(--border-color)]">
+<sd-component componentid="73c65b8c-6907-4cf3-9445-f4e2b2a29d1b" name="SlateSidebar" props='{"activeItem":"overview"}'></sd-component>
+</aside>
+<!-- Mobile Drawer (hidden by default, managed by SlateHeader usually, mocked here for structure) -->
+<dialog aria-label="Main navigation" class="prototype-drawer" id="mobile-drawer">
+<button aria-label="Close navigation" class="prototype-drawer-close" data-close-navigation="" type="button">×</button>
+<sd-component componentid="73c65b8c-6907-4cf3-9445-f4e2b2a29d1b" name="SlateSidebar" props='{ "activeItem": "overview" }'></sd-component>
+</dialog>
+<!-- Main Layout -->
+<div class="flex flex-col flex-1 min-w-0">
+<sd-component componentid="bcad5949-27cf-4685-8b95-282813ba26ff" name="SlateHeader"></sd-component>
+<main class="flex-1 w-full max-w-[1440px] mx-auto px-4 py-6 md:px-6 lg:px-8 md:py-8 space-y-6 md:space-y-8 relative focus:outline-none" id="main-content" tabindex="-1">
+<!-- Header -->
+<header class="flex flex-col md:flex-row md:items-end justify-between gap-4 md:gap-6">
+<div>
+<h1 class="page-title text-[var(--text-primary)]">Overview</h1>
+<p class="mt-1 secondary-text">Your account, the market, and your next decision.</p>
+</div>
+<div class="flex items-center gap-3 flex-wrap">
+<span class="data-badge" title="Design preview using disposable benchmark fixtures, not real accounts or market prices.">Development data</span>
+<a class="btn-secondary" data-app-route="/stocks" href="#route-stocks" id="overview-explore-markets">Explore markets <iconify-icon icon="lucide:arrow-up-right"></iconify-icon></a></div>
+</header>
+<!-- Horizontal Paper Account Summary -->
+<section aria-labelledby="paper-account-heading" class="workspace-panel p-4 md:p-6 flex flex-col md:flex-row md:items-center justify-between gap-6" id="portfolio-summary">
+<div class="flex flex-col">
+<div class="flex items-center gap-2">
+<h2 class="section-title text-[var(--text-primary)]" id="paper-account-heading">Paper Portfolio</h2>
+<span class="data-badge" title="Simulated trading data">Fixture Data</span>
+</div>
+<p class="secondary-text mt-1">Simulated holdings and virtual cash ledger.</p>
+</div>
+<div class="flex flex-wrap items-end gap-6 md:gap-8 lg:gap-12">
+<div class="flex flex-col">
+<span class="secondary-text font-medium">Value</span>
+<span class="main-figure text-[var(--text-primary)]">₹500.00</span>
+</div>
+<div class="flex flex-col">
+<span class="secondary-text font-medium">Available Cash</span>
+<span class="text-[18px] md:text-[20px] font-semibold tabular-nums text-[var(--text-primary)]">₹500.00</span>
+</div>
+<div class="flex flex-col hidden sm:flex">
+<span class="secondary-text font-medium">Reserved</span>
+<span class="text-[18px] md:text-[20px] font-semibold tabular-nums text-[var(--text-primary)]">₹0.00</span>
+</div>
+<div class="flex flex-col hidden sm:flex">
+<span class="secondary-text font-medium">Holdings</span>
+<span class="text-[18px] md:text-[20px] font-semibold tabular-nums text-[var(--text-primary)]">0</span>
+</div>
+<div class="mt-2 md:mt-0 w-full md:w-auto">
+<a class="btn-primary w-full md:w-auto" data-app-route="/portfolio" href="#route-portfolio" id="nav-portfolio-btn">
+                        Open portfolio
+                        <iconify-icon class="text-[16px]" icon="lucide:arrow-right"></iconify-icon>
+</a>
+</div>
+</div>
+</section><p class="secondary-text md:basis-full">No account-performance observations yet. Save an observation from Portfolio to begin.</p>
+<!-- Shared Indices Strip -->
+<section aria-label="Market indices" class="workspace-panel flex flex-col md:flex-row divide-y md:divide-y-0 md:divide-x divide-[var(--border-color)] overflow-hidden market-index-strip">
+<div class="flex-1 p-4 md:p-5 flex flex-col">
+<div class="flex items-center justify-between">
+<span class="secondary-text font-medium uppercase tracking-wider">NIFTY 50</span>
+<span class="data-badge">Dev Fixture</span>
+</div>
+<div class="mt-2 flex items-baseline gap-3">
+<span class="text-[20px] md:text-[24px] font-semibold tabular-nums text-[var(--text-primary)]">25,380.40</span>
+<span class="text-[13px] font-medium tabular-nums text-[var(--positive-text)]">+0.56%</span>
+</div>
+</div>
+<div class="flex-1 p-4 md:p-5 flex flex-col">
+<div class="flex items-center justify-between">
+<span class="secondary-text font-medium uppercase tracking-wider">BSE SENSEX</span>
+<span class="data-badge">Dev Fixture</span>
+</div>
+<div class="mt-2 flex items-baseline gap-3">
+<span class="text-[20px] md:text-[24px] font-semibold tabular-nums text-[var(--text-primary)]">82,950.15</span>
+<span class="text-[13px] font-medium tabular-nums text-[var(--positive-text)]">+0.51%</span>
+</div>
+</div>
+<div class="flex-1 p-4 md:p-5 flex flex-col">
+<div class="flex items-center justify-between">
+<span class="secondary-text font-medium uppercase tracking-wider">NIFTY BANK</span>
+<span class="data-badge">Dev Fixture</span>
+</div>
+<div class="mt-2 flex items-baseline gap-3">
+<span class="text-[20px] md:text-[24px] font-semibold tabular-nums text-[var(--text-primary)]">52,140.80</span>
+<span class="text-[13px] font-medium tabular-nums text-[var(--negative-text)]">-0.16%</span>
+</div>
+</div>
+</section>
+<!-- 2-Column Area: Chart + Workspace -->
+<div class="grid grid-cols-1 lg:grid-cols-[1fr_320px] xl:grid-cols-[1fr_380px] gap-6 md:gap-8">
+<!-- Chart Section -->
+<section aria-labelledby="chart-heading" class="workspace-panel flex flex-col min-w-0">
+<div class="p-4 md:p-5 border-b border-[var(--border-color)] flex flex-wrap items-center justify-between gap-4">
+<div>
+<h2 class="section-title text-[var(--text-primary)]" id="chart-heading">Market Pulse</h2>
+<p class="secondary-text mt-1">Tata Steel · hypothetical benchmark history</p>
+</div>
+<div class="flex items-center gap-3">
+<span class="data-badge">Development data</span>
+<select aria-label="Select symbol" class="controls-radius border border-[var(--border-color)] bg-[var(--bg-surface)] text-[var(--text-primary)] text-[13px] py-1.5 px-3 focus:outline-none focus:ring-2 focus:ring-[var(--brand-primary)]">
+<option value="TATASTEEL">TATASTEEL</option>
+</select>
+</div>
+</div>
+<div class="p-4 md:p-5 flex-1 flex flex-col">
+<div class="flex items-end justify-between mb-6">
+<div class="flex flex-col">
+<span class="main-figure text-[var(--text-primary)]">₹155.00</span>
+<span class="text-[13px] font-medium tabular-nums text-[var(--positive-text)] mt-1">+3.63% over history</span>
+</div>
+<div class="flex gap-1 bg-[var(--bg-secondary)] p-1 rounded-[8px]">
+<button class="px-3 py-1 text-[12px] font-medium rounded-[6px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] opacity-50 cursor-not-allowed" disabled="" title="This design preview contains the audited1M fixture only.">1W</button>
+<button class="px-3 py-1 text-[12px] font-medium rounded-[6px] bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-sm">1M</button>
+<button class="px-3 py-1 text-[12px] font-medium rounded-[6px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] opacity-50 cursor-not-allowed" disabled="" title="This design preview contains the audited1M fixture only.">3M</button>
+</div>
+</div>
+<!-- Honest Unavailable History State instead of arbitrary SVG path as per instructions if exact points aren't parsable -->
+<figure aria-labelledby="fixture-history-caption" class="w-full">
+<svg aria-label="Tata Steel hypothetical benchmark closing prices:22 fixture observations,5 September to4 October2024. Not recorded exchange data." class="slate-fixture-chart" preserveaspectratio="none" role="img" viewbox="0 0 760 220">
+<line stroke="var(--border-color)" stroke-dasharray="3 6" x1="16" x2="744" y1="28" y2="28"></line>
+<line stroke="var(--border-color)" stroke-dasharray="3 6" x1="16" x2="744" y1="84" y2="84"></line>
+<line stroke="var(--border-color)" stroke-dasharray="3 6" x1="16" x2="744" y1="140" y2="140"></line>
+<line stroke="var(--border-color)" stroke-dasharray="3 6" x1="16" x2="744" y1="196" y2="196"></line>
+<path d="M16.00,196.00 L50.67,181.46 L85.33,171.87 L120.00,191.05 L154.67,176.82 L189.33,162.28 L224.00,148.04 L258.67,157.64 L293.33,133.50 L328.00,118.96 L362.67,123.91 L397.33,104.73 L432.00,90.50 L466.67,99.78 L501.33,85.55 L536.00,71.31 L570.67,56.77 L605.33,66.36 L640.00,52.13 L674.67,37.59 L709.33,42.54 L744.00,28.00" fill="none" id="fixture-price-line" stroke="var(--brand-primary)" stroke-width="2.5" vector-effect="non-scaling-stroke"></path>
+</svg><div class="history-meta"><span>5 Sep 2024</span><span>4 Oct 2024</span></div>
+<figcaption class="secondary-text mt-3" id="fixture-history-caption">22 hypothetical fixture observations. Not exchange prices or account returns.</figcaption>
+</figure>
+<div class="mt-4 flex items-center justify-between border-t border-[var(--border-color)] pt-4 history-footer">
+<p class="secondary-text history-source">Benchmark Development Fixture · hypothetical, unadjusted prices</p>
+<a class="text-[13px] font-medium text-[var(--brand-primary)] hover:underline flex items-center gap-1" data-app-route="/stocks" href="#route-stocks" id="nav-markets-btn">
+                             Browse Markets <iconify-icon icon="lucide:arrow-right"></iconify-icon>
+</a>
+</div>
+</div>
+</section>
+<!-- Right Column: Watchlist & Research Desk -->
+<div class="flex flex-col gap-6 md:gap-8">
+<!-- Empty Watchlist -->
+<section aria-labelledby="watchlist-heading" class="workspace-panel p-4 md:p-5 flex flex-col">
+<div class="flex items-center justify-between mb-4">
+<h2 class="section-title text-[var(--text-primary)]" id="watchlist-heading">Watchlist</h2>
+<a class="text-[13px] font-medium text-[var(--brand-primary)] hover:underline" data-app-route="/watchlists" href="#route-watchlists" id="nav-watchlists-btn">
+                            Manage
+                        </a>
+</div>
+<div class="flex-1 flex flex-col items-center justify-center py-6 text-center">
+<iconify-icon class="text-3xl text-[var(--text-muted)] mb-2" icon="lucide:bookmark-plus"></iconify-icon>
+<p class="body-text font-medium text-[var(--text-primary)]">No companies followed</p>
+<p class="secondary-text mt-1 mb-4">Organize a personal watchlist to track your ideas.</p>
+<a class="btn-secondary w-full h-[36px] text-[13px]" data-app-route="/watchlists" href="#route-watchlists" id="nav-add-watchlist-btn">Create watchlist</a>
+</div>
+</section>
+<!-- Research Desk Links -->
+<section aria-labelledby="desk-heading" class="workspace-panel p-4 md:p-5 desktop-research-links">
+<h2 class="section-title text-[var(--text-primary)] mb-1" id="desk-heading">Research Desk</h2>
+<p class="secondary-text mb-4">Move from an idea to a clearer view.</p>
+<div class="flex flex-col gap-1">
+<a class="flex items-center gap-3 p-3 rounded-[8px] hover:bg-[var(--bg-elevated)] transition-colors group" data-app-route="/screener" href="#route-screener" id="nav-screener-link">
+<div class="w-8 h-8 rounded-[6px] bg-[var(--bg-secondary)] text-[var(--brand-primary)] flex items-center justify-center group-hover:bg-[var(--bg-surface)] group-hover:shadow-sm">
+<iconify-icon class="text-[16px]" icon="lucide:sliders-horizontal"></iconify-icon>
+</div>
+<div class="flex-1 min-w-0">
+<p class="text-[14px] font-medium text-[var(--text-primary)]">Find your next idea</p>
+<p class="text-[12px] text-[var(--text-secondary)] truncate">Screen with the metrics that matter</p>
+</div>
+<iconify-icon class="text-[var(--text-muted)]" icon="lucide:chevron-right"></iconify-icon>
+</a>
+<a class="flex items-center gap-3 p-3 rounded-[8px] hover:bg-[var(--bg-elevated)] transition-colors group" data-app-route="/reports" href="#route-reports" id="nav-reports-link">
+<div class="w-8 h-8 rounded-[6px] bg-[var(--bg-secondary)] text-[var(--brand-primary)] flex items-center justify-center group-hover:bg-[var(--bg-surface)] group-hover:shadow-sm">
+<iconify-icon class="text-[16px]" icon="lucide:layers"></iconify-icon>
+</div>
+<div class="flex-1 min-w-0">
+<p class="text-[14px] font-medium text-[var(--text-primary)]">Keep your perspective</p>
+<p class="text-[12px] text-[var(--text-secondary)] truncate">Save research and source snapshots</p>
+</div>
+<iconify-icon class="text-[var(--text-muted)]" icon="lucide:chevron-right"></iconify-icon>
+</a>
+<a class="flex items-center gap-3 p-3 rounded-[8px] hover:bg-[var(--bg-elevated)] transition-colors group" data-app-route="/backtesting" href="#route-backtesting" id="nav-backtest-link">
+<div class="w-8 h-8 rounded-[6px] bg-[var(--bg-secondary)] text-[var(--brand-primary)] flex items-center justify-center group-hover:bg-[var(--bg-surface)] group-hover:shadow-sm">
+<iconify-icon class="text-[16px]" icon="lucide:flask-conical"></iconify-icon>
+</div>
+<div class="flex-1 min-w-0">
+<p class="text-[14px] font-medium text-[var(--text-primary)]">Test a strategy</p>
+<p class="text-[12px] text-[var(--text-secondary)] truncate">Turn an idea into evaluated rules</p>
+</div>
+<iconify-icon class="text-[var(--text-muted)]" icon="lucide:chevron-right"></iconify-icon>
+</a>
+</div>
+</section>
+</div>
+</div>
+<!-- Lower Section: Market Discovery & News -->
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6 md:gap-8">
+<!-- Market Discovery / Movers -->
+<section aria-labelledby="discovery-heading" class="workspace-panel p-4 md:p-6 mobile-disclosure-section"><details class="mobile-disclosure" open=""><summary class="mobile-disclosure-summary"><span>Tracked market movers</span><span class="secondary-text">Disclosed 8-stock sample</span></summary><div class="mobile-disclosure-content">
+<div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+<div>
+<h2 class="section-title text-[var(--text-primary)]" id="discovery-heading">Market Discovery</h2>
+<p class="secondary-text mt-1">Disclosed 8-stock sample · 8/8 tracked</p>
+</div>
+<span class="data-badge self-start md:self-center">Sample Data</span>
+</div>
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-6 md:gap-8">
+<!-- Gainers -->
+<div>
+<h3 class="text-[13px] font-semibold text-[var(--text-secondary)] uppercase tracking-wider mb-3">Tracked Gainers</h3>
+<ul class="divide-y divide-[var(--border-color)]">
+<li class="py-3 flex items-center justify-between">
+<div class="flex flex-col">
+<a class="text-[14px] font-medium text-[var(--text-primary)] hover:text-[var(--brand-primary)] transition-colors" data-app-route="/stocks/RELIANCE" href="#route-stocks-RELIANCE" id="gainer-rel-link">RELIANCE</a>
+<span class="text-[12px] text-[var(--text-muted)]">Dev Data</span>
+</div>
+<span class="font-mono text-[13px] font-medium text-[var(--positive-text)]">+1.38%</span>
+</li>
+<li class="py-3 flex items-center justify-between">
+<div class="flex flex-col">
+<a class="text-[14px] font-medium text-[var(--text-primary)] hover:text-[var(--brand-primary)] transition-colors" data-app-route="/stocks/INFY" href="#route-stocks-INFY" id="gainer-inf-link">INFY</a>
+<span class="text-[12px] text-[var(--text-muted)]">Dev Data</span>
+</div>
+<span class="font-mono text-[13px] font-medium text-[var(--positive-text)]">+1.32%</span>
+</li>
+<li class="py-3 flex items-center justify-between">
+<div class="flex flex-col">
+<a class="text-[14px] font-medium text-[var(--text-primary)] hover:text-[var(--brand-primary)] transition-colors" data-app-route="/stocks/TATASTEEL" href="#route-stocks-TATASTEEL" id="gainer-tata-link">TATASTEEL</a>
+<span class="text-[12px] text-[var(--text-muted)]">Dev Data</span>
+</div>
+<span class="font-mono text-[13px] font-medium text-[var(--positive-text)]">+0.98%</span>
+</li>
+</ul>
+</div>
+<!-- Losers -->
+<div>
+<h3 class="text-[13px] font-semibold text-[var(--text-secondary)] uppercase tracking-wider mb-3">Tracked Losers</h3>
+<ul class="divide-y divide-[var(--border-color)]">
+<li class="py-3 flex items-center justify-between">
+<div class="flex flex-col">
+<a class="text-[14px] font-medium text-[var(--text-primary)] hover:text-[var(--brand-primary)] transition-colors" data-app-route="/stocks/HDFCBANK" href="#route-stocks-HDFCBANK" id="loser-hdfc-link">HDFCBANK</a>
+<span class="text-[12px] text-[var(--text-muted)]">Dev Data</span>
+</div>
+<span class="font-mono text-[13px] font-medium text-[var(--negative-text)]">-0.74%</span>
+</li>
+<!-- Empty slots to balance layout if needed, but keeping accurate to sample -->
+</ul>
+</div>
+</div>
+</div></details></section>
+<!-- Empty News Intelligence -->
+<section aria-labelledby="news-heading" class="workspace-panel p-4 md:p-6 flex flex-col mobile-disclosure-section"><details class="mobile-disclosure" open=""><summary class="mobile-disclosure-summary"><span>News &amp; research</span><span class="secondary-text">No imported articles</span></summary><div class="mobile-disclosure-content">
+<div class="flex items-center justify-between mb-6">
+<h2 class="section-title text-[var(--text-primary)]" id="news-heading">News Intelligence</h2>
+<button class="flex items-center gap-1.5 text-[12px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors">
+<iconify-icon icon="lucide:refresh-cw"></iconify-icon> Refresh
+                        </button>
+</div>
+<div class="flex-1 flex flex-col items-center justify-center py-8 text-center min-h-[160px]">
+<div class="w-12 h-12 rounded-full bg-[var(--bg-secondary)] flex items-center justify-center mb-3">
+<iconify-icon class="text-[20px] text-[var(--text-muted)]" icon="lucide:newspaper"></iconify-icon>
+</div>
+<p class="body-text font-medium text-[var(--text-primary)]">No imported articles yet</p>
+<p class="secondary-text mt-1 max-w-[280px]">Add an authorized source from a company research page. Your saved reports stay in Reports.</p>
+<a class="mt-4 text-[13px] font-medium text-[var(--brand-primary)] hover:underline flex items-center gap-1" data-app-route="/reports" href="#route-reports" id="nav-empty-reports-btn">
+                           View Saved Reports <iconify-icon icon="lucide:arrow-right"></iconify-icon>
+</a>
+</div>
+</div></details></section>
+</div>
+</main>
+<sd-component componentid="7231f0fc-3a78-4ce6-a61f-ae79c70d228e" name="WorkspaceFooter"></sd-component>
+</div>
+</div>
+</body>
+</html>

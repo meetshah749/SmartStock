@@ -1,4 +1,22 @@
-## Overview and shared UI redesign
+## Slate & Cobalt product redesign — 4 December 2026
+
+The new user brief supersedes the earlier green Overview direction as the design
+target; it does not mean the running frontend has already changed. Stage1 audit
+is complete: current routes/components/contracts inspected,41 Playwright baseline
+captures from disposable fixtures, no observed shell overflow or page exceptions.
+Frontend type check, lint and production build passed;16 existing Overview/search/
+navigation/market-outage browser checks passed across Chromium and Firefox.
+
+The seven required records are in `docs/design/`: principles, tokens, UX audit,
+navigation, page specifications, component inventory and visual QA. Selected before
+screenshots are preserved there. The existing Superdesign project is reused and
+its obsolete source context has been refreshed. A current-source baseline precedes
+the new account-first Slate & Cobalt design. Canvas review precedes application
+code implementation under the explicitly invoked Superdesign workflow. Stage2
+tokens are specified; stages3–9 are not implemented or claimed accepted yet.
+Backend/data/model/database code and the existing user CSS edit remain unchanged.
+
+## Earlier Overview and shared UI redesign
 
 Implemented on design/professional-overview: responsive overview, source-backed interactive price chart, owned virtual cash and shared navigation/theme refinements. Final browser suite: 50 passed across Chromium/Firefox; production build, type check and lint passed. See OVERVIEW_REDESIGN.md for evidence and the manual preview command. Original session on 3100/8011 preserved; starting a parallel preview was policy-blocked.
 
