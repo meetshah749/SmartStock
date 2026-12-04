@@ -166,6 +166,14 @@ class UpstoxProvider(BaseMarketDataProvider):
             row = self._instrument_index.get("key:" + raw)
             return dict(row) if row else None
         normalized = normalize_symbol(raw)
+        index_keys = {
+            "NIFTY50": "NSE_INDEX|Nifty 50",
+            "BANKNIFTY": "NSE_INDEX|Nifty Bank",
+            "SENSEX": "BSE_INDEX|SENSEX",
+        }
+        if normalized in index_keys:
+            row = self._instrument_index.get("key:" + index_keys[normalized])
+            return dict(row) if row else None
         aliases = {"NIFTY50": "Nifty 50", "BANKNIFTY": "Nifty Bank", "SENSEX": "SENSEX"}
         target = aliases.get(normalized, normalized)
         segment = "BSE" if target.upper().endswith(".BO") else "NSE"
