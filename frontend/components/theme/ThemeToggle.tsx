@@ -21,14 +21,14 @@ export function ThemeToggle() {
   return (
     <button
       onClick={() => setTheme(theme === "light" ? "dark" : "light")}
-      className="p-2 rounded-lg bg-surface-card border border-border text-txt-secondary hover:text-txt-primary hover:border-brand-primary transition-all duration-200 flex items-center justify-center"
+      className="icon-button"
       aria-label="Toggle Theme"
-      title={theme === "light" ? "Switch to Midnight Finance Dark Mode" : "Switch to Clean Market Light Mode"}
+      title={theme === "light" ? "Switch to dark mode" : "Switch to light mode"}
     >
       {theme === "light" ? (
         <Moon className="w-4 h-4 text-brand-primary" />
       ) : (
-        <Sun className="w-4 h-4 text-warning" />
+        <Sun className="w-4 h-4 text-txt-secondary" />
       )}
     </button>
   );

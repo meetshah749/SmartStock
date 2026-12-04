@@ -185,7 +185,7 @@ export default function AdminDashboardPage() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
       {/* Header Banner */}
-      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 p-6 rounded-2xl bg-gradient-to-r from-ai-violet/20 via-surface-card to-surface-card border border-ai-violet/30 shadow-2xl relative overflow-hidden">
+      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 p-6 rounded-2xl bg-surface-card border border-ai-violet/30 shadow-2xl relative overflow-hidden">
         <div className="flex items-center gap-4">
           <div className="w-12 h-12 rounded-xl bg-ai-violet flex items-center justify-center shadow-lg shadow-ai-violet/30 text-white">
             <ShieldCheck className="w-6 h-6" />

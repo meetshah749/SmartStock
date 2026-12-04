@@ -1,12 +1,12 @@
 "use client";
 
-import { API_BASE_URL } from "@/lib/api-config";
-
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { TrendingUp, TrendingDown, ArrowUpRight, Database, Globe2 } from "lucide-react";
 import { StockSearch } from "@/components/market/StockSearch";
 import { MarketIndicesBar } from "@/components/market/MarketIndicesBar";
+import { DataState } from "@/components/ui/DataState";
+import { fetchMarketArray } from "@/lib/market-client";
 
 interface StockQuote {
   symbol: string;
@@ -22,24 +22,34 @@ interface StockQuote {
   listing_exchanges?: string[];
 }
 
-const API_URL = API_BASE_URL;
 export default function ExploreStocksPage() {
   const [stocks, setStocks] = useState<StockQuote[]>([]);
   const [filterExchange, setFilterExchange] = useState<string>("ALL");
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [quotesUnavailable, setQuotesUnavailable] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
+    const controller = new AbortController();
+    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(12000)]);
     Promise.all([
-      fetch(`${API_URL}/api/v1/stocks/universe`).then((res) => res.ok ? res.json() : []),
-      fetch(`${API_URL}/api/v1/stocks`).then((res) => res.ok ? res.json() : []),
+      fetchMarketArray("/api/v1/stocks/universe", signal),
+      fetchMarketArray("/api/v1/stocks", signal).catch(() => []),
     ])
       .then(([directory, quotes]) => {
+        if (!directory.every(item => item && typeof item === "object" && typeof (item as StockQuote).symbol === "string" && typeof (item as StockQuote).company_name === "string")) throw new Error("Invalid directory response");
+        if (controller.signal.aborted) return;
         const quotesBySymbol = new Map((quotes as StockQuote[]).map((quote) => [quote.symbol, quote]));
         setStocks((directory as StockQuote[]).map((stock) => ({ ...stock, ...quotesBySymbol.get(stock.symbol) })));
+        setQuotesUnavailable(quotes.length === 0);
+        setError("");
       })
-      .catch(() => setStocks([]))
-      .finally(() => setLoading(false));
-  }, []);
+      .catch(() => { if (!controller.signal.aborted) { setStocks([]); setError("The company directory could not be loaded."); } })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    return () => controller.abort();
+  }, [attempt]);
+  const retry = () => { setLoading(true); setError(""); setAttempt(value => value + 1); };
 
   const filteredStocks = stocks.filter((s) =>
     filterExchange === "ALL" ? true : (s.listing_exchanges || [s.exchange]).includes(filterExchange)
@@ -52,8 +62,8 @@ export default function ExploreStocksPage() {
       <MarketIndicesBar />
 
       {/* Hero Search Header */}
-      <div className="flex flex-col items-center text-center gap-4 py-4">
-        <h1 className="text-3xl font-extrabold text-txt-primary tracking-tight">Explore Stock Market Intelligence</h1>
+      <div className="flex flex-col items-start gap-3">
+        <h1 className="text-2xl font-semibold text-txt-primary tracking-tight">Markets</h1>
         <p className="text-xs sm:text-sm text-txt-muted max-w-xl">
           Browse a broad directory of popular NSE/BSE companies. Use search to find additional exchange-listed shares, including international tickers; open any listing for its latest available quote and history.
         </p>
@@ -73,6 +83,7 @@ export default function ExploreStocksPage() {
               <button
                 key={ex}
                 onClick={() => setFilterExchange(ex)}
+                aria-pressed={filterExchange === ex}
                 className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all ${
                   filterExchange === ex
                     ? "bg-brand-primary text-white shadow-md shadow-brand-primary/20"
@@ -91,16 +102,22 @@ export default function ExploreStocksPage() {
 
         {/* Stock Grid */}
         {loading ? (
-          <div className="py-12 text-center text-xs text-txt-muted animate-pulse">Loading stock catalog...</div>
+          <DataState loading title="Loading stock directory…" />
+        ) : error ? (
+          <DataState title="Stock directory unavailable" description={error} onRetry={retry} />
+        ) : filteredStocks.length === 0 ? (
+          <DataState title="No companies available" description="No directory entries match this exchange. Try another market or search by company." />
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
+          <div>
+          {quotesUnavailable && <p role="status" className="mb-4 text-sm text-txt-muted">Quotes are unavailable. You can still browse companies and open their research pages.</p>}
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
             {filteredStocks.map((s) => {
               const isPositive = (s.change_percent ?? 0) >= 0;
               return (
                 <Link
                   key={s.symbol}
                   href={`/stocks/${s.symbol}`}
-                  className="p-6 rounded-2xl bg-surface-card border border-border hover:border-brand-primary transition-all duration-200 flex flex-col justify-between gap-4 group shadow-lg"
+                  className="p-4 rounded-md bg-surface-card border border-border hover:border-brand-primary transition-colors flex flex-col justify-between gap-4 group"
                 >
                   <div className="flex items-start justify-between">
                     <div>
@@ -128,12 +145,12 @@ export default function ExploreStocksPage() {
                           {s.currency === "INR" ? "₹" : "$"}{s.price.toFixed(2)}
                         </span>
                       ) : (
-                        <span className="mt-1 text-[10px] font-semibold text-brand-bright">Open for live quote</span>
+                        <span className="mt-1 text-[10px] font-semibold text-brand-bright">Open for latest available quote</span>
                       )}
                     </div>
 
                     <div className="flex flex-col items-end">
-                      <span className="text-xs text-txt-muted uppercase font-semibold">24h Change</span>
+                      <span className="text-xs text-txt-muted uppercase font-semibold">Session change</span>
                       <div
                         className={`flex items-center gap-1 text-sm font-bold ${
                           (s.change_percent ?? 0) >= 0 ? "text-financial-profit" : "text-financial-loss"
@@ -151,14 +168,14 @@ export default function ExploreStocksPage() {
 
                   <div className="flex items-center justify-between text-[10px] font-mono text-txt-muted pt-1">
                     <span>Sector: {s.sector}</span>
-                    <span className="px-1.5 py-0.5 rounded bg-warning/10 text-warning border border-warning/20">
+                    <span className="px-1.5 py-0.5 rounded bg-financial-warning/10 text-financial-warning border border-financial-warning/20">
                       {s.data_status || "QUOTE ON DEMAND"}
                     </span>
                   </div>
                 </Link>
               );
             })}
-          </div>
+          </div></div>
         )}
       </div>
 

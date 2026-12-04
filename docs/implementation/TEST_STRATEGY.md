@@ -23,9 +23,9 @@ were opened and inspected. Logged-out portfolio and lab redirect to login; this
 checks the guard, not authenticated functionality. No user database was mutated.
 
 ## Phase gates
-Every phase runs plan ? implementation ? focused unit tests ? API/persistence tests
-? browser interactions ? visual inspection ? regressions ? security/performance
-review ? corrections ? documented status. Never mark a gate passed without evidence.
+Every phase runs plan - implementation - focused unit tests - API/persistence tests
+? browser interactions - visual inspection - regressions - security/performance
+review - corrections - documented status. Never mark a gate passed without evidence.
 
 Financial tests must cover deterministic arithmetic, fees, partial liquidation,
 zero/negative/non-finite inputs, missing prices, timestamp alignment and reconciliation.
@@ -43,3 +43,23 @@ Never interpret automated checks alone as complete accessibility certification.
 CI already runs backend, ML, Ruff, Alembic and frontend checks. Add browser coverage
 with deterministic labelled network fixtures; separate live-provider acceptance from
 stable CI. Never use production data, send real email or execute financial orders.
+
+## Phase 1 browser harness
+Run npm run build, then npm run test:e2e from frontend/. The suite starts a production
+Next server on 3100 and backend/scripts/browser_test_server.py on 8011. The Python
+server creates a fresh temporary SQLite database, random signing key and explicit
+benchmark-fixture provider before importing settings. SMTP and LLM calls are disabled.
+No development/production database is selected. Windows defaults to backend/.venv;
+set SMARTSTOCK_TEST_PYTHON when the test interpreter lives elsewhere.
+
+The interaction suite intercepts explicitly labelled simulated fixtures. The separate
+integration spec forwards browser requests to the disposable real FastAPI backend,
+registers a unique user, saves onboarding after failure/retry, researches TATASTEEL,
+buys and sells two simulated shares and verifies wallet/holdings/ledger reconciliation.
+This verifies actual frontend/backend integration without a live financial feed.
+
+Chromium runs all overview axe rules (WCAG 2 A/AA and 2.1 AA) in both themes at three
+widths. Firefox 159 on this Windows host crashes during axe evaluation, in both
+partial and legacy modes, while its functional tests pass. Axe is therefore scoped
+to Chromium; Firefox still runs all functional, theme, layout and screenshot checks.
+This limitation is explicit and is not a claim of Firefox accessibility compliance.

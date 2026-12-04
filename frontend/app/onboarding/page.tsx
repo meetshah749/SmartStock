@@ -16,12 +16,15 @@ function OnboardingContent() {
   const [tradingGoals, setTradingGoals] = useState("Education & Strategy Practice");
   const [riskTolerance, setRiskTolerance] = useState("medium");
   const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
 
   const handleComplete = async () => {
     setSubmitting(true);
+    setError("");
     try {
-      if (accessToken) {
-        await fetch(`${API_BASE_URL}/api/v1/onboarding`, {
+      if (!accessToken) throw new Error("Please log in to save your investment profile.");
+      {
+        const response = await fetch(`${API_BASE_URL}/api/v1/onboarding`, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
@@ -33,20 +36,22 @@ function OnboardingContent() {
             risk_tolerance: riskTolerance,
           }),
         });
+        if (!response.ok) throw new Error("Your investment profile could not be saved. Please try again.");
       }
       router.push("/");
-    } catch {
-      router.push("/");
-    }
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not save your investment profile.");
+    } finally { setSubmitting(false); }
   };
 
   return (
     <div className="max-w-2xl mx-auto my-6 p-8 rounded-2xl bg-surface-card border border-border shadow-2xl relative overflow-hidden">
       
       {/* Progress Bar */}
-      <div className="w-full bg-surface-elevated h-2 rounded-full mb-8 overflow-hidden">
+      {error && <p role="alert" className="mb-4 rounded-md border border-border bg-surface-elevated p-3 text-sm text-txt-primary">{error}</p>}
+      <div role="progressbar" aria-label="Investment profile setup" aria-valuenow={step} aria-valuemin={1} aria-valuemax={4} className="w-full bg-surface-elevated h-2 rounded-full mb-8 overflow-hidden">
         <div
-          className="bg-gradient-to-r from-brand-primary to-ai-violet h-full transition-all duration-300"
+          className="bg-brand-primary h-full transition-all duration-300"
           style={{ width: `${(step / 4) * 100}%` }}
         />
       </div>
@@ -213,7 +218,7 @@ function OnboardingContent() {
           </div>
 
           <div>
-            <span className="text-xs font-bold text-financial-profit uppercase tracking-wider">Onboarding Complete</span>
+            <span className="text-xs font-bold text-financial-profit uppercase tracking-wider">Ready to save your profile</span>
             <h2 className="text-2xl font-extrabold text-txt-primary mt-1">Your Demo Wallet is Active!</h2>
             <p className="text-xs text-txt-muted max-w-md mx-auto mt-2">
               We have credited your account with an initial virtual balance to practice virtual stock purchases safely.
@@ -222,8 +227,8 @@ function OnboardingContent() {
 
           <div className="p-6 rounded-2xl bg-surface-elevated border border-border max-w-sm mx-auto flex flex-col gap-2">
             <span className="text-xs text-txt-muted font-medium">Virtual Demo Allocation</span>
-            <div className="text-3xl font-extrabold text-financial-profit font-numeric">₹500.00</div>
-            <span className="text-xs font-mono text-txt-muted">50,000 Integer Paise</span>
+            <div className="text-3xl font-extrabold text-financial-profit font-numeric">{new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format((user?.wallet_balance_paise ?? 0) / 100)}</div>
+            <span className="text-xs text-txt-muted">Simulated funds for practice</span>
           </div>
 
           <div className="flex justify-between pt-4">

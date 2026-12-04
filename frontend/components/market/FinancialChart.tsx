@@ -16,6 +16,7 @@ import {
   Bar,
 } from "recharts";
 import { Clock, TrendingUp, BarChart2, Activity } from "lucide-react";
+import { DataState } from "@/components/ui/DataState";
 
 interface PricePoint {
   timestamp: string;
@@ -30,35 +31,42 @@ interface PricePoint {
 interface FinancialChartProps {
   symbol: string;
   currency?: string;
+  dataStatus?: string;
 }
 
-export function FinancialChart({ symbol, currency = "INR" }: FinancialChartProps) {
+export function FinancialChart({ symbol, currency = "INR", dataStatus }: FinancialChartProps) {
   const [timeframe, setTimeframe] = useState("1M");
   const [data, setData] = useState<PricePoint[]>([]);
   const [indicators, setIndicators] = useState<any>(null);
   const [showRsi, setShowRsi] = useState(false);
   const [showMacd, setShowMacd] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     setLoading(true);
+    const controller = new AbortController();
+    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(12000)]);
     // Fetch prices
-    fetch(`${API_BASE_URL}/api/v1/stocks/${symbol}/prices?timeframe=${timeframe}`)
-      .then((res) => (res.ok ? res.json() : []))
+    fetch(`${API_BASE_URL}/api/v1/stocks/${symbol}/prices?timeframe=${timeframe}`, { signal })
+      .then((res) => { if (!res.ok) throw new Error("Price history unavailable"); return res.json(); })
       .then((prices) => {
-        setData(prices);
+        if (!Array.isArray(prices) || !prices.every(point => point && typeof point.timestamp === "string" && typeof point.close === "number" && Number.isFinite(point.close))) throw new Error("Invalid price history");
+        if (!controller.signal.aborted) { setData(prices); setError(""); }
       })
-      .catch(() => {})
-      .finally(() => setLoading(false));
+      .catch(() => { if (!controller.signal.aborted) { setData([]); setError("The provider could not return valid price history."); } })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
 
     // Fetch indicators
-    fetch(`${API_BASE_URL}/api/v1/stocks/${symbol}/indicators?timeframe=${timeframe}`)
+    fetch(`${API_BASE_URL}/api/v1/stocks/${symbol}/indicators?timeframe=${timeframe}`, { signal })
       .then((res) => (res.ok ? res.json() : null))
       .then((indData) => {
-        if (indData) setIndicators(indData.indicators);
+        if (!controller.signal.aborted) setIndicators(indData?.indicators ?? null);
       })
       .catch(() => {});
-  }, [symbol, timeframe]);
+    return () => controller.abort();
+  }, [symbol, timeframe, attempt]);
 
   const isPositive =
     data.length >= 2 ? data[data.length - 1].close >= data[0].close : true;
@@ -68,9 +76,9 @@ export function FinancialChart({ symbol, currency = "INR" }: FinancialChartProps
   // Merge price data with indicators for rendering
   const mergedData = data.map((pt, idx) => ({
     ...pt,
-    sma20: indicators?.sma20?.[idx] || null,
-    rsi: indicators?.rsi14?.[idx] || null,
-    macdHist: indicators?.macd?.histogram?.[idx] || null,
+    sma20: indicators?.sma20?.[idx] ?? null,
+    rsi: indicators?.rsi14?.[idx] ?? null,
+    macdHist: indicators?.macd?.histogram?.[idx] ?? null,
   }));
 
   return (
@@ -80,7 +88,7 @@ export function FinancialChart({ symbol, currency = "INR" }: FinancialChartProps
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-border/50 pb-4">
         
         {/* Timeframe Buttons */}
-        <div className="flex items-center gap-1.5 p-1 rounded-xl bg-surface-main border border-border">
+        <div className="flex flex-wrap items-center gap-1.5 p-1 rounded-xl bg-surface-main border border-border">
           {["1D", "1W", "1M", "3M", "6M", "1Y", "5Y"].map((tf) => (
             <button
               key={tf}
@@ -97,7 +105,7 @@ export function FinancialChart({ symbol, currency = "INR" }: FinancialChartProps
         </div>
 
         {/* Technical Indicators Toggles & Status Pill */}
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <button
             onClick={() => setShowRsi(!showRsi)}
             className={`px-3 py-1 rounded-lg text-xs font-bold border transition-all ${
@@ -120,9 +128,9 @@ export function FinancialChart({ symbol, currency = "INR" }: FinancialChartProps
             MACD
           </button>
 
-          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-warning/10 text-warning border border-warning/20 text-[10px] font-bold uppercase">
+          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-financial-warning/10 text-financial-warning border border-financial-warning/20 text-[10px] font-bold uppercase">
             <Clock className="w-3 h-3" />
-            <span>DATA STATUS: DELAYED (15M)</span>
+            <span>{dataStatus || "Data status unavailable"}</span>
           </div>
         </div>
 
@@ -134,6 +142,8 @@ export function FinancialChart({ symbol, currency = "INR" }: FinancialChartProps
           <div className="w-full h-full flex items-center justify-center text-xs text-txt-muted animate-pulse">
             Loading chart data...
           </div>
+        ) : error || data.length === 0 ? (
+          <DataState title="Price history unavailable" description={error || "No historical prices were returned for this period."} onRetry={() => setAttempt(value => value + 1)} />
         ) : (
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={mergedData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
@@ -160,8 +170,8 @@ export function FinancialChart({ symbol, currency = "INR" }: FinancialChartProps
               />
               <Tooltip
                 contentStyle={{
-                  backgroundColor: "#151F35",
-                  borderColor: "#263552",
+                  backgroundColor: "var(--bg-card)",
+                  borderColor: "var(--border)",
                   borderRadius: "0.75rem",
                   color: "#F8FAFC",
                   fontSize: "12px",
@@ -193,7 +203,7 @@ export function FinancialChart({ symbol, currency = "INR" }: FinancialChartProps
               <XAxis dataKey="time_label" hide />
               <YAxis domain={[0, 100]} stroke="#64748B" fontSize={10} axisLine={false} tickLine={false} />
               <Tooltip
-                contentStyle={{ backgroundColor: "#151F35", borderColor: "#263552", color: "#A78BFA", fontSize: "11px" }}
+                contentStyle={{ backgroundColor: "var(--bg-card)", borderColor: "var(--border)", color: "#A78BFA", fontSize: "11px" }}
               />
               <Line type="monotone" dataKey="rsi" stroke="#8B5CF6" strokeWidth={1.5} dot={false} />
             </LineChart>
@@ -213,7 +223,7 @@ export function FinancialChart({ symbol, currency = "INR" }: FinancialChartProps
               <XAxis dataKey="time_label" hide />
               <YAxis stroke="#64748B" fontSize={10} axisLine={false} tickLine={false} />
               <Tooltip
-                contentStyle={{ backgroundColor: "#151F35", borderColor: "#263552", color: "#60A5FA", fontSize: "11px" }}
+                contentStyle={{ backgroundColor: "var(--bg-card)", borderColor: "var(--border)", color: "#60A5FA", fontSize: "11px" }}
               />
               <Bar dataKey="macdHist" fill="#3B82F6" />
             </BarChart>
