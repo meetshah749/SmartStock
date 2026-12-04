@@ -75,6 +75,9 @@ class PriceAlert(BaseModel):
         String(36), ForeignKey("instruments.id"), nullable=False
     )
     direction: Mapped[str] = mapped_column(String(10), nullable=False)
+    metric: Mapped[str] = mapped_column(
+        String(30), default="price", server_default="price", nullable=False
+    )
     threshold_paise: Mapped[int] = mapped_column(BigInteger, nullable=False)
     enabled: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     last_condition: Mapped[bool | None] = mapped_column(Boolean)

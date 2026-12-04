@@ -6,7 +6,7 @@ client = TestClient(app)
 
 
 def test_market_news_endpoint():
-    response = client.get("/api/v1/news")
+    response = client.get("/api/v1/news?demo=true")
     assert response.status_code == 200
     articles = response.json()
     assert isinstance(articles, list)
@@ -18,9 +18,14 @@ def test_market_news_endpoint():
 
 
 def test_ticker_news_endpoint():
-    response = client.get("/api/v1/stocks/RELIANCE/news")
+    response = client.get("/api/v1/stocks/RELIANCE/news?demo=true")
     assert response.status_code == 200
     articles = response.json()
     assert isinstance(articles, list)
     assert len(articles) > 0
     assert articles[0]["ticker_symbol"] == "RELIANCE"
+
+
+def test_news_defaults_never_invent_articles():
+    assert client.get("/api/v1/news").json() == []
+    assert client.get("/api/v1/stocks/TATASTEEL/news").json() == []

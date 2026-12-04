@@ -1,5 +1,57 @@
 # API contracts
 
+## Configured private research extension
+
+POST /research/{symbol}/sync-news?exchange=NSE|BSE requires the active owner and an
+exact canonical instrument. Returns status/imported/duplicates/rejected; at most
+three provider excerpts, exact entity/country/venue, publication within30-days.
+Owned article/source/fixture rules and normal authenticated retrieval remain.
+UNCONFIGURED, RATE_LIMITED, LOCAL_DAILY_BUDGET_EXHAUSTED and provider failure are
+explicit results. One-hour cache and separate atomic25-request/day local budget.
+Report/backtest Groq output is validated source-ID selection only: the server
+renders measured values. Invalid/limited/unavailable AI leaves a deterministic
+explanation with ai_status. FinBERT responses carry matching actual retrospective
+benchmark evidence and explicitly limited headline-level interpretation.
+
+## Completion contracts — 4 December 2026
+
+All following routes are under /api/v1, require the active owner, and never expose
+another user's documents. Historical contracts below remain unless superseded here.
+
+- GET/PUT /documents/preferences: home_view overview/watchlists/portfolio, news_sort
+  newest/oldest, statement_scope consolidated/standalone, default_horizon 1/5/20.
+- POST/GET /documents/strategies; PUT /documents/strategies/{id}: validated strategy,
+  costs/position size/name. PUT requires the current version; stale writes return409.
+- POST/GET /documents/reports: kind stock/portfolio/risk, name, optional instrument
+  and user notes; snapshot values come from server services, never client metrics.
+- GET/DELETE /documents/{strategy|report}/{id}; GET .../{id}/export?format=json|csv|pdf.
+  Missing/non-owned IDs return404; reset archive reports cannot be deleted.
+- POST /documents/reports/{id}/explain with question: deterministic saved-field answer.
+- POST /documents/shareholding: canonical symbol/exchange, period_end, timezone-aware
+  published_at, HTTPS source_url, provider/version, disjoint finite category percent
+  values, rights_confirmed and explicit is_fixture. Future sources are rejected.
+- GET /documents/news[?ticker=...]: owned, non-fixture authorized imports in saved order.
+- GET /portfolio/performance: actual saved observations; null TWR if flow boundaries
+  are missing. POST /portfolio/holdings/{id}/identity explicitly confirms NSE/BSE.
+- POST /portfolio/reset: confirmation RESET VIRTUAL ACCOUNT and stable client_key;
+  idempotent permanent archive/receipt, active balance INR500, preserved histories.
+- GET /backtesting/runs/{id}/export?format=json|csv|pdf; saved results now include the
+  original request/schema2. allow_development_data defaults false and only enables
+  the explicitly selected private nonproduction fixture provider.
+- Alert metric price/rsi14/volume/change_percent; threshold remains a Decimal in
+  natural metric units in API. Existing alerts default price after migration.
+- Screener min_revenue/min_profit_margin/min_roe/min_sentiment plus financial_period
+  annual/quarterly and financial_scope consolidated/standalone. Absent data never
+  matches bounds. Comparison includes matching published financial metrics.
+- GET /users/me/consents returns actual records/unknown, not assumed acceptance.
+- Legacy news endpoints return [] by default; explicit demo=true is labelled synthetic.
+
+Browser register/login/refresh return user/session status without JWTs; HttpOnly
+cookies carry the proxy session. Direct backend API bearer contracts are unchanged.
+Mutations with a foreign browser Origin return403 at the Next proxy.
+
+## Historical implementation notes
+
 Phase2 is specified in specs/PHASE_2.md. Existing stock endpoints retain legacy fields with added explicit provenance; detailed implemented contracts and verification results will be added with code. New persistent IDs are UUIDs associated with exchange and instrument identity. Authentication and ownership must be checked server-side.
 
 Implemented Phase 2 routes (all under `/api/v1`):

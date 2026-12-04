@@ -1,6 +1,7 @@
 "use client";
 
 import { API_BASE_URL } from "@/lib/api-config";
+import { useAuth } from "@/lib/auth-context";
 
 import React, { useEffect, useState } from "react";
 import { DataState } from "@/components/ui/DataState";
@@ -15,11 +16,14 @@ interface NewsArticle {
   url: string;
   ticker_symbol: string;
   category: string;
-  sentiment: "BULLISH" | "BEARISH" | "NEUTRAL";
-  sentiment_score: number;
+  sentiment: "BULLISH" | "BEARISH" | "NEUTRAL" | "UNAVAILABLE";
+  sentiment_score: number | null;
+  sentiment_status?: string;
+  data_status?: string;
 }
 
 export function MarketNewsFeed({ tickerSymbol }: { tickerSymbol?: string }) {
+  const { accessToken } = useAuth();
   const [articles, setArticles] = useState<NewsArticle[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedCategory, setSelectedCategory] = useState<string>("ALL");
@@ -30,22 +34,24 @@ export function MarketNewsFeed({ tickerSymbol }: { tickerSymbol?: string }) {
   useEffect(() => {
     const controller = new AbortController();
     const fetchNews = async () => {
+      if (!accessToken) { setArticles([]); setLoading(false); return; }
+      await Promise.resolve(); setLoading(true);
       try {
-        const endpoint = tickerSymbol ? `${API_BASE_URL}/api/v1/stocks/${encodeURIComponent(tickerSymbol)}/news` : `${API_BASE_URL}/api/v1/news`;
+        const endpoint = `${API_BASE_URL}/api/v1/documents/news${tickerSymbol ? `?ticker=${encodeURIComponent(tickerSymbol)}` : ""}`;
         const res = await fetch(endpoint, { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(12000)]) });
         if (!res.ok) throw new Error("News unavailable");
         const data: unknown = await res.json();
         if (!Array.isArray(data) || !data.every(item => item && typeof item.title === "string" && typeof item.category === "string")) throw new Error("Invalid news response");
         if (!controller.signal.aborted) { setArticles(data); setError(""); }
       } catch {
-        if (!controller.signal.aborted) { setArticles([]); setError("The demonstration news service could not be reached."); }
+        if (!controller.signal.aborted) { setArticles([]); setError("Your authorized news imports could not be loaded."); }
       } finally { if (!controller.signal.aborted) setLoading(false); }
     };
-    void fetchNews();
+    void Promise.resolve().then(fetchNews);
     return () => controller.abort();
-  }, [tickerSymbol, attempt]);
+  }, [tickerSymbol, attempt, accessToken]);
 
-  const categories = ["ALL", "CORPORATE", "TECH", "EARNINGS", "MACRO", "GLOBAL", "MARKET"];
+  const categories = ["ALL", ...new Set(articles.map(article => article.category.toUpperCase()))];
 
   const filteredArticles =
     selectedCategory === "ALL"
@@ -64,7 +70,7 @@ export function MarketNewsFeed({ tickerSymbol }: { tickerSymbol?: string }) {
             <h2 className="font-semibold text-base text-txt-primary">
               {tickerSymbol ? `${tickerSymbol} Market News & Sentiment` : "News intelligence"}
             </h2>
-            <p className="text-xs text-txt-muted">Demonstration articles and sample sentiment. Not a live news feed.</p>
+            <p className="text-xs text-txt-muted">Your authorized source imports. No live news feed is configured. Missing sentiment is unavailable.</p>
           </div>
         </div>
 
@@ -102,12 +108,12 @@ export function MarketNewsFeed({ tickerSymbol }: { tickerSymbol?: string }) {
       {loading ? (
         <div className="py-8 text-center text-xs text-txt-muted">
           <RefreshCw className="w-5 h-5 text-brand-bright animate-spin mx-auto mb-2" />
-          Loading demonstration articles...
+          Loading authorized articles...
         </div>
       ) : error ? (
         <DataState title="News unavailable" description={error} onRetry={retry} />
       ) : filteredArticles.length === 0 ? (
-        <div className="py-8 text-center text-xs text-txt-muted">No news articles found for this category.</div>
+        <div className="py-8 text-center text-xs text-txt-muted">{accessToken ? "No news articles found for this category." : "Sign in to view your authorized news imports."}</div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {filteredArticles.map((article) => {
@@ -144,6 +150,7 @@ export function MarketNewsFeed({ tickerSymbol }: { tickerSymbol?: string }) {
                   </h4>
 
                   <p className="text-[11px] text-txt-muted line-clamp-2 leading-relaxed">{article.summary}</p>
+                  <p className="text-[10px] text-txt-muted">{new Date(article.published_at).toLocaleString()} · {article.data_status} · Sentiment {article.sentiment_status || "UNAVAILABLE"}</p>
                 </div>
 
                 <div className="flex items-center justify-between text-[10px] text-txt-muted pt-2 border-t border-border/40">
@@ -154,7 +161,7 @@ export function MarketNewsFeed({ tickerSymbol }: { tickerSymbol?: string }) {
                     rel="noopener noreferrer"
                     className="flex items-center gap-1 text-brand-bright hover:underline font-bold"
                   >
-                    Read Full Article <ExternalLink className="w-3 h-3" />
+                    Open supplied source <ExternalLink className="w-3 h-3" />
                   </a>
                 </div>
               </div>

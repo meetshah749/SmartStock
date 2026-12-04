@@ -137,6 +137,18 @@ async def adjust_user_wallet_balance(
             409, "Cancel pending buy intents before reducing cash below its reserved amount"
         )
 
+    from app.models.simulation import EquitySnapshot
+    from app.services.simulation_service import save_equity_snapshot
+
+    before_observation = None
+    try:
+        target = await db.get(User, user_id)
+        before_observation = await save_equity_snapshot(db, target, commit=False)
+    except HTTPException:
+        # Cash administration remains possible when market valuation is absent.
+        # Performance detects the missing cash-flow boundary and withholds TWR.
+        pass
+
     wallet.balance_paise = new_paise
 
     # Audit entry in WalletLedger
@@ -149,6 +161,21 @@ async def adjust_user_wallet_balance(
         reference_id=f"ADMIN:{admin.id}:{payload.reason or 'Manual Credit'}",
     )
     db.add(ledger)
+    await db.flush()
+    if before_observation is not None:
+        delta = new_paise - before_paise
+        observation = {
+            key: value
+            for key, value in before_observation.items()
+            if key not in {"id", "created_at"}
+        }
+        observation.update(
+            cash_paise=new_paise,
+            equity_paise=observation["equity_paise"] + delta,
+            flow_ledger_id=ledger.id,
+            external_flow_paise=delta,
+        )
+        db.add(EquitySnapshot(user_id=user_id, data=observation))
     await db.commit()
     await db.refresh(wallet)
 

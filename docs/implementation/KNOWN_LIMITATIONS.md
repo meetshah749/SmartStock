@@ -1,53 +1,66 @@
-# Known limitations
+# Known limitations — 4 December 2026
 
-Private local research is the only approved data use. No paid feed, public redistribution, current licensed corporate-event feed, complete exchange breadth or verified historical ML dataset is activated. Upstox live acceptance is blocked without credentials. Phases 3–11 remain incomplete. FEATURE_AUDIT.md records historical findings; subsequent fixes are tracked below and in PROGRESS.md.
+## Approved development database upgrade completed
 
-Phase 3 is now partially implemented: indicators and research error handling have
-fixture-backed acceptance. Statements/shareholding/peer research remain pending.
-Daily Upstox corporate-action adjustment is unverified; do not use it to claim
-adjusted-return backtest or predictive performance. Session VWAP describes supplied
-intraday bars only; it does not establish complete intraday coverage.
+The user explicitly approved the reviewed operation on 4 December 2026. No local app
+or worker was running. A fresh online backup was created at
+research-artifacts/backups/20261204T072623Z/pre-migration.sqlite and rehearsed again.
+The additive schema was then applied to the actual existing local database. All
+20 original application tables retain identical row hashes/counts; the resulting
+schema has38 application tables. Integrity and schema equality passed before
+adopting Alembic head f7c9b3642d66; final alembic check passed. No existing rows were
+reset or deleted. SMTP remained disabled. The private approved-adoption-result.json
+beside the fresh backup records the result. Earlier approval-pending/unmodified
+source paragraphs below describe the state before this explicit approval/execution.
 
-Integrity fixes remove purchase-price valuation, missing-wallet cash and automatic
-re-credit fallbacks. API clients now receive explicit unavailable responses.
-Order idempotency is optional for legacy API clients; clients must supply a stable
-key to obtain replay protection. The first implementation covers filled market
-simulation only, not pending/reserved/cancelled orders or configurable charges.
-Shared auth limits use fixed windows and server-observed client addresses; the
-current localhost proxy shares a bucket. Public deployment needs trusted proxy
-attribution and PostgreSQL concurrency acceptance. Legacy access tokens require
-refresh/login after session binding. LocalStorage XSS exposure remains.
+## Provider continuation supersedes earlier setup status
 
-Strategy lab now supports Upstox historical bars with explicit adjustment opt-in,
-but live history acceptance still requires credentials. Shared Wilder ATR corrects
-the previous rolling-average ATR; old saved runs retain their earlier methodology.
-Saved strategy reuse/exports and full phase 9 acceptance remain incomplete.
+Groq/Marketaux are validated and local FinBERT is pinned/configured/evaluated.
+Three actual Infosys news records and classified sentiment were persisted/replayed
+in a disposable database. Current-news quality and complete provider coverage are
+not certified. All 72 FMP Indian feature probes returned 402; no paid plan was bought.
+FMP personal-use data is prohibited for model development. Upstox is awaiting
+approval/token; SMTP is intentionally deferred. See PROVIDER_VALIDATION.md and
+FINBERT_EVALUATION.md. The existing local DB still needs the specific adoption
+approval in MIGRATION_PLAN.md. The scheduler is prepared but not running on it.
 
-Phase 3–7 batch now supplies import/storage/UI and offline analytics code, but does
-not establish licensed feed coverage, active evaluated models, FinBERT quality or
-browser acceptance. Models were trained/evaluated only on explicit synthetic fixtures
-for pipeline verification. Real artifacts remain unconfigured; FinBERT weights and
-appropriate labelled Indian news were not downloaded/verified. Risk describes a
-constant-current-weight daily-rebalanced historical scenario, not actual account
-performance. Sources require explicit adjustment; Upstox raw daily bars cannot fill
-that gap. Screener bounds its catalog sample; source/sentiment/fundamental breadth
-is incomplete. Alert evaluation needs explicit invocation or a configured external
-worker; SMTP delivery is unverified and in-flight uncertain delivery is not retried
-automatically. New UI has build/type evidence only because the user deferred
-Playwright. Phases 8–11 and remaining internal gaps are still work.
+The internal implementation plan through phases 9–11 is complete for private local
+research. ACCEPTANCE.md records all twelve journeys and MANUAL_TESTING.md provides
+the isolated test launcher. Earlier pending-feature notes are historical, not the
+current backlog.
 
-Latest acceptance supersedes the earlier no-browser limitation: the user re-enabled
-Playwright and the complete 42-test Chromium/Firefox suite passes, including sourced
-workspace imports, screens, alerts and empty risk via the real proxy. New risk
-metrics still lack live adjusted-source acceptance. No model/SMTP/PostgreSQL or
-broader phase completeness claim follows from the browser fixtures.
-
-Phase 8 now implements user-defined simulation charges, frozen execution records,
-canonical IDs on new executions/intents, cash/share reservations, explicit limit
-evaluation/cancellation and immutable equity observations. Legacy holdings and
-orders retain symbol storage; a full canonical migration has not been performed.
-No scheduler, market-hours queue, partial fills or broker routing exists. Charges
-are user-defined educational assumptions, not Indian tax/broker fee accuracy.
-Real quote execution now requires timestamps within 15 minutes; Yahoo's unknown
-exchange timestamp remains unavailable for trading. Equity observations are not
-cash-flow-adjusted actual performance. PostgreSQL concurrency/live acceptance remain.
+- Upstox token/personal owner and real prediction artifacts remain unavailable; SMTP
+  is intentionally deferred. Groq/Marketaux and local FinBERT are configured and
+  validated within the documented scope. No paid feed/public redistribution is enabled.
+- Authorized owned statement/shareholding/news imports are implemented; rights and
+  URLs are user supplied, not independent fact verification. Complete licensed
+  breadth, corporate events, exchange calendars and source-universe coverage remain
+  unavailable. Screening uses a bounded catalog with explicit missing inputs.
+- Upstox daily corporate-action adjustment is unverified. Risk and model promotion
+  reject unadjusted/fixture substitutes. The strategy lab has a separately opted-in
+  hypothetical weekday fixture mode, without exchange-holiday/authentic-price claims.
+- Actual performance covers recorded observations in the current reset epoch only.
+  It cannot reconstruct missing daily valuations. TWR remains null if any external
+  flow lacks its valuation boundary. Historical risk is a distinct current-weight
+  daily-rebalanced scenario; it is not actual account performance.
+- Model training/promotion exists, but synthetic prediction-pipeline checks cannot
+  establish real predictive quality. FinBERT has a separately measured retrospective
+  human-label benchmark; current-news acceptance remains limited. Promotion is
+  an explicit owner review with minimum gates, not a performance guarantee.
+- Paper fills are educational, with user-defined charges. There is no broker
+  routing, partial-fill engine or exchange-hours queue. Legacy positions require
+  explicit venue confirmation; historical symbols/orders are preserved. Reset
+  affects active simulated state and retains old orders, ledger and reset archive.
+- Alerts need explicit evaluation or an operator-started worker. No scheduler is
+  installed. Unknown in-flight email delivery is not blindly retried. Real SMTP
+  acceptance requires a configured server and verified recipient.
+- Browser JWTs use HttpOnly cookies and same-origin CSRF checks. Public deployment
+  still needs explicit HTTPS origin, trusted proxy/client attribution and operational
+  hardening. The CSP limits framing/object/base/form; it is not a strict script CSP.
+- PostgreSQL18 migration/preservation/concurrency passed in an isolated cluster;
+  high-load/multi-host production operation was not tested. The existing unmanaged
+  local user database was upgraded only after the explicit approval recorded above.
+- PDF is a bounded 1500-scalar-field summary prioritizing sources/method/metrics.
+  Complete JSON/CSV are available. Unsupported embedded-font glyphs use explicit
+  Unicode escapes. Automated accessibility checks cover tested pages/states and do
+  not amount to a full accessibility certification.

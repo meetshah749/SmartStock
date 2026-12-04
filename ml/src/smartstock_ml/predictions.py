@@ -120,7 +120,78 @@ def evaluate(y, probabilities):
     }
 
 
-def train_dataset(dataset, output):
+def walk_forward_splits(rows, folds=3):
+    """Expanding train/calibration windows; label horizons purge both boundaries."""
+    if folds < 2 or folds > 5 or len(rows) < 250:
+        raise ValueError("Walk-forward requires250 labelled observations and2–5 folds")
+    first_test = len(rows) // 2
+    size = (len(rows) - first_test) // folds
+    result = []
+    for fold in range(folds):
+        start = first_test + fold * size
+        end = len(rows) if fold == folds - 1 else start + size
+        calibration_start = int(start * 0.75)
+        train = [
+            row
+            for row in rows[:calibration_start]
+            if row["label_end_index"] < rows[calibration_start]["index"]
+        ]
+        calibration = [
+            row
+            for row in rows[calibration_start:start]
+            if row["label_end_index"] < rows[start]["index"]
+        ]
+        test = rows[start:end]
+        if min(map(len, [train, calibration, test])) < 20:
+            raise ValueError("Insufficient observations after walk-forward horizon purging")
+        result.append((train, calibration, test))
+    return result
+
+
+def walk_forward_evaluate(history, horizon, model_factory):
+    import numpy as np
+    from sklearn.calibration import CalibratedClassifierCV
+    from sklearn.frozen import FrozenEstimator
+
+    output = []
+    for train, calibration, test in walk_forward_splits(labelled_rows(history, horizon)):
+        row = {
+            "train_end": train[-1]["timestamp"],
+            "calibration_start": calibration[0]["timestamp"],
+            "calibration_end": calibration[-1]["timestamp"],
+            "test_start": test[0]["timestamp"],
+            "test_end": test[-1]["timestamp"],
+            "purged": True,
+        }
+        if any(
+            {item["label"] for item in part} != {0, 1, 2} for part in [train, calibration, test]
+        ):
+            output.append({**row, "status": "INSUFFICIENT_CLASS_SUPPORT", "metrics": None})
+            continue
+        model = model_factory()
+        model.fit(
+            np.array([item["values"] for item in train]),
+            np.array([item["label"] for item in train]),
+        )
+        calibrated = CalibratedClassifierCV(FrozenEstimator(model), method="sigmoid")
+        calibrated.fit(
+            np.array([item["values"] for item in calibration]),
+            np.array([item["label"] for item in calibration]),
+        )
+        output.append(
+            {
+                **row,
+                "status": "EVALUATED",
+                "metrics": evaluate(
+                    [item["label"] for item in test],
+                    calibrated.predict_proba(np.array([item["values"] for item in test])),
+                ),
+            }
+        )
+    return output
+
+
+def train_dataset(dataset, output, *, include_lightgbm=False, walk_forward=True):
     import joblib
     import numpy as np
     import sklearn
@@ -141,15 +212,32 @@ def train_dataset(dataset, output):
             "Explicit adjusted-data provenance and fixture classification are required"
         )
     history = dataset["history"]
+    if "financialmodelingprep" in dataset["source"].lower() or "fmp" in dataset["source"].lower():
+        raise ValueError("FMP personal-use terms prohibit model training/evaluation")
+    if not dataset["is_fixture"] and (
+        dataset.get("training_rights_confirmed") is not True
+        or not str(dataset.get("rights_evidence_url", "")).startswith("https://")
+    ):
+        raise ValueError("Real training requires confirmed model-development rights and evidence")
+    if any(
+        not isinstance(dataset.get(key), str) or not dataset[key].strip()
+        for key in ["source", "instrument_id"]
+    ):
+        raise ValueError("Nonempty source and canonical provider identity are required")
     if not isinstance(dataset["is_fixture"], bool) or (
-        not dataset["is_fixture"]
-        and any(row.get("data_status") in {"DEVELOPMENT DATA", "FIXTURE"} for row in history)
+        not dataset["is_fixture"] and any(row.get("data_status") != "HISTORICAL" for row in history)
     ):
         raise ValueError("Fixture provenance must be explicit and cannot be activated as real data")
     if any(
-        row.get("source") != dataset["source"] or row.get("bar_interval") != "1d" for row in history
+        row.get("source") != dataset["source"]
+        or row.get("bar_interval") != "1d"
+        or row.get("adjustment_status") != dataset["adjustment_status"]
+        for row in history
     ):
         raise ValueError("Training requires one source of explicitly daily bars")
+    stamps = [datetime.fromisoformat(row["timestamp"].replace("Z", "+00:00")) for row in history]
+    if any(stamp.tzinfo is None or stamp > datetime.now(timezone.utc) for stamp in stamps):
+        raise ValueError("Training cannot use future-dated bars")
     output = Path(output)
     output.mkdir(parents=True, exist_ok=True)
     dataset_hash = hashlib.sha256(json.dumps(dataset, sort_keys=True).encode()).hexdigest()
@@ -161,6 +249,8 @@ def train_dataset(dataset, output):
         "adjustment_status": dataset["adjustment_status"],
         "instrument_id": dataset["instrument_id"],
         "is_fixture": bool(dataset["is_fixture"]),
+        "training_rights_confirmed": dataset.get("training_rights_confirmed", False),
+        "rights_evidence_url": dataset.get("rights_evidence_url"),
         "features": FEATURES,
         "labels": LABELS,
         "threshold": 0.01,
@@ -170,6 +260,8 @@ def train_dataset(dataset, output):
         },
         "horizons": {},
     }
+    if include_lightgbm:
+        report["library_versions"]["lightgbm"] = version("lightgbm")
     for horizon in (1, 5, 20):
         train, calibration, test = temporal_split(labelled_rows(history, horizon))
         x_train, y_train = (
@@ -214,6 +306,18 @@ def train_dataset(dataset, output):
                 n_jobs=1,
             ),
         }
+        if include_lightgbm:
+            from lightgbm import LGBMClassifier
+
+            candidates["lightgbm"] = LGBMClassifier(
+                n_estimators=150,
+                max_depth=3,
+                num_leaves=7,
+                learning_rate=0.05,
+                random_state=42,
+                n_jobs=1,
+                verbosity=-1,
+            )
         results = {
             "majority_baseline": evaluate(y_test, baseline_probs),
             "momentum_baseline": evaluate(y_test, momentum_probs),
@@ -239,6 +343,20 @@ def train_dataset(dataset, output):
             fitted = joblib.load(output / artifact["file"])["model"]
             calibration_losses[name] = evaluate(y_cal, fitted.predict_proba(x_cal))["log_loss"]
         selected = min(calibration_losses, key=calibration_losses.get)
+        from sklearn.base import clone
+
+        walk_forward_results = {}
+        if walk_forward:
+            for name, candidate in candidates.items():
+                try:
+                    walk_forward_results[name] = walk_forward_evaluate(
+                        history, horizon, lambda candidate=candidate: clone(candidate)
+                    )
+                except ValueError as error:
+                    walk_forward_results[name] = {
+                        "status": "INSUFFICIENT_HISTORY",
+                        "notice": str(error),
+                    }
         report["horizons"][str(horizon)] = {
             "metrics": results,
             "selected": selected,
@@ -250,6 +368,9 @@ def train_dataset(dataset, output):
             "test_start": test[0]["timestamp"],
             "test_end": test[-1]["timestamp"],
             "purged": True,
+            "walk_forward": walk_forward_results,
+            "test_observations": len(test),
+            "test_class_support": [int(sum(y_test == label)) for label in range(3)],
             "data_as_of": history[-1]["timestamp"],
         }
     # No manifest is written until all requested horizons have succeeded.
@@ -273,6 +394,17 @@ def infer(
         or report.get("instrument_id") != instrument_id
     ):
         raise ValueError("No eligible non-fixture model for this instrument/schema")
+    if not history or any(
+        row.get("source") != source
+        or row.get("adjustment_status") != adjustment_status
+        or row.get("bar_interval") != "1d"
+        or row.get("data_status") != "HISTORICAL"
+        for row in history
+    ):
+        raise ValueError("Inference requires consistent sourced adjusted daily historical bars")
+    from smartstock_ml.model_promotion import check_promotion
+
+    check_promotion(root, report)
     if report.get("source") != source or report.get("adjustment_status") != adjustment_status:
         raise ValueError("Inference source/adjustment differs from evaluated data")
     created = datetime.fromisoformat(report["created_at"])
@@ -291,6 +423,8 @@ def infer(
     bundle = joblib.load(path)
     latest = features(history)[-1]
     latest_time = datetime.fromisoformat(latest["timestamp"])
+    if (datetime.now(timezone.utc) - latest_time).total_seconds() > 7 * 86400:
+        raise ValueError("Inference history is older than seven calendar days")
     if latest_time > datetime.now(timezone.utc) or latest_time < datetime.fromisoformat(
         details["data_as_of"].replace("Z", "+00:00")
     ):
@@ -352,6 +486,9 @@ def main():
     parser.add_argument("dataset", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument(
+        "--lightgbm", action="store_true", help="Include the optional local LightGBM candidate"
+    )
+    parser.add_argument(
         "--registry",
         action="store_true",
         help="Write beneath the canonical instrument hash for multi-instrument serving",
@@ -363,7 +500,7 @@ def main():
         if args.registry
         else args.output
     )
-    report = train_dataset(dataset, output)
+    report = train_dataset(dataset, output, include_lightgbm=args.lightgbm)
     print(
         json.dumps(
             {

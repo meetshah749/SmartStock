@@ -85,6 +85,7 @@ class Settings(BaseSettings):
     PREDICTION_MAX_AGE_DAYS: int = Field(default=30, ge=1, le=365)
     FINBERT_MODEL_PATH: str = ""
     FINBERT_REVISION: str = ""
+    FINBERT_EVALUATION_PATH: str = ""
     FINBERT_PRIVATE_USE_APPROVED: bool = False
     TRUEDATA_USERNAME: str = ""
     TRUEDATA_PASSWORD: str = ""
@@ -93,9 +94,11 @@ class Settings(BaseSettings):
     TRUEDATA_PORT: int = 8082
 
     # Optional OpenAI-compatible model for the conversational stock assistant
-    AI_API_KEY: str = ""
+    AI_API_KEY: str = Field(default="", repr=False)
     AI_BASE_URL: str = "https://api.openai.com/v1"
     AI_MODEL: str = "gpt-4o-mini"
+    MARKETAUX_API_KEY: str = Field(default="", repr=False)
+    FMP_API_KEY: str = Field(default="", repr=False)
 
     # Email / SMTP Configuration
     SMTP_HOST: str = ""

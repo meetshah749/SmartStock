@@ -9,13 +9,7 @@ test("virtual fees, ambiguous limit retry, reservations, cancellation and equity
     full_name: "Explicit virtual trader", terms_of_service: true, privacy_policy: true, risk_disclaimer: true,
   } });
   expect(response.status()).toBe(201);
-  const session = await response.json();
-  const headers = { Authorization: `Bearer ${session.access_token}` };
-  await page.addInitScript(session => {
-    localStorage.setItem("smartstock_access_token", session.access_token);
-    localStorage.setItem("smartstock_refresh_token", session.refresh_token);
-    localStorage.setItem("smartstock_user", JSON.stringify(session.user));
-  }, session);
+  const headers = {}; // API requests use the browser context session cookies.
   await page.goto("/portfolio");
   const book = page.locator("section").filter({ has: page.getByRole("heading", { name: "Virtual order book", exact: true }) });
   await expect(book.getByText("No limit intents yet.")).toBeVisible();
@@ -90,5 +84,15 @@ test("virtual fees, ambiguous limit retry, reservations, cancellation and equity
   await dialog.getByRole("button", { name: "Confirm Virtual SELL" }).click();
   await expect(dialog).toBeHidden();
   expect((await (await page.request.get("/api/v1/wallet/balance", { headers })).json()).balance_paise).toBe(49990);
+  await page.goto("/portfolio");
+  await page.getByText("Reset virtual account", { exact: true }).click();
+  await page.getByLabel("Type RESET VIRTUAL ACCOUNT to confirm").fill("RESET VIRTUAL ACCOUNT");
+  const reset = page.waitForResponse(response => response.url().endsWith("/portfolio/reset") && response.status() === 200);
+  await page.getByRole("button", { name: "Archive and reset paper account", exact: true }).click();
+  await reset;
+  expect((await (await page.request.get("/api/v1/wallet/balance", { headers })).json()).balance_paise).toBe(50000);
+  expect((await (await page.request.get("/api/v1/orders", { headers })).json())).toHaveLength(2);
+  const archives = await (await page.request.get("/api/v1/documents/reports", { headers })).json();
+  expect(archives[0].data.kind).toBe("simulation_reset");
   expect(errors).toEqual([]);
 });

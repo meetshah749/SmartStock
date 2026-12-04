@@ -18,7 +18,7 @@ from app.services.market_data_service import close_market_provider
 async def lifespan(app: FastAPI):
     logger.info(f"Starting {settings.PROJECT_NAME} backend in [{settings.ENVIRONMENT}] mode...")
     await ensure_db_schema()
-    logger.info("Database schemas and migrations initialized.")
+    logger.info("Local schema compatibility checked; deployment migrations remain explicit.")
     try:
         yield
     finally:
@@ -29,7 +29,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title=settings.PROJECT_NAME,
-    description="Production-grade Financial Market Intelligence and Virtual Trading Platform API",
+    description="Private financial research and virtual trading API with explicit source availability",
     version="1.0.0",
     openapi_url=f"{settings.API_V1_STR}/openapi.json",
     docs_url="/docs",
@@ -50,7 +50,7 @@ if settings.BACKEND_CORS_ORIGINS:
 
 @app.exception_handler(Exception)
 async def global_exception_handler(request: Request, exc: Exception):
-    logger.error(f"Global unhandled error on {request.url.path}: {str(exc)}", exc_info=True)
+    logger.error("Unhandled %s on %s", type(exc).__name__, request.url.path)
     return JSONResponse(
         status_code=500,
         content={

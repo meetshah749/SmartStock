@@ -1,13 +1,15 @@
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
+from starlette.concurrency import run_in_threadpool
 
 from app.core.security import get_current_active_user
 from app.database.session import get_async_db
 from app.models.users import User
 from app.schemas.backtesting import BacktestAnalysisRequest, BacktestRequest
 from app.services import backtesting_service
+from app.services.export_service import export_response
 
 router = APIRouter(prefix="/backtesting", tags=["Backtesting Lab"])
 
@@ -55,4 +57,17 @@ async def get_my_backtest(
 ) -> dict[str, Any]:
     return await backtesting_service.get_my_backtest(
         backtest_id=backtest_id, current_user=current_user, db=db
+    )
+
+
+@router.get("/runs/{backtest_id}/export")
+async def export_run(
+    backtest_id: str,
+    format: Literal["json", "csv", "pdf"] = "json",
+    current_user: User = Depends(get_current_active_user),
+    db: AsyncSession = Depends(get_async_db),
+):
+    result = await backtesting_service.get_my_backtest(backtest_id, current_user, db)
+    return await run_in_threadpool(
+        export_response, result, format, f"smartstock-backtest-{backtest_id}"
     )

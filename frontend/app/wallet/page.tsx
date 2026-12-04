@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { Wallet, ShieldCheck, ArrowDownLeft, ArrowUpRight, History, Download, RefreshCw } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { API_BASE_URL } from "@/lib/api-config";
@@ -30,7 +30,7 @@ function WalletContent() {
   const [availablePaise, setAvailablePaise] = useState<number | null>(null);
   const [error, setError] = useState(false);
 
-  const fetchLedger = () => {
+  const fetchLedger = useCallback(() => {
     if (!accessToken) return;
     setLoading(true);
 
@@ -44,11 +44,11 @@ function WalletContent() {
       })
       .catch(() => { setError(true); setBalancePaise(null); setLedger([]); })
       .finally(() => setLoading(false));
-  };
+  }, [accessToken]);
 
   useEffect(() => {
-    fetchLedger();
-  }, [accessToken]);
+    void Promise.resolve().then(fetchLedger);
+  }, [fetchLedger]);
 
   const exportCSV = () => {
     if (ledger.length === 0) return;

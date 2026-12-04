@@ -11,12 +11,8 @@ test("owned research imports, saved screens, alerts and truthful risk through th
   } });
   expect(registered.status()).toBe(201);
   const session = await registered.json();
-  await page.addInitScript(({ access, refresh, user }) => {
-    localStorage.setItem("smartstock_access_token", access);
-    localStorage.setItem("smartstock_refresh_token", refresh);
-    localStorage.setItem("smartstock_user", JSON.stringify(user));
-  }, { access: session.access_token, refresh: session.refresh_token, user: session.user });
-
+  expect(session.access_token).toBeUndefined();
+  expect(session.refresh_token).toBeUndefined();
   await page.goto("/stocks/TATASTEEL");
   const research = page.locator("section").filter({ has: page.getByRole("heading", { name: "Sourced research", exact: true }) });
   await expect(research.getByText("No authorized statements available", { exact: false })).toBeVisible();
@@ -65,11 +61,11 @@ test("owned research imports, saved screens, alerts and truthful risk through th
 
   await page.goto("/alerts");
   await page.getByLabel("Symbol", { exact: true }).fill("TATASTEEL");
-  await page.getByLabel("Threshold (INR)").fill("150");
+  await page.getByLabel("Threshold (metric units)").fill("150");
   await page.getByRole("button", { name: "Create alert", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Price rules (1)" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Alert rules (1)" })).toBeVisible();
   await page.reload();
-  await expect(page.getByRole("heading", { name: "Price rules (1)" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Alert rules (1)" })).toBeVisible();
   await page.getByRole("button", { name: "Evaluate now" }).click();
   await expect(page.getByRole("status").filter({ hasText: "0 new crossings; 1 unavailable quotes" })).toBeVisible();
   await page.getByLabel("In-app events").uncheck();
@@ -80,12 +76,15 @@ test("owned research imports, saved screens, alerts and truthful risk through th
   await page.getByRole("button", { name: "Process pending email" }).click();
   await expect(page.getByRole("status").filter({ hasText: /disabled|not configured/ })).toBeVisible();
   await page.getByRole("button", { name: "Delete alert" }).click();
-  await expect(page.getByText("No price alerts yet.")).toBeVisible();
+  await expect(page.getByText("No alert rules yet.")).toBeVisible();
 
   await page.goto("/portfolio");
   await page.getByRole("button", { name: "Calculate current-weight scenario" }).click();
   await expect(page.getByRole("status").filter({ hasText: "EMPTY" })).toBeVisible();
   await expect(page.getByText("No holdings; risk ratios are unavailable rather than zero risk estimates.", { exact: false })).toBeVisible();
+  await page.goto("/stocks/TATASTEEL");
+  await page.getByRole("button", { name: "Sync Marketaux news", exact: true }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Marketaux: UNCONFIGURED" })).toBeVisible();
   for (const route of ["/screener", "/alerts", "/stocks/TATASTEEL"]) {
     await page.goto(route);
     await expect(page.locator("main")).toBeVisible();

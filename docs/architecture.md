@@ -1,35 +1,29 @@
 # SmartStock AI — System Architecture Specification
 
-## Implementation status (3 December 2026)
+## Current implementation (4 December 2026)
 
-The sections below preserve the original target architecture. Several described
-capabilities are planned, not implemented: trained ML/SHAP, ingestion workers,
-shared Redis caching, token blacklisting and a continuous live tick pipeline.
-See [the implemented feature inventory](features.md), [developer guide](development.md),
-and [feature coverage and release gates](project-review.md) for current status.
+SmartStock is a local private research and paper-trading application. The original
+target architecture below is historical, not a production-readiness claim. Current
+architecture, scope and acceptance live in [implementation/ARCHITECTURE.md](implementation/ARCHITECTURE.md)
+and [the twelve-journey acceptance record](implementation/ACCEPTANCE.md).
 
-The implemented stack is Next.js 16/TypeScript, FastAPI and SQLAlchemy, with SQLite
-as the local default and PostgreSQL support. Market adapters target Yahoo and
-TrueData, with explicitly labelled development fixtures. News is demonstration
-content. Prediction and comparison use technical rules, not trained ML models.
-The optional assistant calls a configured compatible LLM endpoint.
+Next.js16/React18, FastAPI, SQLAlchemy/Alembic and exact paise accounting are
+preserved. Owned research imports, news synchronization, strategies/reports/exports,
+preferences, alert jobs, fee/limit paper trading and preserved-history reset exist.
+Browser JWTs use HttpOnly same-origin proxy cookies. Isolated PostgreSQL18 migration
+and concurrency checks pass; local operation does not require Redis/cloud services.
 
-API routers live consistently under `backend/app/api/v1/`; business logic lives
-under `services/`, provider adapters under `integrations/market_data/`, and data
-contracts under `models/` and `schemas/`. All frontend requests use the shared API
-origin in `frontend/lib/api-config.ts`. Static comparison routes register before the
-generic stock-details route.
+Groq and Marketaux are actually validated; pinned local FinBERT has a measured
+Indian-headline benchmark. FMP Indian endpoints are free-plan restricted. Upstox
+approval/token is pending. Prediction pipelines/registry/promotion exist with purged
+walk-forward evaluation, but no real adjusted-data prediction is activated. SMTP
+is intentionally deferred. See [provider evidence](implementation/PROVIDER_VALIDATION.md).
 
-Virtual orders lock the user's wallet before reading positions and commit
-balance, ledger, holdings, orders and trades in a single transaction. Monetary
-values use integer paise; liquidation allocates from the exact remaining cost.
-PostgreSQL concurrency and load testing remain release requirements.
-
-Fresh databases can be initialized with `python -m alembic upgrade head` from
-`backend/`. The previous initial revision was empty; the new revision creates
-the application tables. Existing databases need schema reconciliation before
-baselining, as described in the review. Local startup retains compatibility
-initialization; it is not a production migration workflow.
+The existing user database was additively upgraded after explicit approval, with
+all original rows preserved and Alembic/schema checks passing. A fresh backup and
+isolated clone rehearsal preceded the operation. Use
+[MANUAL_TESTING.md](implementation/MANUAL_TESTING.md) for a disposable workspace and
+[MIGRATION_PLAN.md](implementation/MIGRATION_PLAN.md) for the reviewed adoption plan.
 
 ## 1. Original target specification
 

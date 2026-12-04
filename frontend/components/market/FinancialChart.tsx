@@ -54,10 +54,8 @@ export function FinancialChart({ symbol, currency = "INR", dataStatus }: Financi
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    setLoading(true);
-    setIndicators(null);
-    setIndicatorTimes([]);
     const controller = new AbortController();
+    queueMicrotask(() => { if (!controller.signal.aborted) { setLoading(true); setIndicators(null); setIndicatorTimes([]); } });
     const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(12000)]);
     // Fetch prices
     fetch(`${API_BASE_URL}/api/v1/stocks/${symbol}/prices?timeframe=${timeframe}`, { signal })

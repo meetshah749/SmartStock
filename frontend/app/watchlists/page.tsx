@@ -26,7 +26,7 @@ function WatchlistContent() {
     catch (cause) { setError(cause instanceof Error ? cause.message : "Could not load watchlists."); }
     finally { setLoading(false); }
   }, [accessToken]);
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => { void Promise.resolve().then(load); }, [load]);
 
   async function mutate(path: string, method: string, body?: unknown) {
     if (!accessToken) return false;

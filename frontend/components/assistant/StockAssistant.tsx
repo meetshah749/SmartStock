@@ -1,6 +1,7 @@
 "use client";
 
 import { API_BASE_URL } from "@/lib/api-config";
+import { useAuth } from "@/lib/auth-context";
 
 import React, { FormEvent, useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -102,6 +103,11 @@ function readableApiError(value: unknown): string {
 }
 
 export function StockAssistant() {
+  const { user } = useAuth();
+  return <AssistantContent key={user?.id || "guest"} />;
+}
+
+function AssistantContent() {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState("");
   const [loading, setLoading] = useState(false);

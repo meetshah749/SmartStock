@@ -6,6 +6,7 @@ from fastapi import HTTPException
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.models.simulation import HoldingIdentity
 from app.models.trading import Holding, Portfolio
 from app.models.users import User
 from app.models.wallets import Wallet
@@ -96,6 +97,9 @@ async def get_portfolio_holdings(current_user: User, db: AsyncSession) -> Any:
     results = []
     for h in holdings:
         quote, price_paise = await valuation_quote(h.symbol)
+        identity = await db.scalar(
+            select(HoldingIdentity).where(HoldingIdentity.holding_id == h.id)
+        )
         curr_price = price_paise / 100.0
         curr_val = price_paise * h.quantity / 100.0
         total_inv = h.total_invested_paise / 100.0
@@ -119,6 +123,8 @@ async def get_portfolio_holdings(current_user: User, db: AsyncSession) -> Any:
                 source=quote.get("source"),
                 data_status=quote.get("data_status", "UNKNOWN"),
                 quote_timestamp=quote.get("timestamp"),
+                instrument_id=identity.instrument_id if identity else None,
+                identity_status="CANONICAL" if identity else "LEGACY_UNRESOLVED",
             )
         )
 

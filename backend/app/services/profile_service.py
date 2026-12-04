@@ -6,10 +6,26 @@ from fastapi import HTTPException
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.models.consents import ConsentRecord
 from app.models.user_profiles import UserProfile
 from app.models.users import User
 from app.models.wallets import Wallet
 from app.schemas.auth import UserOut, UserProfileOut, UserProfileUpdate
+
+
+async def consents(db, user):
+    row = await db.scalar(
+        select(ConsentRecord)
+        .where(ConsentRecord.user_id == user.id)
+        .order_by(ConsentRecord.created_at.desc())
+        .limit(1)
+    )
+    return {
+        "terms_of_service": row.terms_of_service if row else None,
+        "privacy_policy": row.privacy_policy if row else None,
+        "risk_disclaimer": row.risk_disclaimer if row else None,
+        "status": "RECORDED" if row else "UNAVAILABLE",
+    }
 
 
 async def get_current_user_profile(current_user: User, db: AsyncSession) -> Any:

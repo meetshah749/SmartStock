@@ -1,5 +1,35 @@
 # Financial calculations
 
+## Completion calculation additions — 4 December 2026
+
+Observed performance takes the latest 1000 stored equity observations in the current
+paper-reset epoch. Exact observed paise P&L = ending equity minus starting equity
+minus net external ledger flows. Trading costs are already in equity. TWR chains
+(ending equity minus flow)/prior equity only when every external flow has an
+explicit valuation boundary; otherwise TWR is null. Admin changes attempt atomic
+pre/post snapshots; unavailable quotes withhold TWR. This is an observation series,
+not reconstructed daily returns or the constant-weight historical risk scenario.
+
+Backtest benchmark uses the exact same session set as the strategy. Any missing or
+extra session makes comparison unavailable; no forward fill. New results record
+exact-session-v2 and original request schema2; old results are unchanged. Fixture
+lab candles are hypothetical weekday observations with no exchange-holiday claims,
+no corporate actions and explicit DEVELOPMENT DATA labels. They never enter risk
+or promoted models. Upstox adjustment remains unverified.
+
+Price-alert storage keeps hundredth natural metric units in threshold_paise for
+compatibility: INR paise for price, percent*100 for RSI/change_percent and shares*100
+for volume. API/UI use natural units. Crossing/baseline dedupe applies to each metric.
+RSI requires adjusted daily history; fixtures cannot silently satisfy it.
+
+Financial screening keeps annual/quarterly and standalone/consolidated separate,
+uses published owned non-fixture inputs and discloses periods. Sentiment bounds use
+recent 7-day unique article clusters; absent classifier output stays null. Canonical
+holding confirmation preserves quantity/cost basis. Paper reset archives prior book
+values without inventing a market valuation and preserves historical realized data.
+
+## Historical implementation notes
+
 Current money accounting uses integer paise; pure backtesting evaluates closes and fills next open. Phase7 risk metrics must document frequency, periods, benchmark alignment and cash flows. Phase2 discovery breadth uses only available tracked quotes; sector aggregation, if present, is an equally weighted sample change, not an exchange sector index. No missing quote becomes zero.
 
 Research indicators use chronological bars. Bollinger20 is mean ± two population

@@ -1,5 +1,40 @@
 # Implementation plan
 
+## Latest configured-provider checkpoint
+
+Groq and Marketaux are configured and actually validated. FinBERT is downloaded,
+checksum-pinned, locally configured and measured on300 published human-labelled
+Indian headlines: balanced accuracy 0.753333, macro F1 0.754897, log loss 0.690745.
+See PROVIDER_VALIDATION.md and FINBERT_EVALUATION.md for evidence and limits.
+FMP authenticates for the US control, but all 72 Indian feature queries returned 402;
+no Indian fundamentals/actions adapter was activated. Its personal terms prohibit
+model development, independently of endpoint access. Authorized imports remain.
+Upstox approval/token is pending; SMTP is intentionally deferred. No production
+prediction artifact is activated. Local scheduler is prepared, not auto-installed.
+Existing development DB remains untouched pending the specifically requested approval;
+backup and clone rehearsal passed(MIGRATION_PLAN.md). Historical unconfigured/pending
+descriptions below are earlier checkpoints, superseded by this paragraph.
+
+## Current completion gate — 4 December 2026
+
+Phases 0–11 internal implementation is complete for the approved private scope,
+including the earlier phase 3–8 gaps. See ACCEPTANCE.md for all twelve journeys and
+MANUAL_TESTING.md for the isolated launch/checklist. Historical checkpoints below
+describe earlier work and do not override this status. External source/model/SMTP
+acceptance remains explicit, not silently substituted with fixtures.
+
+Phase 9 adds owned versioned strategy editing/import/export/reuse, saved original
+requests, exact-session benchmarks and explicitly selected development simulations.
+Phase 10 adds immutable owned stock/portfolio/risk reports, grounded saved-field
+explanations, safe exports and applied research defaults. Phase 11 adds HttpOnly
+cookie sessions/CSRF, source/error hardening, PostgreSQL concurrency/preservation,
+browser/theme/responsive/accessibility checks and the manual acceptance workspace.
+Earlier gaps now include published shareholding imports, scoped financial/sentiment
+screens, four alert metrics, promotion policy, canonical holding confirmation,
+observed account performance and preserved-history paper reset.
+
+## Historical implementation notes
+
 Follow phases in order. Do not advance past unresolved critical failures. Small reviewable commits; migrations are additive and reviewed. Preserve working data and services.
 
 | Phase | Scope | Implementation | Gate |

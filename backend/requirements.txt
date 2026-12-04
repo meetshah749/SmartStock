@@ -19,3 +19,4 @@ yfinance>=0.2.58
 websockets>=12.0
 # Official Upstox Market Data Feed V3 binary decoding (no broker SDK/order APIs).
 protobuf>=4.25.4,<8
+reportlab>=4.4,<6

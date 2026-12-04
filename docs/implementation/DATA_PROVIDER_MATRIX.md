@@ -1,5 +1,36 @@
 # Data provider evaluation - 3 December 2026
 
+## Latest configured-provider checkpoint
+
+Groq and Marketaux are configured and actually validated. FinBERT is downloaded,
+checksum-pinned, locally configured and measured on300 published human-labelled
+Indian headlines: balanced accuracy 0.753333, macro F1 0.754897, log loss 0.690745.
+See PROVIDER_VALIDATION.md and FINBERT_EVALUATION.md for evidence and limits.
+FMP authenticates for the US control, but all 72 Indian feature queries returned 402;
+no Indian fundamentals/actions adapter was activated. Its personal terms prohibit
+model development, independently of endpoint access. Authorized imports remain.
+Upstox approval/token is pending; SMTP is intentionally deferred. No production
+prediction artifact is activated. Local scheduler is prepared, not auto-installed.
+Existing development DB remains untouched pending the specifically requested approval;
+backup and clone rehearsal passed(MIGRATION_PLAN.md). Historical unconfigured/pending
+descriptions below are earlier checkpoints, superseded by this paragraph.
+
+## Completion source status — 4 December 2026
+
+Actual Upstox token/personal owner, SMTP, prediction registry and FinBERT are
+unconfigured; no secrets were printed. Owned statement/shareholding/news imports
+are available with explicit rights/publication/source/version and fixture flags.
+Imported facts and supplied URLs are not independently verified. Default news now
+uses owned nonfixture imports, never fake publisher stories. Fixture chart/lab data
+is explicitly hypothetical; it does not prove authentic historical prices.
+
+Complete licensed breadth/calendar/events/fundamentals/news coverage and daily
+corporate-action adjustment are not available. Upstox raw/unverified daily data
+does not qualify for real risk or model promotion. Private fixture acceptance is
+separate from live-provider acceptance; see ACCEPTANCE.md and MANUAL_TESTING.md.
+
+## Historical implementation notes
+
 User-approved use: private/local research; no paid subscription or new purchase.
 An API token does not establish redistribution rights. No broker orders are integrated.
 

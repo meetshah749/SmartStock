@@ -7,7 +7,7 @@ from fastapi import HTTPException, status
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.simulation import ExecutionSnapshot
+from app.models.simulation import ExecutionSnapshot, HoldingIdentity
 from app.models.trading import Holding, Order, OrderIntent, Portfolio, VirtualTrade
 from app.models.users import User
 from app.models.wallets import Wallet, WalletLedger
@@ -120,6 +120,17 @@ async def buy_virtual_shares(
     )
     hold_res = await db.execute(hold_stmt)
     holding = hold_res.scalar_one_or_none()
+    new_holding = holding is None
+    if (
+        holding
+        and await db.scalar(
+            select(HoldingIdentity.id).where(HoldingIdentity.holding_id == holding.id)
+        )
+        is None
+    ):
+        raise HTTPException(
+            409, "Confirm this legacy holding's exchange identity in Portfolio before trading"
+        )
 
     if holding:
         new_qty = holding.quantity + order_in.quantity
@@ -163,6 +174,14 @@ async def buy_virtual_shares(
     )
     db.add(trade)
     snapshot = await policy.execution_snapshot(db, order, quote, schedule, fee, -debit)
+    if new_holding and snapshot.instrument_id:
+        db.add(
+            HoldingIdentity(
+                holding_id=holding.id,
+                portfolio_id=portfolio.id,
+                instrument_id=snapshot.instrument_id,
+            )
+        )
 
     if commit:
         await db.commit()
@@ -218,6 +237,16 @@ async def sell_virtual_shares(
     holding = hold_res.scalar_one_or_none()
 
     reserved = await policy.reserved_shares(db, current_user.id, quote["symbol"])
+    if (
+        holding
+        and await db.scalar(
+            select(HoldingIdentity.id).where(HoldingIdentity.holding_id == holding.id)
+        )
+        is None
+    ):
+        raise HTTPException(
+            409, "Confirm this legacy holding's exchange identity in Portfolio before trading"
+        )
     if not holding or holding.quantity - reserved < order_in.quantity:
         avail_qty = holding.quantity - reserved if holding else 0
         raise HTTPException(
@@ -236,6 +265,11 @@ async def sell_virtual_shares(
 
     # Update holding
     if holding.quantity == order_in.quantity:
+        identity = await db.scalar(
+            select(HoldingIdentity).where(HoldingIdentity.holding_id == holding.id)
+        )
+        if identity:
+            await db.delete(identity)
         await db.delete(holding)
     else:
         holding.quantity -= order_in.quantity

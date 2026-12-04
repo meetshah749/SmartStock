@@ -5,8 +5,6 @@ import statistics
 from datetime import datetime, timezone
 from typing import Any
 
-import httpx
-
 from app.core.config import settings
 from app.market.equity_universe import INDIAN_EQUITY_UNIVERSE
 from app.market.symbols import INSTRUMENT_CATALOG, SYMBOL_ALIASES
@@ -697,24 +695,10 @@ async def _ask_configured_model(
     messages.extend({"role": turn.role, "content": turn.content} for turn in conversation[-8:])
     messages.append({"role": "user", "content": message})
 
-    try:
-        async with httpx.AsyncClient(timeout=25) as client:
-            response = await client.post(
-                f"{settings.AI_BASE_URL.rstrip('/')}/chat/completions",
-                headers={"Authorization": f"Bearer {settings.AI_API_KEY}"},
-                json={
-                    "model": settings.AI_MODEL,
-                    "messages": messages,
-                    "temperature": 0.3,
-                    "max_tokens": 450,
-                },
-            )
-            response.raise_for_status()
-            answer = response.json()["choices"][0]["message"]["content"]
-            return answer.strip() if isinstance(answer, str) and answer.strip() else None
-    except (httpx.HTTPError, KeyError, IndexError, TypeError, ValueError) as exc:
-        logger.warning("Configured assistant model request failed: %s", exc)
-        return None
+    from app.integrations.research_ai import completion
+
+    result = await completion(messages)
+    return result.get("content") if result["status"] == "AVAILABLE" else None
 
 
 async def answer_message(payload: AssistantChatRequest) -> dict[str, Any]:
@@ -740,13 +724,22 @@ async def answer_message(payload: AssistantChatRequest) -> dict[str, Any]:
     comparison = _build_comparison(snapshots)
     available_symbols = {str(item.get("symbol", "")).upper() for item in snapshots}
     unavailable_stocks = [symbol for symbol in symbols if symbol.upper() not in available_symbols]
-    answer = await _ask_configured_model(
-        payload.message,
-        payload.conversation,
-        payload.risk_profile,
-        payload.investment_horizon,
-        snapshots,
-        comparison,
+    # Changing financial facts are rendered from measured context, not free-form
+    # model output whose numbers/citations cannot be independently validated.
+    grounded_only = (
+        bool(snapshots) or stock_lookup_requested or _is_recommendation_request(payload.message)
+    )
+    answer = (
+        None
+        if grounded_only
+        else await _ask_configured_model(
+            payload.message,
+            payload.conversation,
+            payload.risk_profile,
+            payload.investment_horizon,
+            snapshots,
+            comparison,
+        )
     )
     mode = "llm" if answer else "market-aware"
     if not answer:

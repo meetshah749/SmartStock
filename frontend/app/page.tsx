@@ -9,6 +9,7 @@ import { MarketIndicesBar } from "@/components/market/MarketIndicesBar";
 import { StockSearch } from "@/components/market/StockSearch";
 import { MarketNewsFeed } from "@/components/market/MarketNewsFeed";
 import { DiscoveryOverview } from "@/components/market/DiscoveryOverview";
+import { PreferredWorkspace } from "@/components/market/PreferredWorkspace";
 
 const tasks = [
   {
@@ -34,6 +35,7 @@ const tasks = [
 export default function HomePage() {
   return (
     <div className="space-y-8">
+      <PreferredWorkspace />
       <div>
         <p className="eyebrow mb-2">Your workspace</p>
         <h1 className="text-2xl font-semibold tracking-tight">Overview</h1>

@@ -1,0 +1,26 @@
+"use client";
+import { useCallback, useEffect, useState } from "react";
+import { useAuth } from "@/lib/auth-context";
+import { researchRequest } from "@/lib/research-api";
+import { downloadOwned } from "@/lib/download";
+
+export interface StrategyDefinition { name: string; strategy: { type: string; entry?: unknown; exit?: unknown; name?: string }; transaction_cost_pct: string | number; slippage_pct: string | number; position_pct: string | number }
+interface Saved { id: string; version: number; name: string; data: StrategyDefinition }
+export function StrategyLibrary({ current, onLoad, onRun }: { current: StrategyDefinition; onLoad: (data: StrategyDefinition) => void; onRun: (data: unknown) => void }) {
+  const { accessToken } = useAuth();
+  const [saved, setSaved] = useState<Saved[]>([]);
+  const [runs, setRuns] = useState<{ backtest_id: string; symbol: string; strategy_name: string }[]>([]);
+  const [selected, setSelected] = useState<Saved | null>(null);
+  const [name, setName] = useState(""); const [error, setError] = useState(""); const [message, setMessage] = useState(""); const [busy, setBusy] = useState(false);
+  const load = useCallback(async () => { if (!accessToken) return; const [definitions, history] = await Promise.all([researchRequest<Saved[]>("/documents/strategies", accessToken), researchRequest<typeof runs>("/backtesting/runs", accessToken)]); setSaved(definitions); setRuns(history); }, [accessToken]);
+  useEffect(() => { void Promise.resolve().then(load).catch(cause => setError(String(cause))); }, [load]);
+  async function action(work: () => Promise<unknown>) { setBusy(true); setError(""); setMessage(""); try { await work(); await load(); setMessage("Saved library updated."); } catch (cause) { setError(cause instanceof Error ? cause.message : "Action failed"); } finally { setBusy(false); } }
+  async function save(update: boolean) { if (!accessToken) return; await action(async () => { const result = await researchRequest<Saved>(`/documents/strategies${update && selected ? `/${selected.id}` : ""}`, accessToken, update ? "PUT" : "POST", { ...current, name, ...(update ? { version: selected?.version } : {}) }); setSelected(result); }); }
+  const input = "min-w-0 break-words rounded-md border border-border bg-surface-main p-2 text-sm";
+  return <section className="space-y-4 rounded-md border border-border bg-surface-card p-5"><h2 className="font-semibold">Saved strategies & runs</h2><p className="text-xs text-txt-muted">Save the builder rules and execution assumptions, then load and edit them later. Reusing a strategy runs a new simulation; old results retain their original engine and data.</p>{error && <p role="alert" className="text-sm">{error}</p>}{message && <p role="status" className="text-sm">{message}</p>}
+    <div className="flex flex-wrap items-end gap-3"><label className="flex min-w-0 flex-1 flex-col gap-1 text-xs">Strategy name<input maxLength={80} value={name} onChange={event => setName(event.target.value)} className={input} /></label><button disabled={busy || !name.trim()} onClick={() => save(false)} className={input}>Save new strategy</button><button disabled={busy || !selected || !name.trim()} onClick={() => save(true)} className={input}>Update selected strategy</button></div>
+    {!saved.length && !error && <p className="text-sm text-txt-muted">No saved strategies yet.</p>}{saved.map(row => <div key={row.id} className="flex flex-wrap items-center gap-3 border-t border-border pt-3 text-xs"><span className="min-w-0 break-all">{row.name} · v{row.version}</span><button disabled={busy} onClick={() => { setSelected(row); setName(row.name); onLoad(row.data); setMessage("Rules and costs loaded into the builder."); }} className="min-w-0 break-all text-left underline">Load {row.name}</button><button disabled={busy} onClick={() => action(() => downloadOwned(`/documents/strategy/${row.id}/export`, accessToken!, `${row.name}.json`))} className="min-w-0 break-all text-left underline">Export {row.name}</button><button disabled={busy} onClick={() => action(async () => { await researchRequest(`/documents/strategy/${row.id}`, accessToken!, "DELETE"); if (selected?.id === row.id) setSelected(null); })} className="min-w-0 break-all text-left underline">Delete {row.name}</button></div>)}
+    <label className="block text-xs">Import strategy JSON<input type="file" accept="application/json,.json" className="mt-2 block max-w-full text-xs" onChange={event => { const file = event.target.files?.[0]; if (!file || !accessToken) return; void action(async () => { if (file.size > 50000) throw new Error("Strategy file must be below 50 KB"); const parsed = JSON.parse(await file.text()); await researchRequest("/documents/strategies", accessToken, "POST", parsed.data || parsed); }); event.target.value = ""; }} /></label>
+    <div className="flex flex-wrap gap-3"><button disabled={busy} onClick={() => action(load)} className={input}>Refresh saved runs</button>{runs.map(run => <button key={run.backtest_id} disabled={busy} onClick={() => action(async () => onRun(await researchRequest(`/backtesting/runs/${run.backtest_id}`, accessToken!)))} className={input}>Open {run.symbol} · {run.strategy_name}</button>)}</div>
+  </section>;
+}

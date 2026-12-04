@@ -101,10 +101,7 @@ test("register, research, simulated buy/sell and ledger reconcile through the re
   await sell.getByRole("button", { name: "Confirm Virtual SELL" }).click();
   await sellResponse;
   await expect(sell).toBeHidden();
-  const token = await page.evaluate(() =>
-    localStorage.getItem("smartstock_access_token"),
-  );
-  const headers = { Authorization: `Bearer ${token}` };
+  const headers = {}; // HttpOnly session cookies are shared with page.request.
   // Independently verify persisted orders through the proxy. Chromium's CDP body
   // retrieval can stall after route interception is removed, despite UI completion.
   const ordersResponse = await page.request.get("/api/v1/orders", { headers });
