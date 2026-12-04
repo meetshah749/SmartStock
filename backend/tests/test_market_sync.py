@@ -101,6 +101,28 @@ def test_stream_ticks_normalize_merge_and_preserve_identity():
     assert hub.records["TCS"]["change_percent"] == 10
 
 
+def test_stream_bootstraps_without_rest_and_clears_provider_failure():
+    provider = Mock(spec=UpstoxProvider)
+    provider.stream = Mock(symbol_keys={"TCS": "NSE_EQ|TCS"})
+    hub = MarketHub(provider)
+    hub.failed = True
+    hub.tick(
+        {
+            "type": "quote",
+            "data": {
+                "instrument_id": "NSE_EQ|TCS",
+                "price": 110,
+                "prev_close": 100,
+                "timestamp": "2026-12-04T09:00:01+00:00",
+            },
+        }
+    )
+    assert hub.records["TCS"]["company_name"]
+    assert hub.records["TCS"]["price"] == 110
+    assert hub.records["TCS"]["provider_instrument_key"] == "NSE_EQ|TCS"
+    assert hub.failed is False
+
+
 @pytest.mark.asyncio
 async def test_http_catalog_validation_and_changes():
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:

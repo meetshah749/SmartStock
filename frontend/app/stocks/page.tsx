@@ -40,11 +40,11 @@ const StockCard = React.memo(function StockCard({ s, stale }: { s: MarketRecord;
         <div className="flex flex-col">
           <span className="text-xs text-txt-muted uppercase font-semibold">Current Price</span>
           {typeof s.price === "number" ? (
-            <span className="text-xl font-extrabold text-txt-primary">
+            <span className="flex h-7 items-center text-xl font-extrabold text-txt-primary">
               {s.currency === "INR" ? "₹" : "$"}{s.price.toFixed(2)}
             </span>
           ) : (
-            <span className="mt-1 text-[10px] font-semibold text-brand-bright">Open for latest available quote</span>
+            <span className="flex h-7 items-center text-[10px] font-semibold text-brand-bright">Open for latest available quote</span>
           )}
         </div>
 

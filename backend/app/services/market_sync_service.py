@@ -15,7 +15,7 @@ from fastapi import HTTPException
 
 from app.integrations.market_data.async_cache import AsyncTTLCache
 from app.integrations.market_data.upstox_provider import UpstoxProvider
-from app.market.equity_universe import list_indian_equities
+from app.market.equity_universe import INDIAN_EQUITY_UNIVERSE, list_indian_equities
 
 DIRECTORY_VERSION = hashlib.sha256(
     json.dumps(list_indian_equities(), sort_keys=True).encode()
@@ -105,9 +105,21 @@ class MarketHub:
             return
         tick = event["data"]
         key = tick["instrument_id"]
-        for symbol, old in list(self.records.items()):
-            if old.get("provider_instrument_key") != key:
-                continue
+        targets = {
+            symbol
+            for symbol, row in self.records.items()
+            if row.get("provider_instrument_key") == key
+        }
+        if isinstance(self.provider, UpstoxProvider) and self.provider.stream:
+            targets.update(
+                symbol
+                for symbol, instrument in self.provider.stream.symbol_keys.items()
+                if instrument == key and symbol in INDIAN_EQUITY_UNIVERSE
+            )
+        for symbol in targets:
+            # Streaming must bootstrap a quote even if the initial REST snapshot
+            # failed. Catalogue metadata supplies identity, never a replacement price.
+            old = self.records.get(symbol, INDIAN_EQUITY_UNIVERSE.get(symbol, {}))
             previous = tick.get("prev_close")
             self.ingest(
                 {
@@ -121,6 +133,7 @@ class MarketHub:
                     else None,
                 }
             )
+            self.failed = False
 
     async def refresh(self, symbols):
         # Per-instrument TTLs also deduplicate overlapping page/tab subscriptions.
