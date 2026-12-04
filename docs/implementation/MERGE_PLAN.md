@@ -14,6 +14,10 @@ No PR is merged automatically. Completion of the eleven-phase rollout is not cla
    migrations before deployment. Existing development data was not migrated/reset.
 5. [PR #9](https://github.com/meetshah749/SmartStock/pull/9): provider-aware
    backtesting and explicit adjustment consent, stacked on integrity work.
+6. [PR #10](https://github.com/meetshah749/SmartStock/pull/10): Phase 3–7 coding
+   batch, stacked on #9. Additive research/workspace migration and new UI; no
+   Playwright acceptance per the user's preference. Real feed/model acceptance
+   and documented internal gaps remain open.
 
 After each parent lands, retarget/rebase the next child onto updated main and
 check its diff and required checks before merging. Avoid squash/rebase of stacked
