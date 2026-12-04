@@ -7,8 +7,6 @@ import {
   FlaskConical,
   Globe2,
   LayoutDashboard,
-  ListChecks,
-  Scale,
   ShieldCheck,
   Wallet,
   FileText,
@@ -16,33 +14,33 @@ import {
 
 export const navigation = [
   {
-    label: "Workspace",
+    label: "General",
     items: [
       { href: "/", label: "Overview", icon: LayoutDashboard },
       { href: "/stocks", label: "Markets", icon: Globe2 },
-      { href: "/watchlists", label: "Watchlists", icon: Bookmark },
-      { href: "/screener", label: "Screener", icon: Filter },
-      { href: "/alerts", label: "Alerts", icon: Bell },
-      { href: "/reports", label: "Reports", icon: FileText },
-      { href: "/compare", label: "Compare stocks", icon: Scale },
+      { href: "/watchlists", label: "Watchlist", icon: Bookmark },
+      { href: "/screener", label: "Discover", icon: Filter },
     ],
   },
   {
-    label: "Portfolio",
+    label: "Investments",
     items: [
-      { href: "/portfolio", label: "My portfolio", icon: BriefcaseBusiness },
-      { href: "/wallet", label: "Paper wallet", icon: Wallet },
+      { href: "/portfolio", label: "Portfolio", icon: BriefcaseBusiness },
+      { href: "/wallet", label: "Cash & activity", icon: Wallet },
     ],
   },
   {
-    label: "Quant Lab",
-    items: [{ href: "/backtesting", label: "Backtesting", icon: FlaskConical }],
+    label: "Research",
+    items: [
+      { href: "/backtesting", label: "Strategy Lab", icon: FlaskConical },
+      { href: "/reports", label: "Reports", icon: FileText },
+    ],
   },
   {
     label: "Account",
     items: [
-      { href: "/profile", label: "Profile & settings", icon: CircleUserRound },
-      { href: "/onboarding", label: "Investment profile", icon: ListChecks },
+      { href: "/alerts", label: "Notifications", icon: Bell },
+      { href: "/profile", label: "Settings", icon: CircleUserRound },
     ],
   },
 ];
@@ -55,4 +53,11 @@ export function isActiveRoute(pathname: string, href: string) {
   return href === "/"
     ? pathname === "/"
     : pathname === href || pathname.startsWith(`${href}/`);
+}
+
+export function routeTitle(pathname: string) {
+  if (pathname.startsWith("/stocks/")) return decodeURIComponent(pathname.split("/")[2]);
+  return navigation.flatMap(group => group.items).find(item => item.href === pathname)?.label
+    || ({ "/compare": "Compare stocks", "/onboarding": "Investment profile", "/admin": "Administration" } as Record<string, string>)[pathname]
+    || "Workspace";
 }
