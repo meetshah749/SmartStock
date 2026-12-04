@@ -150,5 +150,8 @@ financial/security defects before broad feature expansion; spec FINANCIAL_INTEGR
 - Two additive migrations verified via disposable SQLite round trip; no development
   database migration/reset performed. Production build/type-check/Ruff passed,
   lint 0 errors/14 warnings; 100 backend tests and 20 ML tests passed. Final browser
-  acceptance is running. Fees/pending orders and full phase acceptance remain pending.
+  acceptance passed: 38/38 Chromium + Firefox. Fees/pending orders and full phase acceptance remain pending.
 - PR #7 bridges Phase 1 from the already-merged audit branch into main; see MERGE_PLAN.md.
+Integrity draft PR: https://github.com/meetshah749/SmartStock/pull/8. Final small
+model-default/client retry adjustments passed 11 focused auth/financial tests;
+fresh production build passed. Focused browser recheck is running.

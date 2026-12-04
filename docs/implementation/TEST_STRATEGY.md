@@ -98,3 +98,16 @@ Starlette/httpx deprecation warning (157.06s). Shared ML suite after statement
 normalization: **20 passed**. Statement tests cover decimal scale, independent
 margins/ROE/growth, incompatible periods/scopes/currencies, immutable records,
 publication cutoffs, future restatements and conflicting equal-time revisions.
+
+## Financial/session integrity acceptance — 4 December 2026
+100 backend tests passed (one existing Starlette/httpx warning), 20 ML tests passed;
+38 Chromium/Firefox browser tests passed. New checks cover atomic concurrent order
+replay/user isolation/conflicts/failure retry, exact paise valuation, unavailable
+wallet/quotes, shared atomic auth counters, forwarded-IP spoof rejection and
+reset/logout/refresh access revocation. Real proxy browser journey replays a filled
+buy after selling and verifies unchanged cash/holdings. UI tests check ambiguity
+retry keys and wallet/holdings error states. CSV quoted/formula-like cells tested.
+Two additive-table migrations round-trip on disposable SQLite; sentinel preserved.
+Build/type-check/Ruff pass; lint 0 errors/14 warnings. Small final model-default and
+client preflight corrections additionally passed 11 focused financial/auth tests.
+PostgreSQL concurrency is not verified. No development DB migration/reset occurred.

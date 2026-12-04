@@ -9,7 +9,9 @@ No PR is merged automatically. Completion of the eleven-phase rollout is not cla
    private Upstox adapter, proxy and watchlists. Currently based on Phase 1.
 3. [PR #6](https://github.com/meetshah749/SmartStock/pull/6): partial research
    indicators and statement normalization. Based on Phase 2.
-4. Financial integrity branch: based on Phase 3; PR to be recorded after acceptance.
+4. [PR #8](https://github.com/meetshah749/SmartStock/pull/8): financial integrity,
+   idempotency and session revocation; based on Phase 3. Apply its two additive
+   migrations before deployment. Existing development data was not migrated/reset.
 
 After each parent lands, retarget/rebase the next child onto updated main and
 check its diff and required checks before merging. Avoid squash/rebase of stacked
