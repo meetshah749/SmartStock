@@ -10,9 +10,6 @@ import {
   Clock,
   Activity,
   ArrowLeft,
-  Wallet,
-  ShieldCheck,
-  CheckCircle2,
   AlertTriangle,
 } from "lucide-react";
 import { FinancialChart } from "@/components/market/FinancialChart";
@@ -21,6 +18,7 @@ import { TechnicalSignalCard } from "@/components/market/TechnicalSignalCard";
 import { MarketNewsFeed } from "@/components/market/MarketNewsFeed";
 import { WatchlistPicker } from "@/components/market/WatchlistPicker";
 import { ResearchWorkspace } from "@/components/market/ResearchWorkspace";
+import { WorkspaceTabs } from "@/components/ui/Workspace";
 import { useAuth } from "@/lib/auth-context";
 
 interface StockDetails {
@@ -87,7 +85,7 @@ export default function StockDetailPage() {
 
   if (!details) {
     return (
-      <div className="max-w-md mx-auto my-12 p-8 text-center rounded-2xl bg-surface-card border border-border space-y-4">
+      <div className="max-w-md mx-auto my-12 p-8 text-center rounded-xl bg-surface-card border border-border space-y-4">
         <AlertTriangle className="w-10 h-10 text-financial-warning mx-auto" />
         <h1 className="text-xl font-bold text-txt-primary">Stock data unavailable</h1>
         <p className="text-xs text-txt-muted">We could not load a valid quote for &quot;{symbol}&quot;. Check the symbol or try again when the provider is available.</p>
@@ -118,10 +116,10 @@ export default function StockDetailPage() {
       </button>
 
       {/* Stock Quote Header */}
-      <div className="p-8 rounded-2xl bg-surface-card border border-border flex flex-col md:flex-row items-start md:items-center justify-between gap-6 shadow-xl">
+      <div className="p-5 sm:p-6 rounded-xl bg-surface-card border border-border flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
         <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-3xl font-extrabold text-txt-primary tracking-tight">{details.symbol}</h1>
+            <h1 className="page-heading">{details.symbol}</h1>
             <span className="text-xs font-bold uppercase px-2.5 py-1 rounded bg-surface-elevated border border-border text-txt-muted">
               {details.exchange}
             </span>
@@ -136,7 +134,7 @@ export default function StockDetailPage() {
         {/* Pricing & Quick Actions */}
         <div className="flex flex-col md:items-end gap-3 font-numeric w-full md:w-auto border-t md:border-t-0 pt-4 md:pt-0 border-border/50">
           <div className="flex items-baseline gap-3">
-            <span className="text-3xl font-extrabold text-txt-primary">
+            <span className="text-3xl font-semibold text-txt-primary">
               {details.currency === "INR" ? "₹" : "$"}
               {quote.price.toFixed(2)}
             </span>
@@ -161,7 +159,7 @@ export default function StockDetailPage() {
                   setTradeModal("buy");
                 }
               }}
-              className="flex-1 sm:flex-none px-6 py-2.5 rounded-xl bg-financial-profit hover:bg-financial-profitLight text-white font-extrabold text-xs shadow-lg shadow-financial-profit/20"
+              className="flex-1 sm:flex-none px-6 py-2.5 rounded-xl bg-financial-profit hover:bg-financial-profitLight text-white font-semibold text-xs"
             >
               Virtual Buy
             </button>
@@ -173,7 +171,7 @@ export default function StockDetailPage() {
                   setTradeModal("sell");
                 }
               }}
-              className="flex-1 sm:flex-none px-6 py-2.5 rounded-xl bg-financial-loss hover:bg-financial-lossLight text-white font-extrabold text-xs shadow-lg shadow-financial-loss/20"
+              className="flex-1 sm:flex-none px-6 py-2.5 rounded-xl bg-financial-loss hover:bg-financial-lossLight text-white font-semibold text-xs"
             >
               Virtual Sell
             </button>
@@ -183,18 +181,21 @@ export default function StockDetailPage() {
 
       {/* Main Grid: Chart & Indicators */}
       {(["NSE", "BSE"].includes(details.exchange)) && <WatchlistPicker symbol={details.symbol} exchange={details.exchange} />}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        
-        {/* Interactive Financial Chart */}
-        <div className="lg:col-span-2">
-          <FinancialChart symbol={details.symbol} currency={details.currency} dataStatus={quote.data_status} />
-        </div>
+      <ResearchWorkspace symbol={details.symbol} exchange={details.exchange} renderSections={panels => (
+        <WorkspaceTabs label="Company research" items={[
+          {id: "overview", label: "Overview", content: <div className="space-y-6">
+            <FinancialChart symbol={details.symbol} currency={details.currency} dataStatus={quote.data_status} />
+          <div className="p-6 rounded-xl bg-surface-card border border-border space-y-3">
+            <h3 className="text-base font-bold text-txt-primary">Company Profile</h3>
+            <p className="text-xs text-txt-secondary leading-relaxed line-clamp-4">
+              {details.description || "Company description is unavailable from this provider."}
+            </p>
+          </div>
 
-        {/* Technical Indicators & Company Info */}
-        <div className="space-y-6">
-          
+          </div>},
+          {id: "technicals", label: "Technicals", content: <div className="grid gap-6 xl:grid-cols-2">
           {/* Indicators Overview Card */}
-          <div className="p-6 rounded-2xl bg-surface-card border border-border space-y-4 shadow-xl">
+          <div className="p-6 rounded-xl bg-surface-card border border-border space-y-4">
             <h3 className="text-base font-bold text-txt-primary flex items-center gap-2">
               <Activity className="w-5 h-5 text-ai-violet" /> Technical Indicator Summary
             </h3>
@@ -202,47 +203,36 @@ export default function StockDetailPage() {
             <div className="space-y-3 font-numeric text-xs">
               <div className="p-3 rounded-xl bg-surface-elevated border border-border flex items-center justify-between">
                 <span className="text-txt-secondary font-semibold">RSI (14 Period)</span>
-                <span className="font-extrabold text-ai-light">
+                <span className="font-semibold text-ai-light">
                   {typeof indicators?.latest?.rsi === "number" && Number.isFinite(indicators.latest.rsi) ? `${indicators.latest.rsi} (${indicators.latest.rsi_status || "Status unavailable"})` : "Unavailable"}
                 </span>
               </div>
 
               <div className="p-3 rounded-xl bg-surface-elevated border border-border flex items-center justify-between">
                 <span className="text-txt-secondary font-semibold">MACD Momentum</span>
-                <span className={`font-extrabold ${indicators?.latest?.macd_status === "BULLISH" ? "text-financial-profit" : indicators?.latest?.macd_status === "BEARISH" ? "text-financial-loss" : "text-txt-muted"}`}>
+                <span className={`font-semibold ${indicators?.latest?.macd_status === "BULLISH" ? "text-financial-profit" : indicators?.latest?.macd_status === "BEARISH" ? "text-financial-loss" : "text-txt-muted"}`}>
                   {indicators?.latest?.macd_status || "Unavailable"}
                 </span>
               </div>
 
               <div className="p-3 rounded-xl bg-surface-elevated border border-border flex items-center justify-between">
                 <span className="text-txt-secondary font-semibold">20-Period SMA</span>
-                <span className="font-extrabold text-brand-bright">
+                <span className="font-semibold text-brand-bright">
                   {typeof indicators?.latest?.sma20 === "number" && Number.isFinite(indicators.latest.sma20) ? `${details.currency === "INR" ? "₹" : "$"}${indicators.latest.sma20}` : "Unavailable"}
                 </span>
               </div>
             </div>
           </div>
 
-          {/* Company Profile Overview */}
-          <div className="p-6 rounded-2xl bg-surface-card border border-border space-y-3 shadow-xl">
-            <h3 className="text-base font-bold text-txt-primary">Company Profile</h3>
-            <p className="text-xs text-txt-secondary leading-relaxed line-clamp-4">
-              {details.description || "Company description is unavailable from this provider."}
-            </p>
-          </div>
 
-        </div>
-
-      </div>
-
-
-      {/* AI Prediction Intelligence & Ticker News Feed */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        <TechnicalSignalCard symbol={details.symbol} />
-        <MarketNewsFeed tickerSymbol={details.symbol} />
-      </div>
-
-      <ResearchWorkspace symbol={details.symbol} exchange={details.exchange} />
+            <TechnicalSignalCard symbol={details.symbol} />
+          </div>},
+          {id: "fundamentals", label: "Fundamentals", content: panels.fundamentals},
+          {id: "statements", label: "Statements", content: panels.statements},
+          {id: "news", label: "News", content: <div className="space-y-6">{panels.news}<MarketNewsFeed tickerSymbol={details.symbol} /></div>},
+          {id: "ai", label: "AI insights", content: panels.ai},
+        ]} />
+      )} />
 
       {/* Trade Modal */}
       {tradeModal && (

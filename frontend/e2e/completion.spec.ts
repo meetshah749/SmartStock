@@ -82,7 +82,9 @@ test("saved strategies reports exports preferences and HttpOnly session security
   await page.goto("/");
   await expect(page.getByRole("link", { name: "Open your preferred portfolio workspace" })).toBeVisible();
   await page.goto("/stocks/TATASTEEL");
+  await page.getByRole("tab", { name: "Statements", exact: true }).click();
   await expect(page.getByRole("combobox", { name: "Statement scope", exact: true })).toHaveValue("standalone");
+  await page.getByRole("tab", { name: "AI insights", exact: true }).click();
   await expect(page.getByRole("combobox", { name: "Prediction horizon", exact: true })).toHaveValue("20");
   await page.goto("/alerts");
   await page.getByLabel("Symbol", { exact: true }).fill("TATASTEEL");

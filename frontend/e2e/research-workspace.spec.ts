@@ -14,7 +14,8 @@ test("owned research imports, saved screens, alerts and truthful risk through th
   expect(session.access_token).toBeUndefined();
   expect(session.refresh_token).toBeUndefined();
   await page.goto("/stocks/TATASTEEL");
-  const research = page.locator("section").filter({ has: page.getByRole("heading", { name: "Sourced research", exact: true }) });
+  await page.getByRole("tab", { name: "Statements", exact: true }).click();
+  const research = page.locator("main");
   await expect(research.getByText("No authorized statements available", { exact: false })).toBeVisible();
   await research.getByText("Import an authorized source record", { exact: true }).click();
   const statement = { kind: "income", period_type: "annual", period_start: "2024-04-01", period_end: "2025-03-31",
@@ -36,10 +37,12 @@ test("owned research imports, saved screens, alerts and truthful risk through th
     excerpt: "Synthetic test excerpt only.", source: "Browser fixture", url: "https://example.com/browser-fixture-news",
     published_at: "2025-05-01T00:00:00Z", is_fixture: true }));
   await research.getByRole("button", { name: "Import source", exact: true }).click();
+  await page.getByRole("tab", { name: "News", exact: true }).click();
   await expect(research.getByRole("link", { name: "Explicit browser fixture earnings report" })).toBeVisible();
+  await page.getByRole("tab", { name: "AI insights", exact: true }).click();
   await research.getByLabel("Prediction horizon").selectOption("20");
   await expect(research.getByRole("heading", { name: "Evaluated model", exact: true })).toBeVisible();
-  await expect(research.getByText(/No eligible|not configured/i).first()).toBeVisible();
+  await expect(page.getByRole("tabpanel", {name: "AI insights", exact: true}).getByText(/No eligible|No trusted evaluated model|not configured/i).first()).toBeVisible();
 
   await page.goto("/screener");
   await page.getByLabel("Company or symbol").fill("TATASTEEL");
@@ -83,6 +86,7 @@ test("owned research imports, saved screens, alerts and truthful risk through th
   await expect(page.getByRole("status").filter({ hasText: "EMPTY" })).toBeVisible();
   await expect(page.getByText("No holdings; risk ratios are unavailable rather than zero risk estimates.", { exact: false })).toBeVisible();
   await page.goto("/stocks/TATASTEEL");
+  await page.getByRole("tab", { name: "News", exact: true }).click();
   await page.getByRole("button", { name: "Sync Marketaux news", exact: true }).click();
   await expect(page.getByRole("status").filter({ hasText: "Marketaux: UNCONFIGURED" })).toBeVisible();
   for (const route of ["/screener", "/alerts", "/stocks/TATASTEEL"]) {

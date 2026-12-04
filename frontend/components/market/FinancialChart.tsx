@@ -5,8 +5,6 @@ import { API_BASE_URL } from "@/lib/api-config";
 import React, { useEffect, useState } from "react";
 import {
   ResponsiveContainer,
-  AreaChart,
-  Area,
   XAxis,
   YAxis,
   Tooltip,
@@ -15,7 +13,7 @@ import {
   BarChart,
   Bar,
 } from "recharts";
-import { Clock, TrendingUp, BarChart2, Activity } from "lucide-react";
+import { Clock } from "lucide-react";
 import { DataState } from "@/components/ui/DataState";
 
 interface PricePoint {
@@ -80,10 +78,7 @@ export function FinancialChart({ symbol, currency = "INR", dataStatus }: Financi
     return () => controller.abort();
   }, [symbol, timeframe, attempt]);
 
-  const isPositive =
-    data.length >= 2 ? data[data.length - 1].close >= data[0].close : true;
-
-  const chartColor = isPositive ? "#10B981" : "#EF4444";
+  const chartColor = "var(--brand-primary)";
 
   // Merge price data with indicators for rendering
   const timeIndex = new Map(indicatorTimes.map((stamp, index) => [stamp, index]));
@@ -102,7 +97,7 @@ export function FinancialChart({ symbol, currency = "INR", dataStatus }: Financi
     : "Unavailable";
 
   return (
-    <div className="w-full rounded-2xl bg-surface-card border border-border p-6 flex flex-col gap-6 shadow-xl">
+    <div className="w-full rounded-xl bg-surface-card border border-border p-6 flex flex-col gap-6 ">
       
       {/* Top Chart Controls Bar */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-border/50 pb-4">
@@ -112,8 +107,9 @@ export function FinancialChart({ symbol, currency = "INR", dataStatus }: Financi
           {["1D", "1W", "1M", "3M", "6M", "1Y", "5Y"].map((tf) => (
             <button
               key={tf}
+              aria-pressed={timeframe === tf}
               onClick={() => setTimeframe(tf)}
-              className={`px-3 py-1 rounded-lg text-xs font-bold transition-all ${
+              className={`px-3 py-1 rounded-lg text-xs font-medium transition-colors ${
                 timeframe === tf
                   ? "bg-brand-primary text-white shadow"
                   : "text-txt-muted hover:text-txt-primary"
@@ -127,8 +123,9 @@ export function FinancialChart({ symbol, currency = "INR", dataStatus }: Financi
         {/* Technical Indicators Toggles & Status Pill */}
         <div className="flex flex-wrap items-center gap-3">
           <button
+            aria-pressed={showRsi}
             onClick={() => setShowRsi(!showRsi)}
-            className={`px-3 py-1 rounded-lg text-xs font-bold border transition-all ${
+            className={`px-3 py-1 rounded-lg text-xs font-medium border transition-colors ${
               showRsi
                 ? "bg-ai-violet/20 text-ai-light border-ai-violet/40"
                 : "bg-surface-elevated text-txt-muted border-border hover:text-txt-primary"
@@ -138,8 +135,9 @@ export function FinancialChart({ symbol, currency = "INR", dataStatus }: Financi
           </button>
 
           <button
+            aria-pressed={showMacd}
             onClick={() => setShowMacd(!showMacd)}
-            className={`px-3 py-1 rounded-lg text-xs font-bold border transition-all ${
+            className={`px-3 py-1 rounded-lg text-xs font-medium border transition-colors ${
               showMacd
                 ? "bg-brand-primary/20 text-brand-bright border-brand-primary/40"
                 : "bg-surface-elevated text-txt-muted border-border hover:text-txt-primary"
@@ -148,7 +146,7 @@ export function FinancialChart({ symbol, currency = "INR", dataStatus }: Financi
             MACD
           </button>
 
-          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-financial-warning/10 text-financial-warning border border-financial-warning/20 text-[10px] font-bold uppercase">
+          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-financial-warning/10 text-financial-warning border border-financial-warning/20 text-xs font-medium uppercase">
             <Clock className="w-3 h-3" />
             <span>{dataStatus || "Data status unavailable"}</span>
           </div>
@@ -156,7 +154,8 @@ export function FinancialChart({ symbol, currency = "INR", dataStatus }: Financi
 
       </div>
 
-      {/* Primary Price Area Chart */}
+      <p className="text-xs text-txt-muted">Historical closing prices for {symbol}. {data.length} observed bars{data.length ? ` from ${data[0].time_label} to ${data[data.length - 1].time_label}` : ''}. {data.length ? `First close ${metric(data[0].close)}; latest close ${metric(data[data.length - 1].close)}.` : ''}</p>
+      {/* Historical price chart */}
       <div className="min-w-0 w-full h-72 sm:h-80 relative overflow-hidden">
         {loading ? (
           <div className="w-full h-full flex items-center justify-center text-xs text-txt-muted animate-pulse">
@@ -166,24 +165,18 @@ export function FinancialChart({ symbol, currency = "INR", dataStatus }: Financi
           <DataState title="Price history unavailable" description={error || "No historical prices were returned for this period."} onRetry={() => setAttempt(value => value + 1)} />
         ) : (
           <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={mergedData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-              <defs>
-                <linearGradient id="priceGradient" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor={chartColor} stopOpacity={0.4} />
-                  <stop offset="95%" stopColor={chartColor} stopOpacity={0.0} />
-                </linearGradient>
-              </defs>
+            <LineChart data={mergedData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
               <XAxis
                 dataKey="time_label"
-                stroke="#64748B"
-                fontSize={11}
+                stroke="var(--text-muted)"
+                fontSize={12}
                 tickLine={false}
                 axisLine={false}
               />
               <YAxis
                 domain={["auto", "auto"]}
-                stroke="#64748B"
-                fontSize={11}
+                stroke="var(--text-muted)"
+                fontSize={12}
                 tickLine={false}
                 axisLine={false}
                 tickFormatter={(val) => `${currency === "INR" ? "₹" : "$"}${val}`}
@@ -193,20 +186,20 @@ export function FinancialChart({ symbol, currency = "INR", dataStatus }: Financi
                   backgroundColor: "var(--bg-card)",
                   borderColor: "var(--border)",
                   borderRadius: "0.75rem",
-                  color: "#F8FAFC",
+                  color: "var(--text-primary)",
                   fontSize: "12px",
                 }}
                 formatter={(val: any) => [`${currency === "INR" ? "₹" : "$"}${val}`, "Close Price"]}
               />
-              <Area
-                type="monotone"
+              <Line
+                type="linear"
                 dataKey="close"
                 stroke={chartColor}
                 strokeWidth={2}
-                fillOpacity={1}
-                fill="url(#priceGradient)"
+                dot={false}
+                isAnimationActive={false}
               />
-            </AreaChart>
+            </LineChart>
           </ResponsiveContainer>
         )}
       </div>
@@ -222,17 +215,17 @@ export function FinancialChart({ symbol, currency = "INR", dataStatus }: Financi
       {showRsi && (
         <div className="w-full h-36 pt-4 border-t border-border/50">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-bold text-ai-light uppercase tracking-wider">RSI (14) Sub-chart</span>
-            <span className="text-[11px] font-mono text-txt-muted">Overbought ≥ 70 | Oversold ≤ 30</span>
+            <span className="text-xs font-medium text-ai-light uppercase tracking-wider">RSI (14) Sub-chart</span>
+            <span className="text-xs font-mono text-txt-muted">Overbought ≥ 70 | Oversold ≤ 30</span>
           </div>
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={mergedData} margin={{ top: 5, right: 10, left: -20, bottom: 0 }}>
               <XAxis dataKey="time_label" hide />
-              <YAxis domain={[0, 100]} stroke="#64748B" fontSize={10} axisLine={false} tickLine={false} />
+              <YAxis domain={[0, 100]} stroke="var(--text-muted)" fontSize={12} axisLine={false} tickLine={false} />
               <Tooltip
-                contentStyle={{ backgroundColor: "var(--bg-card)", borderColor: "var(--border)", color: "#A78BFA", fontSize: "11px" }}
+                contentStyle={{ backgroundColor: "var(--bg-card)", borderColor: "var(--border)", color: "var(--text-primary)", fontSize: "12px" }}
               />
-              <Line type="monotone" dataKey="rsi" stroke="#8B5CF6" strokeWidth={1.5} dot={false} />
+              <Line type="linear" dataKey="rsi" stroke="var(--text-secondary)" strokeWidth={1.5} dot={false} />
             </LineChart>
           </ResponsiveContainer>
         </div>
@@ -242,17 +235,17 @@ export function FinancialChart({ symbol, currency = "INR", dataStatus }: Financi
       {showMacd && (
         <div className="w-full h-36 pt-4 border-t border-border/50">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-bold text-brand-bright uppercase tracking-wider">MACD Histogram Sub-chart</span>
-            <span className="text-[11px] font-mono text-txt-muted">Signal Line Cross overs</span>
+            <span className="text-xs font-medium text-brand-bright uppercase tracking-wider">MACD Histogram Sub-chart</span>
+            <span className="text-xs font-mono text-txt-muted">Signal Line Cross overs</span>
           </div>
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={mergedData} margin={{ top: 5, right: 10, left: -20, bottom: 0 }}>
               <XAxis dataKey="time_label" hide />
-              <YAxis stroke="#64748B" fontSize={10} axisLine={false} tickLine={false} />
+              <YAxis stroke="var(--text-muted)" fontSize={12} axisLine={false} tickLine={false} />
               <Tooltip
-                contentStyle={{ backgroundColor: "var(--bg-card)", borderColor: "var(--border)", color: "#60A5FA", fontSize: "11px" }}
+                contentStyle={{ backgroundColor: "var(--bg-card)", borderColor: "var(--border)", color: "var(--text-primary)", fontSize: "12px" }}
               />
-              <Bar dataKey="macdHist" fill="#3B82F6" />
+              <Bar dataKey="macdHist" fill="var(--brand-primary)" />
             </BarChart>
           </ResponsiveContainer>
         </div>

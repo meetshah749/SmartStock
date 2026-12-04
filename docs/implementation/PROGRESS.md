@@ -1,4 +1,4 @@
-## Slate & Cobalt product redesign ? 4 December 2026
+## Slate & Cobalt product redesign - 4 December 2026
 
 User approved Superdesign draft 9a3a0354-5377-485d-a16c-4687e39806cc, version 5, for implementation.
 
@@ -6,7 +6,8 @@ User approved Superdesign draft 9a3a0354-5377-485d-a16c-4687e39806cc, version 5,
 - Stage 2 complete: semantic light/dark tokens, licensed self-hosted fonts, accessible shared controls and keyboard tabs. Type check, lint, build and affected browser checks passed.
 - Stage 3 complete: goal-based sidebar, global search, account navigation and minimal public authentication shell. Type check, lint, build and 10 navigation/theme/search/accessibility checks passed.
 - Stage 4 complete: account-first Overview, owned watchlist preview, source-backed history, compact Markets table and sector context. Type check, lint and build passed. All 14 affected browser checks passed across Chromium and Firefox (scroll checks rerun after adapting navigation to the contextual comparison action). 19 screenshots captured; no shell overflow or page errors at 1440/1024/768/390 in both themes. Desktop and mobile renders inspected.
-- Stages 5?9 in progress.
+- Stage 5 complete: six company research tabs, source-aligned line charts, private statement imports, news sync and evaluated-model context. Type check, lint and build passed. Six affected browser checks passed across both engines; 11 captures have no overflow or page errors. Desktop light and mobile dark screenshots inspected.
+- Stages 6-9 in progress.
 
 Backend/data/model/database code and the existing user scrollbar preference remain unchanged.
 
