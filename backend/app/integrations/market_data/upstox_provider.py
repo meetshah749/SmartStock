@@ -189,6 +189,12 @@ class UpstoxProvider(BaseMarketDataProvider):
             raise ValueError("Missing valid price/exchange timestamp")
         ohlc = row.get("ohlc") or {}
         previous = number(row.get("prev_close_price"), positive=True)
+        # V3 index quotes can omit prev_close_price while supplying net_change
+        # (last price minus previous close). Recover only from that provider field.
+        if previous is None:
+            net_change = number(row.get("net_change"))
+            if net_change is not None:
+                previous = number(price - net_change, positive=True)
         key = instrument["instrument_key"]
         exchange = instrument.get("exchange") or key.split("_")[0]
         return {
