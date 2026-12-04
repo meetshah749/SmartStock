@@ -1,4 +1,5 @@
 "use client";
+import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ChevronDown, LogOut, Menu, UserRound, Wallet } from "lucide-react";
@@ -8,6 +9,8 @@ import { useAuth } from "@/lib/auth-context";
 
 export function Header({ onOpenNavigation }: { onOpenNavigation: () => void }) {
   const { user, logout } = useAuth();
+  const pathname = usePathname();
+  const section = pathname === "/" ? "Overview" : pathname.split("/")[1].replaceAll("-", " ");
   const [open, setOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -30,7 +33,7 @@ export function Header({ onOpenNavigation }: { onOpenNavigation: () => void }) {
     };
   }, [open]);
   return (
-    <header className="sticky top-0 z-30 flex min-h-16 items-center gap-3 border-b border-border bg-surface-main px-4 py-3 sm:px-6">
+    <header className="sticky top-0 z-30 flex min-h-16 items-center gap-3 border-b border-border bg-surface-card px-4 py-3 sm:px-6 lg:px-9">
       <button
         onClick={onOpenNavigation}
         aria-label="Open navigation"
@@ -39,7 +42,8 @@ export function Header({ onOpenNavigation }: { onOpenNavigation: () => void }) {
       >
         <Menu className="h-5 w-5" />
       </button>
-      <div className="min-w-0 flex-1">
+      <div className="hidden min-w-40 items-center gap-2 text-xs text-txt-muted xl:flex"><span>Workspace</span><span className="text-border">/</span><span className="capitalize font-medium text-txt-primary">{section}</span></div>
+      <div className="ml-auto min-w-0 flex-1 lg:max-w-md">
         <StockSearch compact label="Global stock search" shortcut />
       </div>
       <div className="flex shrink-0 items-center gap-2 sm:gap-3">
@@ -52,7 +56,7 @@ export function Header({ onOpenNavigation }: { onOpenNavigation: () => void }) {
               aria-expanded={open}
               aria-controls="account-navigation"
               aria-label="Account navigation"
-              className="flex min-h-9 items-center gap-2 rounded-md border border-border px-2.5 text-sm hover:bg-surface-elevated"
+              className="flex min-h-9 items-center gap-2 rounded-xl border border-border px-2.5 text-sm hover:bg-surface-elevated"
             >
               <UserRound className="h-4 w-4 text-txt-muted" />
               <span className="hidden max-w-28 truncate sm:inline">

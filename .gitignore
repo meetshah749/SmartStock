@@ -16,6 +16,7 @@ ENV/
 htmlcov/
 .pytest_cache/
 .next/
+.next-acceptance/
 out/
 build/
 dist/

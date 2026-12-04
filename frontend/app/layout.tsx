@@ -20,7 +20,7 @@ export default function RootLayout({
       <body className="min-h-screen flex flex-col font-sans antialiased selection:bg-brand-primary selection:text-white">
         <ThemeProvider
           attribute="class"
-          defaultTheme="dark"
+          defaultTheme="light"
           enableSystem
           disableTransitionOnChange
         >

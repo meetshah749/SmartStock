@@ -1,3 +1,7 @@
+## Overview redesign gate
+
+Final full browser run: 50 passed (3.9 minutes), Chromium/Firefox. Both themes at 1440/768/390 inspected; Chromium axe checks passed. Production acceptance build, TypeScript and lint passed. New coverage exercises owned cash, actual source history, keyboard inspection and removal of stale chart data on failure. See OVERVIEW_REDESIGN.md.
+
 # Test strategy and baseline
 
 ## Latest executed gate

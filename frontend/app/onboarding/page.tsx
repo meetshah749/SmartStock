@@ -96,7 +96,7 @@ function OnboardingContent() {
           <div className="flex justify-end pt-4">
             <button
               onClick={() => setStep(2)}
-              className="px-6 py-2.5 rounded-xl bg-brand-primary hover:bg-brand-bright text-white font-bold text-sm flex items-center gap-2"
+              className="px-6 py-2.5 rounded-xl bg-brand-primary hover:bg-brand-deep text-white font-bold text-sm flex items-center gap-2"
             >
               Continue <ArrowRight className="w-4 h-4" />
             </button>
@@ -148,7 +148,7 @@ function OnboardingContent() {
             </button>
             <button
               onClick={() => setStep(3)}
-              className="px-6 py-2.5 rounded-xl bg-brand-primary hover:bg-brand-bright text-white font-bold text-sm flex items-center gap-2"
+              className="px-6 py-2.5 rounded-xl bg-brand-primary hover:bg-brand-deep text-white font-bold text-sm flex items-center gap-2"
             >
               Continue <ArrowRight className="w-4 h-4" />
             </button>
@@ -202,7 +202,7 @@ function OnboardingContent() {
             </button>
             <button
               onClick={() => setStep(4)}
-              className="px-6 py-2.5 rounded-xl bg-brand-primary hover:bg-brand-bright text-white font-bold text-sm flex items-center gap-2"
+              className="px-6 py-2.5 rounded-xl bg-brand-primary hover:bg-brand-deep text-white font-bold text-sm flex items-center gap-2"
             >
               Continue <ArrowRight className="w-4 h-4" />
             </button>

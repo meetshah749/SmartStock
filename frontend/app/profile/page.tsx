@@ -197,7 +197,7 @@ function ProfileContent() {
             <button
               type="submit"
               disabled={saving || loading || loadFailed}
-              className="px-6 py-2.5 rounded-xl bg-brand-primary hover:bg-brand-bright text-white font-bold text-xs flex items-center gap-2 shadow-lg shadow-brand-primary/20 disabled:opacity-50"
+              className="px-6 py-2.5 rounded-xl bg-brand-primary hover:bg-brand-deep text-white font-bold text-xs flex items-center gap-2 shadow-lg shadow-brand-primary/20 disabled:opacity-50"
             >
               <Save className="w-4 h-4" />
               {saving ? "Saving Changes..." : "Save Profile Details"}

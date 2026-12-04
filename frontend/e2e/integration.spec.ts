@@ -10,7 +10,7 @@ test("register, research, simulated buy/sell and ledger reconcile through the re
   // Exercise the actual Next proxy; its upstream is the disposable fixture API.
   page.on("request", request => {
     if (request.url().includes("/api/v1/"))
-      expect(new URL(request.url()).origin).toBe("http://127.0.0.1:3100");
+      expect(new URL(request.url()).origin).toBe(new URL(testInfo.project.use.baseURL!).origin);
     if (request.url().match(/\/orders\/(buy|sell)$/)) {
       const key = request.headers()["idempotency-key"];
       expect(key).toBeTruthy();
@@ -50,7 +50,7 @@ test("register, research, simulated buy/sell and ledger reconcile through the re
   await expect(page).toHaveURL(/\/$/);
   const search = page.getByRole("combobox", { name: "Global stock search" });
   await search.fill("TATASTEEL");
-  await expect(page.getByRole("option")).toContainText("DEVELOPMENT DATA");
+  await expect(page.getByRole("listbox").getByRole("option")).toContainText("DEVELOPMENT DATA");
   await search.press("ArrowDown");
   await search.press("Enter");
   await expect(

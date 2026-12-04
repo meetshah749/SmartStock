@@ -505,7 +505,7 @@ export default function AdminDashboardPage() {
                 <button
                   type="submit"
                   disabled={adjusting}
-                  className="flex-1 py-2 rounded-lg bg-brand-primary text-white font-bold text-xs hover:bg-brand-bright shadow-lg shadow-brand-primary/20"
+                  className="flex-1 py-2 rounded-lg bg-brand-primary text-white font-bold text-xs hover:bg-brand-deep shadow-lg shadow-brand-primary/20"
                 >
                   {adjusting ? "Updating..." : "Confirm Adjustment"}
                 </button>

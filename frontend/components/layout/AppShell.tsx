@@ -24,8 +24,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     drawerRef.current?.close();
   }, [pathname]);
   return (
-    <div className="min-h-screen lg:pl-[216px]">
-      <aside className="fixed inset-y-0 left-0 hidden w-[216px] border-r border-border lg:block">
+    <div className="min-h-screen lg:pl-[232px]">
+      <aside className="fixed inset-y-0 left-0 hidden w-[232px] border-r border-border lg:block">
         <Sidebar />
       </aside>
       <dialog
@@ -41,7 +41,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           autoFocus
           aria-label="Close navigation"
           onClick={() => setNavigationOpen(false)}
-          className="icon-button absolute right-3 top-3"
+          className="icon-button absolute right-3 top-3 border-white/20 text-[#eaf2ed] hover:bg-white/10"
         >
           <X className="h-4 w-4" />
         </button>
@@ -55,7 +55,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <main
           id="main-content"
           tabIndex={-1}
-          className="mx-auto w-full max-w-7xl min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8"
+          className="mx-auto w-full max-w-[1600px] min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-9 lg:py-8"
         >
           {children}
         </main>

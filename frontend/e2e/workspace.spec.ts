@@ -148,6 +148,29 @@ test("overview exposes the three existing tasks and provider provenance", async 
   ).toHaveAttribute("aria-current", "page");
 });
 
+test("overview chart uses source observations, supports inspection and keeps unavailable data honest", async ({ page }) => {
+  await page.route("**/api/v1/stocks/*/prices?**", async route => {
+    const isTcs = new URL(route.request().url()).pathname.includes("/TCS/");
+    await route.fulfill({ json: [0, 1, 2].map(index => ({ timestamp: `2024-01-0${index + 1}T09:00:00Z`, close: (isTcs ? 200 : 100) + index * 5, source: "Explicit overview browser fixture", data_status: "SIMULATED TEST DATA" })) });
+  });
+  await page.goto("/");
+  const chart = page.getByRole("region", { name: "Market pulse", exact: true });
+  await expect(chart.getByRole("img", { name: /historical closing prices/ })).toHaveAttribute("aria-label", /TATASTEEL historical closing prices, 3 source observations/);
+  await expect(chart).toContainText("₹110.00");
+  await expect(chart).toContainText("SIMULATED TEST DATA");
+  await chart.getByRole("slider", { name: "Inspect historical observation" }).focus();
+  await page.keyboard.press("Home");
+  await expect(chart).toContainText("₹100.00");
+  await chart.getByRole("combobox", { name: "Focus instrument", exact: true }).selectOption("TCS");
+  await expect(chart.getByRole("img", { name: /historical closing prices/ })).toHaveAttribute("aria-label", /TCS historical closing prices/);
+  await expect(chart).toContainText("₹210.00");
+  await page.route("**/api/v1/stocks/*/prices?**", route => route.fulfill({ status: 503, json: { detail: "Explicit provider failure" } }));
+  await chart.getByRole("button", { name: "1Y", exact: true }).click();
+  await expect(chart.getByText("Price history unavailable", { exact: true })).toBeVisible();
+  await expect(chart.getByRole("img", { name: /historical closing prices/ })).toHaveCount(0);
+  await expect(chart).not.toContainText("₹210.00");
+});
+
 test("global search supports shortcut, arrow selection, escape and clearing", async ({
   page,
 }) => {
@@ -156,9 +179,9 @@ test("global search supports shortcut, arrow selection, escape and clearing", as
   await page.keyboard.press("Control+k");
   await expect(input).toBeFocused();
   await input.fill("TCS");
-  await expect(page.getByRole("option")).toContainText("TCS");
+  await expect(page.getByRole("listbox").getByRole("option")).toContainText("TCS");
   await input.press("ArrowDown");
-  await expect(page.getByRole("option")).toHaveAttribute(
+  await expect(page.getByRole("listbox").getByRole("option")).toHaveAttribute(
     "aria-selected",
     "true",
   );
@@ -207,7 +230,7 @@ test("search failures, empty and malformed responses stay distinct and retry wor
   await expect(page.getByText("No matches for")).toBeVisible();
   status = "success";
   await input.fill("TCS ");
-  await expect(page.getByRole("option")).toContainText("TCS");
+  await expect(page.getByRole("listbox").getByRole("option")).toContainText("TCS");
 });
 
 test("a delayed earlier search cannot replace newer results", async ({
@@ -229,9 +252,9 @@ test("a delayed earlier search cannot replace newer results", async ({
   await input.fill("old");
   await expect.poll(() => started).toBe(true);
   await input.fill("new");
-  await expect(page.getByRole("option")).toContainText("NEW");
+  await expect(page.getByRole("listbox").getByRole("option")).toContainText("NEW");
   await page.waitForTimeout(900);
-  await expect(page.getByRole("option")).not.toContainText("OLD");
+  await expect(page.getByRole("listbox").getByRole("option")).not.toContainText("OLD");
 });
 
 test("indices and news recover from provider failure without endless loading", async ({

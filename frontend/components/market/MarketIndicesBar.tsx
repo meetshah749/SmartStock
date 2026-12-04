@@ -81,16 +81,16 @@ export function MarketIndicesBar() {
   return (
     <section
       aria-label="Market indices"
-      className="overflow-x-auto border-y border-border py-4"
+      className="market-index-grid"
     >
-      <div className="flex min-w-max divide-x divide-border">
+      <div className="contents">
         {state.indices.map((index) => (
-          <div key={index.symbol} className="px-5 first:pl-0 last:pr-0">
+          <div key={index.symbol} className="workspace-panel min-w-0 px-5 py-4">
             <p className="text-xs font-medium text-txt-secondary">
               {index.name}
             </p>
             <p className="mt-1 flex items-center gap-3 font-numeric">
-              <span className="text-sm font-semibold">
+              <span className="text-xl font-semibold tracking-tight">
                 {formatMarketPrice(index.price, index.currency)}
               </span>
               <span
