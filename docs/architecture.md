@@ -7,6 +7,9 @@ target architecture below is historical, not a production-readiness claim. Curre
 architecture, scope and acceptance live in [implementation/ARCHITECTURE.md](implementation/ARCHITECTURE.md)
 and [the twelve-journey acceptance record](implementation/ACCEPTANCE.md).
 
+Markets pagination, persistent instrument caching and incremental synchronization
+are documented in [the Markets implementation and verification record](implementation/MARKETS_DATA_ARCHITECTURE.md).
+
 Next.js16/React18, FastAPI, SQLAlchemy/Alembic and exact paise accounting are
 preserved. Owned research imports, news synchronization, strategies/reports/exports,
 preferences, alert jobs, fee/limit paper trading and preserved-history reset exist.
