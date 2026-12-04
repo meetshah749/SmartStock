@@ -40,3 +40,10 @@ valuation_status. Auth access JWT sid references an owned active persisted refre
 session; logout/reset/rotation revoke corresponding access. Old access tokens need
 refresh/re-login. Auth limit failures return 429/Retry-After; see integrity spec for
 quotas and current fixed-window/private-proxy assumptions.
+
+Backtest requests add `allow_unverified_adjustment` (false by default). The selected
+Yahoo/Upstox daily source must disclose history/interval/adjustment provenance.
+Unknown adjustment returns 422 unless explicitly opted in; saved `data` includes
+actual provider/source, price_adjustment, opt-in flag and shared engine_version.
+No provider fallback is used. Upstox ranges include warmup and respect its adapter
+limit. Exchange/suffix mismatch is 422. Existing runs remain readable unchanged.

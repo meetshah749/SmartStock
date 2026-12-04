@@ -473,3 +473,36 @@ test("an ambiguous order retry keeps its idempotency key", async ({ page }) => {
   expect(keys[0]).toBeTruthy();
   expect(keys[1]).toBe(keys[0]);
 });
+
+test("backtesting requires an explicit opt-in for unverified price adjustment", async ({ page }, testInfo) => {
+  await page.addInitScript(value => {
+    localStorage.setItem("smartstock_access_token", "simulated-test-token");
+    localStorage.setItem("smartstock_user", JSON.stringify(value));
+  }, user);
+  const requests: boolean[] = [];
+  await page.route("**/api/v1/backtesting/run", route => {
+    requests.push(route.request().postDataJSON().allow_unverified_adjustment);
+    return route.fulfill({ status: 422, json: { detail: "Explicit fixture: corporate-action adjustment is unverified" } });
+  });
+  await page.goto("/backtesting");
+  await page.getByPlaceholder(/Search TCS/).fill("TCS");
+  await page.getByRole("button").filter({ hasText: "Tata Consultancy Services (test fixture)" }).click();
+  const optIn = page.getByRole("checkbox", { name: /Allow unverified corporate-action adjustment/ });
+  await expect(optIn).not.toBeChecked();
+  await page.getByRole("button", { name: /Run Backtest/i }).click();
+  await expect(page.getByRole("main").getByRole("alert")).toContainText("adjustment is unverified");
+  await optIn.check();
+  await page.getByRole("button", { name: /Run Backtest/i }).click();
+  await expect.poll(() => requests.length).toBe(2);
+  expect(requests).toEqual([false, true]);
+  for (const width of [390, 768, 1440]) {
+    await page.setViewportSize({ width, height: 1000 });
+    for (const theme of ["light", "dark"]) {
+      if (!(await page.locator("html").getAttribute("class"))?.split(" ").includes(theme))
+        await page.getByRole("button", { name: "Toggle Theme" }).click();
+      await expect(page.locator("html")).toHaveClass(new RegExp(theme));
+      await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      await page.screenshot({ path: testInfo.outputPath(`lab-${theme}-${width}.png`), fullPage: true });
+    }
+  }
+});

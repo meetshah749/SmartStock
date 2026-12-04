@@ -15,15 +15,17 @@ def candles(closes, opens=None):
     rows = []
     for index, (opening, closing) in enumerate(zip(opens, closes)):
         stamp = (datetime(2024, 1, 1, tzinfo=timezone.utc) + timedelta(days=index)).isoformat()
-        rows.append({
-            "timestamp": stamp,
-            "open": opening,
-            "high": max(opening, closing) + 1,
-            "low": min(opening, closing) - 1,
-            "close": closing,
-            "volume": 1000,
-            "source": "Yahoo Finance",
-        })
+        rows.append(
+            {
+                "timestamp": stamp,
+                "open": opening,
+                "high": max(opening, closing) + 1,
+                "low": min(opening, closing) - 1,
+                "close": closing,
+                "volume": 1000,
+                "source": "Yahoo Finance",
+            }
+        )
     return rows
 
 
@@ -64,12 +66,20 @@ def test_cannot_buy_more_than_cash_allows_or_sell_without_position():
     assert result["metrics"]["final_value"] == 1000
 
     no_signal = run_backtest(
-        candles([100] * 60), "TEST", {"type": "golden_cross"},
-        datetime(2024, 1, 1, tzinfo=timezone.utc), datetime(2024, 3, 1, tzinfo=timezone.utc),
-        Decimal("10000"), Decimal("0"), Decimal("0"),
+        candles([100] * 60),
+        "TEST",
+        {"type": "golden_cross"},
+        datetime(2024, 1, 1, tzinfo=timezone.utc),
+        datetime(2024, 3, 1, tzinfo=timezone.utc),
+        Decimal("10000"),
+        Decimal("0"),
+        Decimal("0"),
     )
     assert all(trade["action"] != "SELL" for trade in no_signal["trades"])
-    assert all(point["cash"] >= 0 and point["position_quantity"] >= 0 for point in no_signal["equity_curve"])
+    assert all(
+        point["cash"] >= 0 and point["position_quantity"] >= 0
+        for point in no_signal["equity_curve"]
+    )
 
 
 def test_golden_cross_waits_for_indicator_warmup_and_executes_next_open():
@@ -80,16 +90,23 @@ def test_golden_cross_waits_for_indicator_warmup_and_executes_next_open():
     fast = calculate_sma(closes, 20)
     slow = calculate_sma(closes, 50)
     cross_index = next(
-        index for index in range(1, len(closes))
-        if fast[index - 1] is not None and slow[index - 1] is not None
-        and fast[index - 1] <= slow[index - 1] and fast[index] > slow[index]
+        index
+        for index in range(1, len(closes))
+        if fast[index - 1] is not None
+        and slow[index - 1] is not None
+        and fast[index - 1] <= slow[index - 1]
+        and fast[index] > slow[index]
     )
 
     result = run_backtest(
-        rows, "TEST", {"type": "golden_cross"},
+        rows,
+        "TEST",
+        {"type": "golden_cross"},
         datetime(2024, 1, 1, tzinfo=timezone.utc),
         datetime(2024, 6, 1, tzinfo=timezone.utc),
-        Decimal("10000"), Decimal("0"), Decimal("0"),
+        Decimal("10000"),
+        Decimal("0"),
+        Decimal("0"),
     )
     first_buy = next(trade for trade in result["trades"] if trade["action"] == "BUY")
     expected_execution_time = rows[cross_index + 1]["timestamp"]
@@ -108,26 +125,40 @@ def test_next_bar_execution_and_no_lookahead_from_future_candles():
     strategy = {
         "type": "custom",
         "name": "causal custom",
-        "entry": {"join": "AND", "conditions": [{"left": "SMA20", "operator": ">", "right": {"indicator": "SMA50"}}]},
-        "exit": {"join": "AND", "conditions": [{"left": "SMA20", "operator": "<", "right": {"indicator": "SMA50"}}]},
+        "entry": {
+            "join": "AND",
+            "conditions": [{"left": "SMA20", "operator": ">", "right": {"indicator": "SMA50"}}],
+        },
+        "exit": {
+            "join": "AND",
+            "conditions": [{"left": "SMA20", "operator": "<", "right": {"indicator": "SMA50"}}],
+        },
     }
     start = datetime(2024, 1, 1, tzinfo=timezone.utc)
     end = datetime(2024, 3, 1, tzinfo=timezone.utc)
-    full = run_backtest(rows, "TEST", strategy, start, end, Decimal("10000"), Decimal("0"), Decimal("0"))
+    full = run_backtest(
+        rows, "TEST", strategy, start, end, Decimal("10000"), Decimal("0"), Decimal("0")
+    )
     altered_rows = [dict(row) for row in rows]
     for row in altered_rows[50:]:
         row["close"] *= 5
         row["open"] *= 5
         row["high"] *= 5
         row["low"] *= 5
-    altered = run_backtest(altered_rows, "TEST", strategy, start, end, Decimal("10000"), Decimal("0"), Decimal("0"))
+    altered = run_backtest(
+        altered_rows, "TEST", strategy, start, end, Decimal("10000"), Decimal("0"), Decimal("0")
+    )
     prefix_date = rows[45]["timestamp"][:10]
     full_prefix = [point for point in full["equity_curve"] if point["date"] <= prefix_date]
     altered_prefix = [point for point in altered["equity_curve"] if point["date"] <= prefix_date]
-    assert [point["portfolio_value"] for point in full_prefix] == [point["portfolio_value"] for point in altered_prefix]
+    assert [point["portfolio_value"] for point in full_prefix] == [
+        point["portfolio_value"] for point in altered_prefix
+    ]
     for trade in full["trades"]:
         if trade["reason"] != "End-of-period liquidation at final close":
-            candle_idx = next(i for i, row in enumerate(rows) if row["timestamp"] == trade["timestamp"])
+            candle_idx = next(
+                i for i, row in enumerate(rows) if row["timestamp"] == trade["timestamp"]
+            )
             assert candle_idx > 0
 
 
@@ -164,15 +195,41 @@ async def test_saved_results_are_isolated_by_authenticated_user():
     from app.models.backtesting import BacktestRun
     from app.models.users import User
 
-    first_user = User(email="backtest-one@example.test", hashed_password="unused", full_name="One", is_active=True, is_verified=True)
-    second_user = User(email="backtest-two@example.test", hashed_password="unused", full_name="Two", is_active=True, is_verified=True)
+    first_user = User(
+        email="backtest-one@example.test",
+        hashed_password="unused",
+        full_name="One",
+        is_active=True,
+        is_verified=True,
+    )
+    second_user = User(
+        email="backtest-two@example.test",
+        hashed_password="unused",
+        full_name="Two",
+        is_active=True,
+        is_verified=True,
+    )
     async with AsyncSessionLocal() as session:
         session.add_all([first_user, second_user])
         await session.flush()
-        session.add_all([
-            BacktestRun(id="first-run", user_id=first_user.id, symbol="TCS", strategy_type="buy_hold", result_json={"backtest_id": "first-run", "symbol": "TCS"}),
-            BacktestRun(id="second-run", user_id=second_user.id, symbol="INFY", strategy_type="golden_cross", result_json={"backtest_id": "second-run", "symbol": "INFY"}),
-        ])
+        session.add_all(
+            [
+                BacktestRun(
+                    id="first-run",
+                    user_id=first_user.id,
+                    symbol="TCS",
+                    strategy_type="buy_hold",
+                    result_json={"backtest_id": "first-run", "symbol": "TCS"},
+                ),
+                BacktestRun(
+                    id="second-run",
+                    user_id=second_user.id,
+                    symbol="INFY",
+                    strategy_type="golden_cross",
+                    result_json={"backtest_id": "second-run", "symbol": "INFY"},
+                ),
+            ]
+        )
         await session.commit()
 
     async def first_identity():
@@ -183,18 +240,24 @@ async def test_saved_results_are_isolated_by_authenticated_user():
 
     app.dependency_overrides[get_current_active_user] = first_identity
     try:
-        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client_async:
+        async with AsyncClient(
+            transport=ASGITransport(app=app), base_url="http://test"
+        ) as client_async:
             first_runs = await client_async.get("/api/v1/backtesting/runs")
             first_detail = await client_async.get("/api/v1/backtesting/runs/first-run")
             cross_account_detail = await client_async.get("/api/v1/backtesting/runs/second-run")
-            cross_account = await client_async.post("/api/v1/backtesting/analyze", json={"backtest_id": "second-run"})
+            cross_account = await client_async.post(
+                "/api/v1/backtesting/analyze", json={"backtest_id": "second-run"}
+            )
         assert [item["backtest_id"] for item in first_runs.json()] == ["first-run"]
         assert first_detail.status_code == 200
         assert cross_account_detail.status_code == 404
         assert cross_account.status_code == 404
 
         app.dependency_overrides[get_current_active_user] = second_identity
-        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client_async:
+        async with AsyncClient(
+            transport=ASGITransport(app=app), base_url="http://test"
+        ) as client_async:
             second_runs = await client_async.get("/api/v1/backtesting/runs")
         assert [item["backtest_id"] for item in second_runs.json()] == ["second-run"]
     finally:
@@ -210,14 +273,27 @@ async def test_authenticated_run_endpoint_returns_and_persists_real_data_result(
     from app.integrations.market_data.yahoo_provider import YahooFinanceProvider
     from app.models.users import User
 
-    user = User(email="backtest-run@example.test", hashed_password="unused", full_name="Backtest Runner", is_active=True, is_verified=True)
+    user = User(
+        email="backtest-run@example.test",
+        hashed_password="unused",
+        full_name="Backtest Runner",
+        is_active=True,
+        is_verified=True,
+    )
     async with AsyncSessionLocal() as session:
         session.add(user)
         await session.commit()
 
     class HistoricalTestProvider(YahooFinanceProvider):
         async def get_stock_quote(self, symbol):
-            return {"symbol": symbol, "company_name": symbol, "currency": "INR", "price": 120.0, "change_percent": 0.0, "source": "Yahoo Finance"}
+            return {
+                "symbol": symbol,
+                "company_name": symbol,
+                "currency": "INR",
+                "price": 120.0,
+                "change_percent": 0.0,
+                "source": "Yahoo Finance",
+            }
 
         async def get_historical_prices(self, symbol, timeframe="1D", **kwargs):
             start = datetime.fromisoformat(kwargs["start"]).date()
@@ -228,11 +304,22 @@ async def test_authenticated_run_endpoint_returns_and_persists_real_data_result(
             while cursor < end:
                 if cursor.weekday() < 5:
                     close = 100.0 + index * 0.1
-                    result.append({
-                        "timestamp": datetime(cursor.year, cursor.month, cursor.day, tzinfo=timezone.utc).isoformat(),
-                        "open": close, "high": close + 1, "low": close - 1, "close": close,
-                        "volume": 10000, "source": "Yahoo Finance", "data_status": "HISTORICAL",
-                    })
+                    result.append(
+                        {
+                            "timestamp": datetime(
+                                cursor.year, cursor.month, cursor.day, tzinfo=timezone.utc
+                            ).isoformat(),
+                            "open": close,
+                            "high": close + 1,
+                            "low": close - 1,
+                            "close": close,
+                            "volume": 10000,
+                            "source": "Yahoo Finance",
+                            "data_status": "HISTORICAL",
+                            "bar_interval": "1d",
+                            "adjustment_status": "PROVIDER_AUTO_ADJUSTED",
+                        }
+                    )
                     index += 1
                 cursor += timedelta(days=1)
             return result
@@ -247,16 +334,28 @@ async def test_authenticated_run_endpoint_returns_and_persists_real_data_result(
     monkeypatch.setattr(backtesting_api.settings, "AI_API_KEY", "")
     app.dependency_overrides[get_current_active_user] = active_user
     try:
-        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client_async:
-            response = await client_async.post("/api/v1/backtesting/run", json={
-                "symbol": "TCS", "exchange": "NSE", "start_date": "2023-01-01", "end_date": "2023-12-31",
-                "initial_capital": 100000, "strategy": {"type": "buy_hold"},
-                "transaction_cost_pct": 0.10, "slippage_pct": 0.05,
-            })
+        async with AsyncClient(
+            transport=ASGITransport(app=app), base_url="http://test"
+        ) as client_async:
+            response = await client_async.post(
+                "/api/v1/backtesting/run",
+                json={
+                    "symbol": "TCS",
+                    "exchange": "NSE",
+                    "start_date": "2023-01-01",
+                    "end_date": "2023-12-31",
+                    "initial_capital": 100000,
+                    "strategy": {"type": "buy_hold"},
+                    "transaction_cost_pct": 0.10,
+                    "slippage_pct": 0.05,
+                },
+            )
             assert response.status_code == 200, response.text
             result = response.json()
             saved = await client_async.get("/api/v1/backtesting/runs")
-            analysis_response = await client_async.post("/api/v1/backtesting/analyze", json={"backtest_id": result["backtest_id"]})
+            analysis_response = await client_async.post(
+                "/api/v1/backtesting/analyze", json={"backtest_id": result["backtest_id"]}
+            )
         assert result["data"]["status"] == "HISTORICAL"
         assert result["data"]["candles"] > 200
         assert result["trades"][0]["action"] == "BUY"
@@ -265,6 +364,9 @@ async def test_authenticated_run_endpoint_returns_and_persists_real_data_result(
         assert result["backtest_id"] == saved.json()[0]["backtest_id"]
         assert analysis_response.status_code == 200
         assert "Overall Assessment" in analysis_response.json()["analysis"]
-        assert "Past backtest performance does not guarantee future results" in analysis_response.json()["analysis"]
+        assert (
+            "Past backtest performance does not guarantee future results"
+            in analysis_response.json()["analysis"]
+        )
     finally:
         app.dependency_overrides.pop(get_current_active_user, None)

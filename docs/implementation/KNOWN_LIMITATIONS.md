@@ -17,3 +17,8 @@ Shared auth limits use fixed windows and server-observed client addresses; the
 current localhost proxy shares a bucket. Public deployment needs trusted proxy
 attribution and PostgreSQL concurrency acceptance. Legacy access tokens require
 refresh/login after session binding. LocalStorage XSS exposure remains.
+
+Strategy lab now supports Upstox historical bars with explicit adjustment opt-in,
+but live history acceptance still requires credentials. Shared Wilder ATR corrects
+the previous rolling-average ATR; old saved runs retain their earlier methodology.
+Saved strategy reuse/exports and full phase 9 acceptance remain incomplete.

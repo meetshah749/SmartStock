@@ -58,3 +58,13 @@ def test_invalid_periods_rejected(period):
         calculate_sma([1, 2], period)
     with pytest.raises(ValueError):
         calculate_atr([], period)
+
+
+def test_backtesting_and_research_share_bands_and_atr():
+    from smartstock_ml.backtesting.engine import _indicator_series
+
+    history = [bar(110 + index, 90 + index, 100 + index) for index in range(30)]
+    backtest = _indicator_series(history)
+    research = compute_indicators_series(history)
+    assert backtest["ATR"] == research["atr14"]
+    assert backtest["BOLLINGER_UPPER"] == research["bollinger20"]["upper"]

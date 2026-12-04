@@ -29,7 +29,7 @@ interface BacktestResult {
   drawdown_curve: Array<{ date: string; drawdown_pct: number }>;
   comparison: { strategy_return_pct: number; buy_hold_return_pct: number; outperformance_vs_buy_hold_pct_points: number; nifty50_return_pct: number | null; outperformance_vs_nifty50_pct_points: number | null; nifty50_unavailable_reason: string | null };
   strategy_comparison: Array<{ strategy: string; return_pct: number; max_drawdown_pct: number; sharpe_ratio: number | null; win_rate_pct: number | null; total_trades: number }>;
-  data: { provider: string; source: string; status: string; frequency: string; candles: number; retrieved_at: string; requested_period: { start: string; end: string } };
+  data: { provider: string; source: string; status: string; price_adjustment?: string; frequency: string; candles: number; retrieved_at: string; requested_period: { start: string; end: string } };
   notice: string;
 }
 
@@ -83,6 +83,7 @@ function BacktestingContent() {
   const [startDate, setStartDate] = useState(threeYearsAgo);
   const [endDate, setEndDate] = useState(yesterday);
   const [capital, setCapital] = useState("100000");
+  const [allowUnverifiedAdjustment, setAllowUnverifiedAdjustment] = useState(false);
   const [strategyType, setStrategyType] = useState<StrategyType>("golden_cross");
   const [transactionCost, setTransactionCost] = useState("0.10");
   const [slippage, setSlippage] = useState("0.05");
@@ -162,6 +163,7 @@ function BacktestingContent() {
           slippage_pct: Number(slippage),
           position_pct: Number(positionPct),
           compare_strategies: compareStrategies,
+          allow_unverified_adjustment: allowUnverifiedAdjustment,
         }),
       });
       const payload = await response.json();
@@ -215,6 +217,8 @@ function BacktestingContent() {
           <Field label="4 · Strategy"><select value={strategyType} onChange={(e) => setStrategyType(e.target.value as StrategyType)} className="rounded-xl border border-border bg-surface-main px-3 py-3 text-xs text-txt-primary">{Object.entries(strategyNames).map(([value, name]) => <option key={value} value={value}>{name}</option>)}</select></Field>
         </div>
 
+        <label className="flex items-start gap-2 rounded-md border border-border p-3 text-xs text-txt-muted"><input type="checkbox" checked={allowUnverifiedAdjustment} onChange={event => setAllowUnverifiedAdjustment(event.target.checked)} />Allow unverified corporate-action adjustment for exploratory price-only simulations. Splits and dividends can distort results; this does not verify adjusted investment returns.</label>
+
         {strategyType === "custom" && <div className="grid gap-4 lg:grid-cols-2"><ConditionEditor title="Buy" rule={entry} onChange={setEntry} /><ConditionEditor title="Sell" rule={exitRule} onChange={setExitRule} /></div>}
 
         <div className="grid gap-5 border-t border-border pt-5 sm:grid-cols-2 lg:grid-cols-4">
@@ -240,6 +244,7 @@ function BacktestingContent() {
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-6">{[
             ["Initial capital", money(metric("initial_capital"))], ["Final value", money(metric("final_value"))], ["Net P/L", money(metric("net_profit_loss"))], ["Total return", `${Number(metric("total_return_pct") || 0) >= 0 ? "+" : ""}${Number(metric("total_return_pct") || 0).toFixed(2)}%`], ["Max drawdown", `${Number(metric("max_drawdown_pct") || 0).toFixed(2)}%`], ["Total trades", String(metric("total_trades") ?? 0)], ["Win rate", metric("win_rate_pct") == null ? "—" : `${metric("win_rate_pct")}%`], ["Sharpe · √252", metric("sharpe_ratio") == null ? "Insufficient data" : Number(metric("sharpe_ratio")).toFixed(2)], ["CAGR", metric("cagr_pct") == null ? "Insufficient period" : `${metric("cagr_pct")}%`], ["Volatility", metric("daily_volatility_pct") == null ? "—" : `${metric("daily_volatility_pct")}%`], ["Profit factor", metric("profit_factor") == null ? "—" : metric("profit_factor")], ["Costs + slippage", `${result.assumptions.transaction_cost_pct}% + ${result.assumptions.slippage_pct}%`],
           ].map(([label, value]) => <div key={label} className="rounded-xl border border-border bg-surface-main p-3"><span className="text-[9px] font-bold uppercase tracking-wide text-txt-muted">{label}</span><p className="mt-1 text-sm font-extrabold text-txt-primary">{value}</p></div>)}</div>
+          <p className="text-xs text-txt-muted">Price adjustment: {result.data.price_adjustment || "Unavailable"}</p>
           <div className="grid gap-3 text-[10px] text-txt-muted sm:grid-cols-2"><p>Max drawdown: peak {money(metric("drawdown_peak_value"))} ({metric("drawdown_peak_date")}) → trough {money(metric("drawdown_trough_value"))} ({metric("drawdown_trough_date")}).</p><p>Execution: next-bar open · Source: {result.data.source} · Retrieved {new Date(result.data.retrieved_at).toLocaleString()}</p></div>
         </section>
 

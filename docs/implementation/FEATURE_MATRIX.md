@@ -53,3 +53,9 @@ idempotency and atomic intent persistence are implemented; fee and pending/cance
 lifecycle work is still pending. Persisted auth limits and access-session revocation
 are implemented; browser localStorage exposure and wider security acceptance remain.
 These scoped fixes do not mark phases 7, 8 or 11 complete.
+
+Strategy lab follow-up: selected Upstox daily history is now supported, with strict
+source/interval/status checks and an explicit unverified-adjustment opt-in. Shared
+ATR/Bollinger methodology and saved engine version align with research. Provider
+contracts and two-browser opt-in/responsive checks pass; live acceptance, strategy
+reuse/exports and full Phase 9 verification remain pending.

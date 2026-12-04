@@ -12,6 +12,8 @@ No PR is merged automatically. Completion of the eleven-phase rollout is not cla
 4. [PR #8](https://github.com/meetshah749/SmartStock/pull/8): financial integrity,
    idempotency and session revocation; based on Phase 3. Apply its two additive
    migrations before deployment. Existing development data was not migrated/reset.
+5. [PR #9](https://github.com/meetshah749/SmartStock/pull/9): provider-aware
+   backtesting and explicit adjustment consent, stacked on integrity work.
 
 After each parent lands, retarget/rebase the next child onto updated main and
 check its diff and required checks before merging. Avoid squash/rebase of stacked

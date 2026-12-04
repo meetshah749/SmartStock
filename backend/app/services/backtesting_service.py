@@ -13,6 +13,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
+from app.integrations.market_data.upstox_provider import UpstoxProvider
 from app.integrations.market_data.yahoo_provider import YahooFinanceProvider
 from app.models.backtesting import BacktestRun
 from app.models.users import User
@@ -92,18 +93,28 @@ def _serialize_strategy(config) -> dict[str, Any]:
 
 
 async def _fetch_daily_history(
-    symbol: str, exchange: str | None, start_date, end_date
+    symbol: str, exchange: str | None, start_date, end_date, *, allow_unverified_adjustment=False
 ) -> tuple[list[dict[str, Any]], str]:
     provider = get_market_provider()
     provider_name = provider.provider_name()
-    if not isinstance(provider, YahooFinanceProvider):
+    if not isinstance(provider, (YahooFinanceProvider, UpstoxProvider)):
         raise HTTPException(
             status_code=503,
-            detail=f"Date-bounded real daily history is not available from the configured provider ({provider_name}). Select Yahoo Finance or configure a provider with date-range support. No substitute/mock candles were used.",
+            detail=f"Date-bounded daily history is not supported by the configured provider ({provider_name}). No substitute candles were used.",
         )
 
+    ticker_symbol = symbol.strip().upper()
+    if (exchange == "BSE" and ticker_symbol.endswith(".NS")) or (
+        exchange == "NSE" and ticker_symbol.endswith(".BO")
+    ):
+        raise HTTPException(422, "Symbol suffix and exchange must agree")
+    is_index = ticker_symbol == "NIFTY50"
+    if exchange == "BSE" and not ticker_symbol.endswith(".BO"):
+        ticker_symbol += ".BO"
+    elif exchange == "NSE" and not ticker_symbol.endswith(".NS") and not is_index:
+        ticker_symbol += ".NS"
     try:
-        quote = await asyncio.wait_for(provider.get_stock_quote(symbol), timeout=15)
+        quote = await asyncio.wait_for(provider.get_stock_quote(ticker_symbol), timeout=15)
     except asyncio.TimeoutError as exc:
         raise HTTPException(
             status_code=504,
@@ -122,22 +133,19 @@ async def _fetch_daily_history(
             detail="The Backtesting Lab currently supports INR-denominated NSE/BSE equities only.",
         )
 
-    ticker_symbol = symbol.strip().upper()
-    is_index = ticker_symbol == "NIFTY50"
-    if exchange == "BSE" and not ticker_symbol.endswith(".BO"):
-        ticker_symbol = f"{ticker_symbol}.BO"
-    elif exchange == "NSE" and not ticker_symbol.endswith(".NS") and not is_index:
-        ticker_symbol = f"{ticker_symbol}.NS"
-
     warmup_start = start_date - timedelta(days=450)
-    end_exclusive = end_date + timedelta(days=1)
+    provider_end = (
+        end_date + timedelta(days=1) if isinstance(provider, YahooFinanceProvider) else end_date
+    )
+    if isinstance(provider, UpstoxProvider) and (provider_end - warmup_start).days > 3653:
+        raise HTTPException(422, "Upstox history range including warmup must not exceed ten years")
     try:
         candles = await asyncio.wait_for(
             provider.get_historical_prices(
                 ticker_symbol,
                 timeframe="1D",
                 start=warmup_start.isoformat(),
-                end=end_exclusive.isoformat(),
+                end=provider_end.isoformat(),
             ),
             timeout=45,
         )
@@ -152,11 +160,26 @@ async def _fetch_daily_history(
             status_code=502, detail="The historical-data provider failed to retrieve this period."
         ) from exc
 
-    real_rows = [
-        row
-        for row in candles
-        if row.get("source") == "Yahoo Finance" and row.get("data_status") != "DEVELOPMENT DATA"
-    ]
+    if not isinstance(candles, list) or not all(isinstance(row, dict) for row in candles):
+        raise HTTPException(503, "The provider returned invalid historical records")
+    real_rows = candles
+    if any(
+        row.get("source") != provider_name
+        or row.get("data_status") != "HISTORICAL"
+        or row.get("bar_interval") != "1d"
+        for row in real_rows
+    ):
+        raise HTTPException(
+            422, "Backtests require same-source historical daily bars with explicit provenance"
+        )
+    if (
+        any(row.get("adjustment_status") != "PROVIDER_AUTO_ADJUSTED" for row in real_rows)
+        and not allow_unverified_adjustment
+    ):
+        raise HTTPException(
+            422,
+            "Corporate-action adjustment is unverified. Explicitly allow unverified adjustment for an exploratory price-only simulation, or use adjusted history.",
+        )
     if not real_rows:
         raise HTTPException(
             status_code=422,
@@ -222,10 +245,15 @@ async def run_historical_backtest(
                     )
 
     candles, market_symbol = await _fetch_daily_history(
-        payload.symbol, payload.exchange, payload.start_date, payload.end_date
+        payload.symbol,
+        payload.exchange,
+        payload.start_date,
+        payload.end_date,
+        allow_unverified_adjustment=payload.allow_unverified_adjustment,
     )
-    start_dt = datetime.combine(payload.start_date, time.min, tzinfo=timezone.utc)
-    end_dt = datetime.combine(payload.end_date + timedelta(days=1), time.min, tzinfo=timezone.utc)
+    session_zone = timezone(timedelta(hours=5, minutes=30))
+    start_dt = datetime.combine(payload.start_date, time.min, tzinfo=session_zone)
+    end_dt = datetime.combine(payload.end_date + timedelta(days=1), time.min, tzinfo=session_zone)
     initial_capital = Decimal(payload.initial_capital).quantize(Decimal("0.01"))
     costs = Decimal(payload.transaction_cost_pct)
     slippage = Decimal(payload.slippage_pct)
@@ -264,7 +292,11 @@ async def run_historical_backtest(
     benchmark_map: dict[str, float] = {}
     try:
         benchmark_candles, _ = await _fetch_daily_history(
-            "NIFTY50", "NSE", payload.start_date, payload.end_date
+            "NIFTY50",
+            "NSE",
+            payload.start_date,
+            payload.end_date,
+            allow_unverified_adjustment=payload.allow_unverified_adjustment,
         )
         benchmark_rows = [
             row
@@ -382,10 +414,13 @@ async def run_historical_backtest(
         "benchmark_metrics": benchmark_metrics,
         "data": {
             **result["data"],
-            "provider": "Yahoo Finance",
-            "source": "Yahoo Finance historical OHLCV",
+            "provider": candles[0]["source"],
+            "source": candles[0]["source"] + " historical OHLCV",
             "status": "HISTORICAL",
-            "price_adjustment": "Yahoo Finance auto-adjusted OHLC (adjusted for provider-reported corporate actions; volume is as reported).",
+            "price_adjustment": "Provider auto-adjusted; corporate actions are provider-reported"
+            if all(row.get("adjustment_status") == "PROVIDER_AUTO_ADJUSTED" for row in candles)
+            else "UNVERIFIED: exploratory price-only simulation; corporate actions can distort returns",
+            "unverified_adjustment_allowed": payload.allow_unverified_adjustment,
             "requested_period": {
                 "start": payload.start_date.isoformat(),
                 "end": payload.end_date.isoformat(),
