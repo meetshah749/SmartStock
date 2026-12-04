@@ -1,10 +1,31 @@
 # Durable implementation progress
 
+## Approved development database upgrade completed
+
+The user explicitly approved the reviewed operation on 4 December 2026. No local app
+or worker was running. A fresh online backup was created at
+research-artifacts/backups/20261204T072623Z/pre-migration.sqlite and rehearsed again.
+The additive schema was then applied to the actual existing local database. All
+20 original application tables retain identical row hashes/counts; the resulting
+schema has38 application tables. Integrity and schema equality passed before
+adopting Alembic head f7c9b3642d66; final alembic check passed. No existing rows were
+reset or deleted. SMTP remained disabled. The private approved-adoption-result.json
+beside the fresh backup records the result. Earlier approval-pending/unmodified
+source paragraphs below describe the state before this explicit approval/execution.
+
+## Completion PR and checks
+
+[PR #12](https://github.com/meetshah749/SmartStock/pull/12) contains this completion.
+Backend/frontend/PostgreSQL GitHub jobs passed on code head 5a7f093; final 4browser
+correction checks passed. Updated documentation now records the user's approved
+actual database upgrade. Inspect the PR for the final reviewed merge state and
+synchronize main after current checks. There is no routine permission step remaining.
+
 ## Current completion checkpoint — 4 December 2026
 
 The user's prior request and provider extension were both carried forward on
 modernization/remaining-phases, based on main ae80b495(PR 11 already merged after PR 10).
-Internal phases9–11 and recorded earlier gaps are implemented; ACCEPTANCE.md maps
+Internal phases 9–11 and recorded earlier gaps are implemented; ACCEPTANCE.md maps
 the twelve journeys. Saved editable strategies/reuse/exports, immutable owned
 stock/portfolio/risk reports, grounded explanations, applied defaults, published
 shareholding, scoped financial/sentiment screens, four alert metrics, actual saved

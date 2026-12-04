@@ -21,7 +21,7 @@ database approval, add `--execute` to run or `--execute --once` for one bounded 
 Ctrl+C stops the process. If later launched with PowerShell Start-Process, use
 `-WindowStyle Hidden`, preserve its PID, and redirect logs to ignored local files.
 
-Jobs run every5minutes (market observations),8hours (news),1minute (alerts), and
+Jobs run every 5 minutes (market observations),8hours (news),1minute (alerts), and
 1day (candidate model evaluation). The provider request budget is a separate local
 SQLite file with a cross-process atomic25-request/day cap for Marketaux. Three
 articles/request and one-hour cache preserve the published free quota. Other manual

@@ -1,39 +1,53 @@
 # Test strategy and baseline
 
+## Latest executed gate
+
+PR #12(https://github.com/meetshah749/SmartStock/pull/12) passed backend, frontend and
+PostgreSQL GitHub jobs at code head 5a7f093. This covers the current 167-case collection:
+138 backend cases(the opt-in PG case runs in its own job) plus29 ML cases. The local
+minute-boundary test failure below was fixed and CI passed; no current test failure
+remains. Full browser 46passed, followed by final 4/4completion/research checks in
+Chromium/Firefox(1.1 min), including disabled-provider synchronization. Configured
+research manual launcher also passed loopback health. Dependency check passed.
+Approved actual DB adoption preserved all20 original row hashes/counts, passed
+integrity/schema check and recorded f7c9b3642d66 with 38 application tables. The local
+disposable PostgreSQL cluster was stopped after acceptance. Follow-up documentation
+records this approved execution; final merge still requires checks on its current head.
+
 ## Completion and provider extension acceptance — 4 December 2026
 
-- Initial complete backend/ML gate:159 passed,1 existing warning,388.15s, including
+- Initial complete backend/ML gate: 159 passed,1 existing warning,388.15s, including
   isolated PostgreSQL18 migration preservation/concurrent idempotency/reservations.
-- Extended complete local collection:166 passed,1 failed of167,370.68s. The auth
+- Extended complete local collection: 166 passed,1 failed of 167,370.68s. The auth
   fixed-window test crossed an actual minute boundary; it now freezes the consumed
   window explicitly.13 focused auth/provider/document checks passed after correction;
-  final25 focused auth/provider/backtest/research checks passed in 54.35s. No product
+  final 25 focused auth/provider/backtest/research checks passed in 54.35s. No product
   limiter was loosened. Final GitHub checks execute backend, ML and isolated PG jobs.
-- Full Chromium/Firefox:46/46 passed in 3.3minutes. Final fixture-caption correction
-  followed by a fresh production build and2/2 completion journeys passing in 1.3min.
+- Full Chromium/Firefox:46/46 passed in 3.3 minutes. Final fixture-caption correction
+  followed by a fresh production build and 2/2 completion journeys passing in 1.3 min.
   Further targeted completion/research checks cover the explicitly unconfigured
   news-sync path with all provider keys disabled by the browser helper.
 - Build/type/lint pass; zero lint warnings. Ruff/format pass. Installed dependency
-  consistency(pip check) passes. Next16warns React18support is deprecated; preserved
+  consistency(pip check) passes. Next 16 warns React 18 support is deprecated; preserved
   the requested React18 stack rather than introducing a framework migration.
-- All six new Chromium390px report/profile/Lab captures opened and inspected in
-  light/dark themes; functional widths390/768/1440 in both browsers. Automated axe
+- All six new Chromium 390px report/profile/Lab captures opened and inspected in
+  light/dark themes; functional widths 390/768/1440 in both browsers. Automated axe
   scope includes reports/profile/Lab both themes and existing overview checks.
   Fixed select names, keyboard scroll region, contrast and fixture provenance copy.
 - Actual Groq model/schema/source-selection calls pass. All six Indian companies
   have mapped recent Marketaux articles;3 actual Infosys records/classifications
-  persisted and replayed without extra rows in a disposable DB. FMP72 Indian402s
+  persisted and replayed without extra rows in a disposable DB. FMP 72 Indian 402s
   are documented provider restrictions, not ignored successful tests.
-- Frozen FinBERT300 human-label evaluation: balanced accuracy 0.753333, macro F1
+- Frozen FinBERT 300 human-label evaluation: balanced accuracy 0.753333, macro F1
   0.754897, log loss 0.690745. Full pinned safetensors SHA256 verified. Detailed
   sampling/confusion matrix/limits are in FINBERT_EVALUATION.md.
-- LR/RF/XGBoost/LightGBM plus baselines ran at 1/5/20 horizons, with3 purged expanding
+- LR/RF/XGBoost/LightGBM plus baselines ran at 1/5/20 horizons, with 3 purged expanding
   folds per candidate. This execution used explicit synthetic fixtures only.
 - Read-only source backup/clone rehearsal passed integrity, all original row hashes
   and Alembic schema equality. A later read-only check confirmed the existing source
   still has identical rows and no Alembic revision. No user DB was reset/stamped.
 - Manual launcher: proxied health/report HTTP200, loopback-only listeners, Ctrl+C
-  cleanup verified ports3100/8011closed. Scheduler default plan runs without opening
+  cleanup verified ports 3100/8011 closed. Scheduler default plan runs without opening
   app data. Existing DB scheduler execution awaits explicit migration approval.
 
 Earlier entries are historical evidence, not current counts or unresolved backlog.

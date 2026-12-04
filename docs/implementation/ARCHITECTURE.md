@@ -1,5 +1,18 @@
 # Architecture - 3 December 2026
 
+## Approved development database upgrade completed
+
+The user explicitly approved the reviewed operation on 4 December 2026. No local app
+or worker was running. A fresh online backup was created at
+research-artifacts/backups/20261204T072623Z/pre-migration.sqlite and rehearsed again.
+The additive schema was then applied to the actual existing local database. All
+20 original application tables retain identical row hashes/counts; the resulting
+schema has38 application tables. Integrity and schema equality passed before
+adopting Alembic head f7c9b3642d66; final alembic check passed. No existing rows were
+reset or deleted. SMTP remained disabled. The private approved-adoption-result.json
+beside the fresh backup records the result. Earlier approval-pending/unmodified
+source paragraphs below describe the state before this explicit approval/execution.
+
 ## Latest configured-provider checkpoint
 
 Groq and Marketaux are configured and actually validated. FinBERT is downloaded,

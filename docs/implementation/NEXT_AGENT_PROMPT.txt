@@ -6,6 +6,15 @@ Work autonomously. Playwright testing, PR creation/merging and keeping main curr
 are authorized. Do not repeatedly ask for permission or credentials. No delegation
 unless the user/applicable instructions explicitly request it.
 
+APPROVED DATABASE UPGRADE NOW COMPLETE
+The user approved the reviewed upgrade. Fresh backup/rehearsal at
+research-artifacts/backups/20261204T072623Z/pre-migration.sqlite passed, then the
+actual existing schema was additively upgraded. All20 original table row hashes/counts
+preserved;38 application tables; integrity/schema equality passed before adopting
+f7c9b3642d66. Final Alembic check passed. No existing rows reset/deleted, SMTP disabled.
+Do not repeat the approval request or stamp/reset the now-managed database. Earlier
+approval-pending/unmodified claims below are superseded by this execution record.
+
 READ FIRST
 Git status/log, actual remote PR/main state, applicable AGENTS.md, ACCEPTANCE.md,
 MANUAL_TESTING.md, TEST_STRATEGY.md, PROGRESS.md and KNOWN_LIMITATIONS.md. Current

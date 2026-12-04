@@ -8,8 +8,8 @@ For the completed private workspace, see [manual testing](docs/implementation/MA
 [FinBERT benchmark evidence](docs/implementation/FINBERT_EVALUATION.md).
 The isolated launcher supports configured Groq/Marketaux/local FinBERT while keeping
 user data disposable and market prices explicitly labelled development data.
-Upstox approval is pending; SMTP is intentionally deferred. The existing unmanaged
-database remains unchanged pending approval of [the backup/adoption plan](docs/implementation/MIGRATION_PLAN.md).
+Upstox approval is pending; SMTP is intentionally deferred. The existing database was upgraded after explicit approval, with all original rows
+preserved; see [the backup/adoption record](docs/implementation/MIGRATION_PLAN.md).
 
 ## Structure
 

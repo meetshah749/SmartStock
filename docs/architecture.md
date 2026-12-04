@@ -19,8 +19,9 @@ approval/token is pending. Prediction pipelines/registry/promotion exist with pu
 walk-forward evaluation, but no real adjusted-data prediction is activated. SMTP
 is intentionally deferred. See [provider evidence](implementation/PROVIDER_VALIDATION.md).
 
-The existing unmanaged user database remains unchanged pending the explicitly
-requested approval. A read-only backup and isolated clone rehearsal passed. Use
+The existing user database was additively upgraded after explicit approval, with
+all original rows preserved and Alembic/schema checks passing. A fresh backup and
+isolated clone rehearsal preceded the operation. Use
 [MANUAL_TESTING.md](implementation/MANUAL_TESTING.md) for a disposable workspace and
 [MIGRATION_PLAN.md](implementation/MIGRATION_PLAN.md) for the reviewed adoption plan.
 

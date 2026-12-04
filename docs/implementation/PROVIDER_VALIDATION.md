@@ -39,9 +39,9 @@ Provider sentiment scores are never used as human evaluation labels.
 [Marketaux pricing](https://www.marketaux.com/pricing) currently lists25 requests/day
 and3 articles/request. Observed response headers advertise limit30/remaining29; those
 headers do not establish a higher daily entitlement. No quota was intentionally
-exhausted. The app uses one-hour coalesced caching, maximum3 articles, a separate
+exhausted. The app uses one-hour coalesced caching, maximum 3 articles, a separate
 cross-process25-request/day local cap and no automatic429retry. Scheduler news runs
-every 8 hours for at most6symbols. Validation calls also consume provider quota.
+every 8 hours for at most 6 symbols. Validation calls also consume provider quota.
 
 [Groq rate limits](https://console.groq.com/docs/rate-limits) list30 RPM for this model;
 actual completion headers reported1000 requests/day and8000 tokens/minute. Calls use

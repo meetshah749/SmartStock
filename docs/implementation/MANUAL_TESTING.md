@@ -1,5 +1,18 @@
 # Manual testing — 4 December 2026
 
+## Approved development database upgrade completed
+
+The user explicitly approved the reviewed operation on 4 December 2026. No local app
+or worker was running. A fresh online backup was created at
+research-artifacts/backups/20261204T072623Z/pre-migration.sqlite and rehearsed again.
+The additive schema was then applied to the actual existing local database. All
+20 original application tables retain identical row hashes/counts; the resulting
+schema has38 application tables. Integrity and schema equality passed before
+adopting Alembic head f7c9b3642d66; final alembic check passed. No existing rows were
+reset or deleted. SMTP remained disabled. The private approved-adoption-result.json
+beside the fresh backup records the result. Earlier approval-pending/unmodified
+source paragraphs below describe the state before this explicit approval/execution.
+
 ## Configured research in the same isolated workspace
 
 Default --fixture disables external providers. To test the now-configured Groq,
@@ -18,8 +31,8 @@ fills remain DEVELOPMENT DATA while Upstox is pending. SMTP and prediction artif
 stay disabled. No fixtures become real prediction/risk inputs. Stopping discards
 temporary accounts/articles/trades; local provider budget and downloaded models
 remain. No existing development database modification or approval is needed for
-this separate temporary workspace. Do not start the configured normal app/worker
-against the existing DB before approving MIGRATION_PLAN.md.
+this separate temporary workspace. The existing database upgrade has now been explicitly approved and completed;
+see MIGRATION_PLAN.md. Do not reset or re-stamp it.
 
 The providers are no longer all unconfigured: see PROVIDER_VALIDATION.md and
 FINBERT_EVALUATION.md. FMP Indian coverage is plan-restricted; Upstox is pending and
@@ -105,8 +118,8 @@ backup and review. Revision `f7c9b3642d66` follows `e6b8a2531c55`.
 
 For configured-source operation, follow [UPSTOX_SETUP.md](UPSTOX_SETUP.md) and
 [REQUIRED_CONFIGURATION.md](REQUIRED_CONFIGURATION.md), using backend-only secrets.
-Upstox token/owner, SMTP, promoted real prediction artifacts and FinBERT were not
-configured during acceptance. Upstox daily adjustment remains unverified. Live
-source, real model-quality and mail-delivery acceptance therefore remain external
-setup work. Private local research is the approved scope; public redistribution
+Upstox token/owner and promoted real prediction artifacts remain unavailable; SMTP
+is intentionally deferred. Groq/Marketaux and local FinBERT have actual acceptance
+evidence in PROVIDER_VALIDATION.md and FINBERT_EVALUATION.md. Upstox daily adjustment
+and actual prediction quality remain unverified. Private local research is the approved scope; public redistribution
 and commercial operation are outside this acceptance.
