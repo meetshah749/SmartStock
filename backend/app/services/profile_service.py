@@ -2,6 +2,7 @@
 
 from typing import Any
 
+from fastapi import HTTPException
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -15,7 +16,9 @@ async def get_current_user_profile(current_user: User, db: AsyncSession) -> Any:
     stmt = select(Wallet).where(Wallet.user_id == current_user.id)
     res = await db.execute(stmt)
     wallet = res.scalar_one_or_none()
-    balance = wallet.balance_paise if wallet else 50000
+    if wallet is None:
+        raise HTTPException(503, "Wallet unavailable; no substitute balance was used")
+    balance = wallet.balance_paise
 
     return UserOut(
         id=current_user.id,

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { csvText } from "../lib/csv";
 
 // All market values and accounts here are explicit test simulations. No live API
 // writes, production database, provider credentials or email delivery are used.
@@ -41,7 +42,7 @@ async function fixtureApi(page: Page) {
       });
       return;
     }
-    const data = path.endsWith("/stocks/indices")
+    const data = path.endsWith("/wallet/balance") ? { balance_paise: 50000, currency: "INR" } : path.endsWith("/stocks/indices")
       ? [index]
       : path.endsWith("/stocks/search")
         ? [stock]
@@ -89,6 +90,11 @@ async function fixtureApi(page: Page) {
 
 test.beforeEach(async ({ page }) => {
   await fixtureApi(page);
+});
+
+test("CSV export escapes quoted text and formula-like cells while retaining numeric debits", () => {
+  expect(csvText([["=1+1", 'contains,"quote"', -1.25, null]])).toBe('"\'=1+1","contains,""quote""",-1.25,""');
+  expect(csvText([["\t@fixture", "safe"], ["next", 0]])).toBe('"\'\t@fixture","safe"\r\n"next",0');
 });
 
 test("overview exposes the three existing tasks and provider provenance", async ({
@@ -428,4 +434,42 @@ test("research accepts a valid price without previous close and retries provider
   await expect(page.getByRole("heading", { name: "TCS", exact: true })).toBeVisible();
   await expect(page.getByText("Session change unavailable", { exact: true })).toBeVisible();
   expect(errors).toEqual([]);
+});
+
+test("wallet failure and holdings failure never become invented balances or empty holdings", async ({ page }) => {
+  await page.addInitScript(value => {
+    localStorage.setItem("smartstock_access_token", "simulated-test-token");
+    localStorage.setItem("smartstock_user", JSON.stringify(value));
+  }, user);
+  await page.route("**/api/v1/wallet/balance", route => route.fulfill({ status: 503, json: { detail: "Explicit fixture failure" } }));
+  await page.goto("/wallet");
+  await expect(page.getByText("Wallet unavailable", { exact: true })).toBeVisible();
+  await expect(page.getByText("Available Demo Cash", { exact: true })).toBeHidden();
+  await page.route("**/api/v1/portfolio/holdings", route => route.fulfill({ status: 503, json: {} }));
+  await page.goto("/portfolio");
+  await expect(page.getByText("Portfolio unavailable", { exact: true })).toBeVisible();
+  await expect(page.getByText(/You do not have any active stock holdings/)).toBeHidden();
+});
+
+test("an ambiguous order retry keeps its idempotency key", async ({ page }) => {
+  await page.addInitScript(value => {
+    localStorage.setItem("smartstock_access_token", "simulated-test-token");
+    localStorage.setItem("smartstock_user", JSON.stringify(value));
+  }, user);
+  const keys: string[] = [];
+  await page.route("**/api/v1/orders/buy", async route => {
+    keys.push(route.request().headers()["idempotency-key"]);
+    if (keys.length === 1) await route.abort("failed");
+    else await route.fulfill({ status: 201, json: { id: "explicit-fixture-order" } });
+  });
+  await page.goto("/stocks/TCS");
+  await page.getByRole("button", { name: "Virtual Buy", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Virtual buy order for TCS" });
+  await dialog.getByRole("button", { name: "Confirm Virtual BUY" }).click();
+  await expect(dialog.getByRole("alert")).toBeVisible();
+  await dialog.getByRole("button", { name: "Confirm Virtual BUY" }).click();
+  await expect(dialog).toBeHidden();
+  expect(keys).toHaveLength(2);
+  expect(keys[0]).toBeTruthy();
+  expect(keys[1]).toBe(keys[0]);
 });

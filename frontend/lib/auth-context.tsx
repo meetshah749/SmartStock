@@ -189,6 +189,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const refreshSession = async () => {
+    const storedAccess = localStorage.getItem("smartstock_access_token");
+    if (storedAccess) {
+      try {
+        const current = await fetch(`${API_BASE_URL}/api/v1/auth/me`, {
+          headers: { Authorization: `Bearer ${storedAccess}` }, signal: AbortSignal.timeout(15000),
+        });
+        if (current.ok) {
+          const currentUser = await current.json();
+          setUser(currentUser);
+          localStorage.setItem("smartstock_user", JSON.stringify(currentUser));
+          return;
+        }
+        if (current.status !== 401) return;
+      } catch { return; }
+    }
     const storedRefresh = localStorage.getItem("smartstock_refresh_token");
     if (!storedRefresh) return;
 

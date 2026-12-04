@@ -29,6 +29,7 @@ export function TradeModal({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const intentRef = useRef<{ fingerprint: string; key: string } | null>(null);
   const quantityId = useId();
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -48,8 +49,6 @@ export function TradeModal({
   const totalAmountPaise = execPricePaise * quantity;
 
   const availablePaise = user?.wallet_balance_paise ?? 0;
-  const hasSufficientBalance =
-    orderType === "buy" ? availablePaise >= totalAmountPaise : true;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -60,20 +59,22 @@ export function TradeModal({
       return;
     }
 
-    if (orderType === "buy" && !hasSufficientBalance) {
-      setError("Insufficient virtual wallet balance to place this order.");
-      return;
-    }
-
     setSubmitting(true);
 
     try {
+      const fingerprint = `${user?.id}:${orderType}:${symbol}:${quantity}`;
+      if (intentRef.current?.fingerprint !== fingerprint) {
+        const storedKey = sessionStorage.getItem(`smartstock_pending_order:${fingerprint}`);
+        intentRef.current = { fingerprint, key: storedKey || crypto.randomUUID() };
+        sessionStorage.setItem(`smartstock_pending_order:${fingerprint}`, intentRef.current.key);
+      }
       const endpoint = `${API_BASE_URL}/api/v1/orders/${orderType}`;
       const res = await fetch(endpoint, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${accessToken}`,
+          "Idempotency-Key": intentRef.current.key,
         },
         body: JSON.stringify({ symbol, quantity }),
       });
@@ -83,7 +84,9 @@ export function TradeModal({
         throw new Error(err.detail || "Trade execution failed");
       }
 
-      await refreshSession();
+      sessionStorage.removeItem(`smartstock_pending_order:${fingerprint}`);
+      // An executed order must not be presented as failed if balance refresh fails.
+      await refreshSession().catch(() => {});
       onSuccess();
       onClose();
     } catch (err: any) {
@@ -154,6 +157,7 @@ export function TradeModal({
               min={1}
               max={1000}
               required
+              disabled={submitting}
               value={quantity}
               onChange={(e) => setQuantity(Math.max(1, parseInt(e.target.value) || 1))}
               className="w-full px-3.5 py-2.5 rounded-lg bg-surface-main border border-border text-txt-primary font-bold text-sm focus:outline-none focus:border-brand-primary"
@@ -181,7 +185,7 @@ export function TradeModal({
 
           <button
             type="submit"
-            disabled={submitting || (orderType === "buy" && !hasSufficientBalance)}
+            disabled={submitting}
             className={`w-full py-3 rounded-xl text-white font-extrabold text-sm shadow-lg flex items-center justify-center gap-2 transition-all disabled:opacity-50 ${
               orderType === "buy"
                 ? "bg-financial-profit hover:bg-financial-profitLight shadow-financial-profit/25"

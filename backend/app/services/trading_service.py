@@ -7,7 +7,7 @@ from fastapi import HTTPException, status
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.trading import Holding, Order, Portfolio, VirtualTrade
+from app.models.trading import Holding, Order, OrderIntent, Portfolio, VirtualTrade
 from app.models.users import User
 from app.models.wallets import Wallet, WalletLedger
 from app.schemas.trading import OrderCreate, OrderOut
@@ -49,7 +49,9 @@ async def lock_wallet(db: AsyncSession, user_id: str) -> Wallet:
     return wallet
 
 
-async def buy_virtual_shares(order_in: OrderCreate, current_user: User, db: AsyncSession) -> Any:
+async def buy_virtual_shares(
+    order_in: OrderCreate, current_user: User, db: AsyncSession, *, commit=True
+) -> Any:
     quote = await market_provider.get_stock_quote(order_in.symbol)
     if not quote:
         raise HTTPException(
@@ -147,8 +149,11 @@ async def buy_virtual_shares(order_in: OrderCreate, current_user: User, db: Asyn
     )
     db.add(trade)
 
-    await db.commit()
-    await db.refresh(order)
+    if commit:
+        await db.commit()
+        await db.refresh(order)
+    else:
+        await db.flush()
 
     return OrderOut(
         id=order.id,
@@ -166,7 +171,9 @@ async def buy_virtual_shares(order_in: OrderCreate, current_user: User, db: Asyn
     )
 
 
-async def sell_virtual_shares(order_in: OrderCreate, current_user: User, db: AsyncSession) -> Any:
+async def sell_virtual_shares(
+    order_in: OrderCreate, current_user: User, db: AsyncSession, *, commit=True
+) -> Any:
     quote = await market_provider.get_stock_quote(order_in.symbol)
     if not quote:
         raise HTTPException(
@@ -259,8 +266,11 @@ async def sell_virtual_shares(order_in: OrderCreate, current_user: User, db: Asy
     )
     db.add(trade)
 
-    await db.commit()
-    await db.refresh(order)
+    if commit:
+        await db.commit()
+        await db.refresh(order)
+    else:
+        await db.flush()
 
     return OrderOut(
         id=order.id,
@@ -300,3 +310,56 @@ async def list_user_orders(current_user: User, db: AsyncSession) -> Any:
         )
         for o in orders
     ]
+
+
+async def execute_order(side, order_in, current_user, db, idempotency_key=None):
+    execute = buy_virtual_shares if side == "BUY" else sell_virtual_shares
+    if not idempotency_key:
+        return await execute(order_in, current_user, db)
+    # Serialize each user's intents before lookup, including concurrent retries.
+    await lock_wallet(db, current_user.id)
+    intent = await db.scalar(
+        select(OrderIntent).where(
+            OrderIntent.user_id == current_user.id, OrderIntent.key == idempotency_key
+        )
+    )
+    symbol = order_in.symbol.strip().upper()
+    if intent:
+        if (intent.side, intent.symbol, intent.quantity) != (side, symbol, order_in.quantity):
+            raise HTTPException(409, "Idempotency key was already used for a different order")
+        order = await db.get(Order, intent.order_id)
+        if order is None:
+            raise HTTPException(
+                503, "The original order is unavailable; do not submit a new intent"
+            )
+        return serialize_order(order)
+    result = await execute(order_in, current_user, db, commit=False)
+    db.add(
+        OrderIntent(
+            user_id=current_user.id,
+            key=idempotency_key,
+            side=side,
+            symbol=symbol,
+            quantity=order_in.quantity,
+            order_id=result.id,
+        )
+    )
+    await db.commit()
+    return result
+
+
+def serialize_order(order):
+    return OrderOut(
+        id=order.id,
+        symbol=order.symbol,
+        company_name=order.company_name,
+        order_type=order.order_type,
+        quantity=order.quantity,
+        execution_price_paise=order.execution_price_paise,
+        execution_price_rupees=order.execution_price_paise / 100,
+        total_amount_paise=order.total_amount_paise,
+        total_amount_rupees=order.total_amount_paise / 100,
+        status=order.status,
+        is_virtual=order.is_virtual,
+        created_at=order.created_at,
+    )

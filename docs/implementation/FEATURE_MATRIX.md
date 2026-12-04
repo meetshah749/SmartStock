@@ -46,3 +46,10 @@ added with explicit methodology, warmup nulls and timestamp alignment. The resea
 chart shows the metrics and unavailable daily VWAP. Independent calculation tests
 and two-browser alignment/error/retry tests pass. Financial statements, shareholding
 and peer research remain incomplete; do not mark the research phase complete.
+
+Integrity follow-up: portfolio/wallet fabricated fallbacks are removed, including
+auth/profile/admin responses. Missing valuation fails explicitly. User-scoped order
+idempotency and atomic intent persistence are implemented; fee and pending/cancel
+lifecycle work is still pending. Persisted auth limits and access-session revocation
+are implemented; browser localStorage exposure and wider security acceptance remain.
+These scoped fixes do not mark phases 7, 8 or 11 complete.

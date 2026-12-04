@@ -1,3 +1,4 @@
+from app.models.auth_rate_limits import AuthRateBucket
 from app.models.auth_tokens import EmailVerification, PasswordResetToken, RefreshToken
 from app.models.backtesting import BacktestRun
 from app.models.base import BaseModel
@@ -21,6 +22,7 @@ from app.models.wallets import Wallet, WalletLedger
 from app.models.watchlists import Instrument, Watchlist, WatchlistItem
 
 __all__ = [
+    "AuthRateBucket",
     "Instrument",
     "Watchlist",
     "WatchlistItem",

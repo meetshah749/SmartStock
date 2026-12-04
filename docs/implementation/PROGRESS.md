@@ -132,3 +132,26 @@ restatement selection. Twenty ML tests pass with explicit fixtures. No statement
 feed/API/persistence or licensed source is activated; those remain pending.
 Final complete backend suite: 93 passed, one existing deprecation warning.
 Current checkpoint is partial delivery, not completion of all eleven phases.
+
+## Accelerated integrity work — 4 December 2026
+Branch `modernization/financial-integrity`, stacked on Phase 3. Prioritized known P0
+financial/security defects before broad feature expansion; spec FINANCIAL_INTEGRITY.md.
+- Missing/invalid/stale/non-INR quotes no longer become purchase-price valuations;
+  affected valuation returns safe 503. Exact integer-paise totals and provenance added.
+- Missing wallets no longer invent cash or silently re-credit on login/me/refresh;
+  profile/admin defaults corrected. Wallet UI retrieves actual balance and failures.
+- Optional persisted, user-scoped order idempotency serializes on wallet lock;
+  replay returns original fill without provider call, changed intent conflicts, and
+  failed orders do not consume keys. Frontend persists retry keys in sessionStorage.
+- Access JWTs bind to persisted refresh sessions, so rotation/logout/reset revoke
+  associated access. Legacy tokens refresh/re-login. Shared database auth limits
+  return 429/Retry-After, without trusting forwarded IP headers.
+- CSV escaping/formula neutralization added for wallet export.
+- Two additive migrations verified via disposable SQLite round trip; no development
+  database migration/reset performed. Production build/type-check/Ruff passed,
+  lint 0 errors/14 warnings; 100 backend tests and 20 ML tests passed. Final browser
+  acceptance passed: 38/38 Chromium + Firefox. Fees/pending orders and full phase acceptance remain pending.
+- PR #7 bridges Phase 1 from the already-merged audit branch into main; see MERGE_PLAN.md.
+Integrity draft PR: https://github.com/meetshah749/SmartStock/pull/8. Final small
+model-default/client retry adjustments passed 11 focused auth/financial tests;
+fresh production build passed. Focused browser recheck is running.
