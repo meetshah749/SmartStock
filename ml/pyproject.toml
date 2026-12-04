@@ -9,5 +9,9 @@ description = "Pure technical indicators and rule-based stock analysis"
 requires-python = ">=3.11"
 dependencies = []
 
+[project.optional-dependencies]
+research = ["numpy>=1.26,<3", "scikit-learn>=1.6,<2", "xgboost>=2.1,<4", "joblib>=1.4,<2", "shap>=0.46,<1"]
+sentiment = ["transformers>=4.44,<6", "torch>=2.2,<3", "safetensors>=0.4,<1"]
+
 [tool.setuptools.packages.find]
 where = ["src"]

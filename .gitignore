@@ -54,3 +54,8 @@ docs/implementation/evidence/
 
 frontend/playwright-report/
 frontend/test-results/
+
+# Trusted local research artifacts/datasets are never repository content.
+*.joblib
+research-artifacts/
+research-datasets/
