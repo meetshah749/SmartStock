@@ -15,6 +15,7 @@ from app.integrations.market_data.base import BaseMarketDataProvider
 from app.integrations.market_data.errors import ProviderUnavailable
 from app.integrations.market_data.validation import number, timestamp, validate_candle
 from app.market.symbols import INDICES_CATALOG, normalize_symbol
+from app.market.equity_universe import INDIAN_EQUITY_UNIVERSE
 
 MASTER_URL = "https://assets.upstox.com/market-quote/instruments/exchange/complete.json.gz"
 
@@ -337,6 +338,7 @@ class UpstoxProvider(BaseMarketDataProvider):
         item = await self.instrument(symbol)
         if not item:
             return None
+        directory = INDIAN_EQUITY_UNIVERSE.get(item["trading_symbol"], {})
         return {
             "symbol": item["trading_symbol"],
             "company_name": item.get("name"),
@@ -344,6 +346,9 @@ class UpstoxProvider(BaseMarketDataProvider):
             "isin": item.get("isin"),
             "provider_instrument_key": item["instrument_key"],
             "currency": "INR",
+            "sector": directory.get("sector", "Unknown"),
+            "industry": directory.get("industry"),
+            "classification_source": "SmartStock company directory" if directory else None,
             "source": "Upstox instrument master",
         }
 

@@ -28,6 +28,10 @@ interface StockDetails {
   sector: string;
   currency: string;
   description: string;
+  industry?: string;
+  isin?: string;
+  source?: string;
+  classification_source?: string;
   quote: {
     price: number;
     change: number | null;
@@ -187,9 +191,14 @@ export default function StockDetailPage() {
             <FinancialChart symbol={details.symbol} currency={details.currency} dataStatus={quote.data_status} />
           <div className="p-6 rounded-xl bg-surface-card border border-border space-y-3">
             <h3 className="text-base font-bold text-txt-primary">Company Profile</h3>
-            <p className="text-xs text-txt-secondary leading-relaxed line-clamp-4">
-              {details.description || "Company description is unavailable from this provider."}
-            </p>
+            {details.description && <p className="text-sm text-txt-secondary leading-relaxed">{details.description}</p>}
+            <dl className="grid gap-5 text-sm sm:grid-cols-2 lg:grid-cols-4">
+              <div><dt className="text-xs text-txt-muted">Company</dt><dd className="mt-1 font-medium">{details.company_name}</dd></div>
+              <div><dt className="text-xs text-txt-muted">Exchange</dt><dd className="mt-1">{details.exchange}</dd></div>
+              {details.industry && <div><dt className="text-xs text-txt-muted">Industry</dt><dd className="mt-1">{details.industry}</dd></div>}
+              {details.isin && <div><dt className="text-xs text-txt-muted">ISIN</dt><dd className="mt-1 break-all font-mono text-xs">{details.isin}</dd></div>}
+            </dl>
+            <p className="border-t border-border pt-3 text-xs text-txt-muted">Company identifiers: {details.source || "Selected market provider"}.{details.classification_source ? ` Sector and industry: ${details.classification_source}.` : ""}{!details.description ? " A business description is not included in this source." : ""}</p>
           </div>
 
           </div>},
