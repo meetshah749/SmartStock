@@ -172,3 +172,7 @@ research/account layout cases and both browser opt-in cases passed. All six Chro
 Lab screenshots (390/768/1440px, light/dark) were opened and inspected; both browsers
 passed width assertions and capture checks. No live source acceptance is claimed.
 This does not complete strategy persistence/exports or the overall eleven phases.
+Lab draft PR: https://github.com/meetshah749/SmartStock/pull/9. Latest implementation
+commit d100f6c. Merge dependency chain is #7 -> #5 -> #6 -> #8 -> #9; no automatic merges.
+All changes are pushed; remaining internal features and external blockers remain
+explicitly unfinished. Final integrity browser recheck passed 4/4 in both browsers.
