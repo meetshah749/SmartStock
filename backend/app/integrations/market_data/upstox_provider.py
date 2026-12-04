@@ -31,6 +31,9 @@ class UpstoxProvider(BaseMarketDataProvider):
         self._auth_failed = False
         self._last_timestamp = ""
         self.stream = None
+        self._instrument_index = {}
+        self._instrument_index_expires = 0.0
+        self._instrument_index_lock = asyncio.Lock()
 
     def disabled_reason(self) -> str | None:
         if settings.MARKET_DATA_USAGE != "private" or settings.ENVIRONMENT == "production":
@@ -141,24 +144,34 @@ class UpstoxProvider(BaseMarketDataProvider):
         return await self.cache.get("master", 86400, load)
 
     async def instrument(self, symbol: str) -> dict | None:
-        rows = await self.instruments()
+        self.ensure_access()
+        if self._instrument_index_expires <= self.cache.clock():
+            async with self._instrument_index_lock:
+                if self._instrument_index_expires <= self.cache.clock():
+                    rows = await self.instruments()
+                    index = {}
+                    for row in rows:
+                        index.setdefault("key:" + row["instrument_key"], row)
+                        index.setdefault(
+                            f"symbol:{row.get('exchange')}:{row['trading_symbol'].casefold()}", row
+                        )
+                    self._instrument_index = index
+                    # Use the master's remaining TTL, not a second independent day.
+                    master = self.cache.values.get("master")
+                    self._instrument_index_expires = (
+                        master[0] if master else self.cache.clock() + 86400 if rows else 0
+                    )
         raw = symbol.strip()
         if "|" in raw:
-            return next((row for row in rows if row["instrument_key"] == raw), None)
+            row = self._instrument_index.get("key:" + raw)
+            return dict(row) if row else None
         normalized = normalize_symbol(raw)
         aliases = {"NIFTY50": "Nifty 50", "BANKNIFTY": "Nifty Bank", "SENSEX": "SENSEX"}
         target = aliases.get(normalized, normalized)
         segment = "BSE" if target.upper().endswith(".BO") else "NSE"
         target = target.removesuffix(".NS").removesuffix(".BO")
-        return next(
-            (
-                row
-                for row in rows
-                if row.get("exchange") == segment
-                and row["trading_symbol"].casefold() == target.casefold()
-            ),
-            None,
-        )
+        row = self._instrument_index.get(f"symbol:{segment}:{target.casefold()}")
+        return dict(row) if row else None
 
     @staticmethod
     def normalize_quote(row: dict, instrument: dict) -> dict:

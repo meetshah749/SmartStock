@@ -124,6 +124,32 @@ def test_stream_bootstraps_without_rest_and_clears_provider_failure():
 
 
 @pytest.mark.asyncio
+async def test_master_index_avoids_whole_master_copies_on_each_lookup():
+    provider = UpstoxProvider(token="fixture-only")
+    provider.ensure_access = Mock()
+    provider.instruments = AsyncMock(
+        return_value=[
+            {
+                "instrument_key": "NSE_EQ|TCS",
+                "trading_symbol": "TCS",
+                "exchange": "NSE",
+                "name": "Explicit instrument fixture",
+            }
+        ]
+    )
+    try:
+        rows = await asyncio.gather(*(provider.instrument("TCS") for _ in range(10)))
+        assert provider.instruments.await_count == 1
+        rows[0]["name"] = "Changed caller copy"
+        assert (await provider.instrument("NSE_EQ|TCS"))["name"] == "Explicit instrument fixture"
+        provider._instrument_index_expires = 0
+        await provider.instrument("TCS")
+        assert provider.instruments.await_count == 2
+    finally:
+        await provider.close()
+
+
+@pytest.mark.asyncio
 async def test_http_catalog_validation_and_changes():
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         await check_http(client)
