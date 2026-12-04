@@ -36,3 +36,11 @@ quotas, while disallowing display to other platform users. This supports the use
 private development scope; it is not approval for the long-term public application.
 Market Data Feed V3 uses official protobuf decoding and one shared backend connection.
 No client receives the access token or authorized upstream WebSocket URL.
+
+Implementation follow-up: Yahoo snapshots now retain unknown exchange timestamps,
+never claim LIVE and have no catalog-price fallback. Upstox history normalizes,
+sorts/deduplicates and rejects invalid OHLCV. Upstox daily adjustment remains
+UNVERIFIED; Yahoo history explicitly reports provider auto-adjustment. Both adapters
+label bar intervals so session VWAP cannot be inferred from daily candles. Contract,
+retry and synthetic stream tests passed; authenticated upstream acceptance remains
+blocked by credentials and must not be inferred from these tests.

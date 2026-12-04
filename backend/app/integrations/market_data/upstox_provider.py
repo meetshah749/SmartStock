@@ -62,6 +62,7 @@ class UpstoxProvider(BaseMarketDataProvider):
                 "UPSTOX_CIRCUIT_OPEN", "Upstox is temporarily unavailable; retry shortly."
             )
         for attempt in range(3):
+            response = None
             async with self._rate_lock:
                 await asyncio.sleep(max(0, self._next_request - time.monotonic()))
                 self._next_request = time.monotonic() + 1.0
@@ -94,7 +95,7 @@ class UpstoxProvider(BaseMarketDataProvider):
                 raise
             except (httpx.HTTPError, ValueError):
                 if attempt < 2 and not (
-                    "response" in locals()
+                    response is not None
                     and 400 <= response.status_code < 500
                     and response.status_code != 429
                 ):
@@ -294,6 +295,7 @@ class UpstoxProvider(BaseMarketDataProvider):
                 currency="INR",
                 timezone="Asia/Kolkata",
                 adjustment_status="UNVERIFIED",
+                bar_interval="5m" if timeframe == "1D" and not kwargs else "1d",
                 retrieved_at=datetime.now(timezone.utc).isoformat(),
             )
             if validate_candle(bar):

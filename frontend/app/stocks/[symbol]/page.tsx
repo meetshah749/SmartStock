@@ -31,8 +31,8 @@ interface StockDetails {
   description: string;
   quote: {
     price: number;
-    change: number;
-    change_percent: number;
+    change: number | null;
+    change_percent: number | null;
     open: number;
     high: number;
     low: number;
@@ -53,25 +53,30 @@ export default function StockDetailPage() {
   const [indicators, setIndicators] = useState<{ latest?: { rsi?: number | null; rsi_status?: string; macd_status?: string; sma20?: number | null } } | null>(null);
   const [loading, setLoading] = useState(true);
   const [tradeModal, setTradeModal] = useState<"buy" | "sell" | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
-  const fetchStockData = () => {
-    fetch(`${API_BASE_URL}/api/v1/stocks/${symbol}`)
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => setDetails(data && typeof data === "object" && data.quote && Number.isFinite(data.quote.price) && typeof data.symbol === "string" ? data : null))
-      .catch(() => {})
-      .finally(() => setLoading(false));
-
-    fetch(`${API_BASE_URL}/api/v1/stocks/${symbol}/indicators?timeframe=1M`)
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (data) setIndicators(data.indicators);
-      })
-      .catch(() => {});
-  };
+  const fetchStockData = () => setAttempt(value => value + 1);
 
   useEffect(() => {
-    fetchStockData();
-  }, [symbol]);
+    const controller = new AbortController();
+    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(25000)]);
+    setLoading(true);
+    setDetails(null);
+    setIndicators(null);
+    fetch(`${API_BASE_URL}/api/v1/stocks/${encodeURIComponent(symbol)}`, { signal })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => { if (!controller.signal.aborted) setDetails(data && typeof data === "object" && data.quote && Number.isFinite(data.quote.price) && typeof data.symbol === "string" ? data : null); })
+      .catch(() => {})
+      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+
+    fetch(`${API_BASE_URL}/api/v1/stocks/${encodeURIComponent(symbol)}/indicators?timeframe=1M`, { signal })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data && !controller.signal.aborted) setIndicators(data.indicators);
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, [symbol, attempt]);
 
   if (loading) {
     return (
@@ -87,6 +92,7 @@ export default function StockDetailPage() {
         <AlertTriangle className="w-10 h-10 text-financial-warning mx-auto" />
         <h1 className="text-xl font-bold text-txt-primary">Stock data unavailable</h1>
         <p className="text-xs text-txt-muted">We could not load a valid quote for &quot;{symbol}&quot;. Check the symbol or try again when the provider is available.</p>
+        <button onClick={fetchStockData} className="rounded-md border border-border px-4 py-2 text-sm">Try again</button>
         <button
           onClick={() => router.push("/stocks")}
           className="px-6 py-2.5 rounded-xl bg-brand-primary text-white font-bold text-xs"
@@ -98,7 +104,8 @@ export default function StockDetailPage() {
   }
 
   const quote = details.quote;
-  const isPositive = quote.change_percent >= 0;
+  const hasChange = typeof quote.change === "number" && Number.isFinite(quote.change) && typeof quote.change_percent === "number" && Number.isFinite(quote.change_percent);
+  const isPositive = hasChange && quote.change_percent! >= 0;
 
   return (
     <div className="space-y-8">
@@ -136,13 +143,12 @@ export default function StockDetailPage() {
             </span>
             <div
               className={`flex items-center gap-1 text-sm font-bold px-2.5 py-1 rounded-lg ${
-                isPositive ? "bg-financial-profit/15 text-financial-profit" : "bg-financial-loss/15 text-financial-loss"
+                !hasChange ? "bg-surface-elevated text-txt-muted" : isPositive ? "bg-financial-profit/15 text-financial-profit" : "bg-financial-loss/15 text-financial-loss"
               }`}
             >
-              {isPositive ? <TrendingUp className="w-4 h-4" /> : <TrendingDown className="w-4 h-4" />}
+              {hasChange && (isPositive ? <TrendingUp className="w-4 h-4" /> : <TrendingDown className="w-4 h-4" />)}
               <span>
-                {isPositive ? "+" : ""}
-                {quote.change.toFixed(2)} ({quote.change_percent}%)
+                {hasChange ? `${isPositive ? "+" : ""}${quote.change!.toFixed(2)} (${quote.change_percent}%)` : "Session change unavailable"}
               </span>
             </div>
           </div>

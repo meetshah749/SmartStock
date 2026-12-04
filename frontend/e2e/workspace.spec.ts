@@ -380,3 +380,52 @@ test("research and portfolio show unavailable states rather than fabricated metr
   await expect(page.getByText("Portfolio unavailable", { exact: true })).toBeVisible();
   await expect(page.getByText("Portfolio Net Worth", { exact: true })).toBeHidden();
 });
+
+test("research indicators disclose warmup and reject misaligned snapshots", async ({ page }, testInfo) => {
+  const timestamp = "2026-12-03T09:15:00+05:30";
+  await page.route("**/api/v1/stocks/TCS/prices?*", route => route.fulfill({ json: [
+    { timestamp, time_label: "Fixture session", open: 100, high: 102, low: 98, close: 100, volume: 10 },
+  ] }));
+  let aligned = true;
+  await page.route("**/api/v1/stocks/TCS/indicators?*", route => route.fulfill({ json: {
+    timestamps: [aligned ? timestamp : "2026-12-02T09:15:00+05:30"],
+    indicators: { latest: { atr14: 4, bollinger_lower: 90, bollinger_upper: 110, session_vwap: null },
+      methodology: { atr: "Wilder smoothing; 14 bars", bollinger: "20 bars; population standard deviation", vwap: "Unavailable: daily bars cannot establish session VWAP" } },
+  } }));
+  await page.goto("/stocks/TCS");
+  const metrics = page.getByRole("definition");
+  await expect(metrics.filter({ hasText: "₹4.00" })).toBeVisible();
+  await expect(page.getByText("₹90.00 / ₹110.00", { exact: true })).toBeVisible();
+  await page.getByText("Indicator methodology", { exact: true }).click();
+  await expect(page.getByText(/daily bars cannot establish session VWAP/)).toBeVisible();
+  for (const width of [390, 768, 1440]) {
+    await page.setViewportSize({ width, height: 1000 });
+    for (const theme of ["light", "dark"]) {
+      if (!(await page.locator("html").getAttribute("class"))?.split(" ").includes(theme))
+        await page.getByRole("button", { name: "Toggle Theme" }).click();
+      await expect(page.locator("html")).toHaveClass(new RegExp(theme));
+      await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      await page.screenshot({ path: testInfo.outputPath(`research-${theme}-${width}.png`), fullPage: true });
+    }
+  }
+  aligned = false;
+  await page.getByRole("button", { name: "1W", exact: true }).click();
+  await expect(page.getByText("₹90.00 / ₹110.00", { exact: true })).toBeHidden();
+  await expect(page.getByText("Unavailable / Unavailable", { exact: true })).toBeVisible();
+});
+
+test("research accepts a valid price without previous close and retries provider failure", async ({ page }) => {
+  let available = false;
+  await page.route("**/api/v1/stocks/TCS", route => available
+    ? route.fulfill({ json: { ...stock, quote: { ...stock, change: null, change_percent: null } } })
+    : route.fulfill({ status: 503, json: { detail: "Explicit fixture outage" } }));
+  const errors: string[] = [];
+  page.on("pageerror", error => errors.push(error.message));
+  await page.goto("/stocks/TCS");
+  await expect(page.getByText("Stock data unavailable", { exact: true })).toBeVisible();
+  available = true;
+  await page.getByRole("button", { name: "Try again", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "TCS", exact: true })).toBeVisible();
+  await expect(page.getByText("Session change unavailable", { exact: true })).toBeVisible();
+  expect(errors).toEqual([]);
+});

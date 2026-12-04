@@ -34,10 +34,19 @@ interface FinancialChartProps {
   dataStatus?: string;
 }
 
+interface ResearchIndicators {
+  sma20?: (number | null)[];
+  rsi14?: (number | null)[];
+  macd?: { histogram?: (number | null)[] };
+  latest?: { atr14?: number | null; bollinger_upper?: number | null; bollinger_lower?: number | null; session_vwap?: number | null };
+  methodology?: { bollinger?: string; atr?: string; vwap?: string };
+}
+
 export function FinancialChart({ symbol, currency = "INR", dataStatus }: FinancialChartProps) {
   const [timeframe, setTimeframe] = useState("1M");
   const [data, setData] = useState<PricePoint[]>([]);
-  const [indicators, setIndicators] = useState<any>(null);
+  const [indicators, setIndicators] = useState<ResearchIndicators | null>(null);
+  const [indicatorTimes, setIndicatorTimes] = useState<string[]>([]);
   const [showRsi, setShowRsi] = useState(false);
   const [showMacd, setShowMacd] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -46,6 +55,8 @@ export function FinancialChart({ symbol, currency = "INR", dataStatus }: Financi
 
   useEffect(() => {
     setLoading(true);
+    setIndicators(null);
+    setIndicatorTimes([]);
     const controller = new AbortController();
     const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(12000)]);
     // Fetch prices
@@ -62,7 +73,10 @@ export function FinancialChart({ symbol, currency = "INR", dataStatus }: Financi
     fetch(`${API_BASE_URL}/api/v1/stocks/${symbol}/indicators?timeframe=${timeframe}`, { signal })
       .then((res) => (res.ok ? res.json() : null))
       .then((indData) => {
-        if (!controller.signal.aborted) setIndicators(indData?.indicators ?? null);
+        if (!controller.signal.aborted) {
+          setIndicators(indData?.indicators ?? null);
+          setIndicatorTimes(Array.isArray(indData?.timestamps) ? indData.timestamps : []);
+        }
       })
       .catch(() => {});
     return () => controller.abort();
@@ -74,12 +88,20 @@ export function FinancialChart({ symbol, currency = "INR", dataStatus }: Financi
   const chartColor = isPositive ? "#10B981" : "#EF4444";
 
   // Merge price data with indicators for rendering
-  const mergedData = data.map((pt, idx) => ({
-    ...pt,
-    sma20: indicators?.sma20?.[idx] ?? null,
-    rsi: indicators?.rsi14?.[idx] ?? null,
-    macdHist: indicators?.macd?.histogram?.[idx] ?? null,
-  }));
+  const timeIndex = new Map(indicatorTimes.map((stamp, index) => [stamp, index]));
+  const mergedData = data.map(pt => {
+    const index = timeIndex.get(pt.timestamp);
+    return {
+      ...pt,
+      sma20: index === undefined ? null : indicators?.sma20?.[index] ?? null,
+      rsi: index === undefined ? null : indicators?.rsi14?.[index] ?? null,
+      macdHist: index === undefined ? null : indicators?.macd?.histogram?.[index] ?? null,
+    };
+  });
+  const latestAligned = indicatorTimes.at(-1) === data.at(-1)?.timestamp && data.length > 0;
+  const metric = (value: number | null | undefined) => latestAligned && typeof value === "number" && Number.isFinite(value)
+    ? new Intl.NumberFormat("en-IN", { style: "currency", currency, maximumFractionDigits: 2 }).format(value)
+    : "Unavailable";
 
   return (
     <div className="w-full rounded-2xl bg-surface-card border border-border p-6 flex flex-col gap-6 shadow-xl">
@@ -137,7 +159,7 @@ export function FinancialChart({ symbol, currency = "INR", dataStatus }: Financi
       </div>
 
       {/* Primary Price Area Chart */}
-      <div className="w-full h-72 sm:h-80 relative">
+      <div className="min-w-0 w-full h-72 sm:h-80 relative overflow-hidden">
         {loading ? (
           <div className="w-full h-full flex items-center justify-center text-xs text-txt-muted animate-pulse">
             Loading chart data...
@@ -190,6 +212,13 @@ export function FinancialChart({ symbol, currency = "INR", dataStatus }: Financi
           </ResponsiveContainer>
         )}
       </div>
+
+      <dl aria-label="Research indicators" className="grid gap-4 border-t border-border pt-4 sm:grid-cols-3">
+        <div><dt className="text-xs text-txt-muted">ATR (14 bars)</dt><dd className="mt-1 text-sm font-numeric">{metric(indicators?.latest?.atr14)}</dd></div>
+        <div><dt className="text-xs text-txt-muted">Bollinger bands (20 bars)</dt><dd className="mt-1 text-sm font-numeric">{metric(indicators?.latest?.bollinger_lower)} / {metric(indicators?.latest?.bollinger_upper)}</dd></div>
+        <div><dt className="text-xs text-txt-muted">Session VWAP</dt><dd className="mt-1 text-sm font-numeric">{metric(indicators?.latest?.session_vwap)}</dd></div>
+      </dl>
+      <details className="text-xs text-txt-muted"><summary className="cursor-pointer">Indicator methodology</summary><p className="mt-2">{indicators?.methodology?.bollinger || "Bollinger calculation unavailable."} · {indicators?.methodology?.atr || "ATR calculation unavailable."}</p><p className="mt-2">{indicators?.methodology?.vwap || "Session VWAP requires verified intraday bars and volume."} Warmup values remain unavailable. These measures describe historical bars, not predicted returns.</p></details>
 
       {/* Optional RSI Indicator Sub-chart */}
       {showRsi && (
