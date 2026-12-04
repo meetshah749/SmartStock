@@ -15,7 +15,8 @@ class Wallet(BaseModel):
     user_id: Mapped[str] = mapped_column(
         String(36), ForeignKey("users.id", ondelete="CASCADE"), unique=True, nullable=False
     )
-    balance_paise: Mapped[int] = mapped_column(BigInteger, default=50000, nullable=False)  # ₹500.00
+    # Initial demo credit is explicit and ledgered by registration, never implicit.
+    balance_paise: Mapped[int] = mapped_column(BigInteger, default=0, nullable=False)
     currency: Mapped[str] = mapped_column(String(10), default="INR", nullable=False)
 
     user: Mapped["User"] = relationship("User", back_populates="wallet")

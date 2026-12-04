@@ -115,9 +115,9 @@ async def register(user_in: UserRegister, request: Request, db: AsyncSession) ->
     )
     db.add(verification)
 
-    access_token = create_access_token(subject=user.id)
     raw_refresh = create_refresh_token(subject=user.id)
     refresh_hash = hashlib.sha256(raw_refresh.encode()).hexdigest()
+    access_token = create_access_token(subject=user.id, session_id=refresh_hash)
 
     refresh_db = RefreshToken(
         user_id=user.id,
@@ -193,30 +193,14 @@ async def login(credentials: UserLogin, db: AsyncSession) -> Any:
     wallet_stmt = select(Wallet).where(Wallet.user_id == user.id)
     wallet_res = await db.execute(wallet_stmt)
     wallet = wallet_res.scalar_one_or_none()
-    if not wallet:
-        default_balance = settings.DEFAULT_VIRTUAL_BALANCE_PAISE
-        wallet = Wallet(
-            user_id=user.id,
-            balance_paise=default_balance,
-            currency="INR",
-        )
-        db.add(wallet)
-        await db.flush()
-        ledger_entry = WalletLedger(
-            wallet_id=wallet.id,
-            amount_paise=default_balance,
-            balance_before_paise=0,
-            balance_after_paise=default_balance,
-            transaction_type="DEMO_CREDIT",
-            reference_id=f"INITIAL_DEMO_CREDIT_{user.id[:8]}",
-        )
-        db.add(ledger_entry)
+    if wallet is None:
+        raise HTTPException(503, "Wallet unavailable; no substitute balance was used")
 
     balance_paise = wallet.balance_paise
 
-    access_token = create_access_token(subject=user.id)
     raw_refresh = create_refresh_token(subject=user.id)
     refresh_hash = hashlib.sha256(raw_refresh.encode()).hexdigest()
+    access_token = create_access_token(subject=user.id, session_id=refresh_hash)
 
     refresh_db = RefreshToken(
         user_id=user.id,
@@ -254,25 +238,8 @@ async def get_current_user_me(current_user: User, db: AsyncSession) -> Any:
     wallet_res = await db.execute(wallet_stmt)
     wallet = wallet_res.scalar_one_or_none()
 
-    if not wallet:
-        default_balance = settings.DEFAULT_VIRTUAL_BALANCE_PAISE
-        wallet = Wallet(
-            user_id=current_user.id,
-            balance_paise=default_balance,
-            currency="INR",
-        )
-        db.add(wallet)
-        await db.flush()
-        ledger_entry = WalletLedger(
-            wallet_id=wallet.id,
-            amount_paise=default_balance,
-            balance_before_paise=0,
-            balance_after_paise=default_balance,
-            transaction_type="DEMO_CREDIT",
-            reference_id=f"INITIAL_DEMO_CREDIT_{current_user.id[:8]}",
-        )
-        db.add(ledger_entry)
-        await db.commit()
+    if wallet is None:
+        raise HTTPException(503, "Wallet unavailable; no substitute balance was used")
 
     balance = wallet.balance_paise
 
@@ -321,9 +288,9 @@ async def refresh_token(req: RefreshTokenRequest, db: AsyncSession) -> Any:
             status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found or inactive"
         )
 
-    new_access = create_access_token(subject=user.id)
     new_raw_refresh = create_refresh_token(subject=user.id)
     new_hash = hashlib.sha256(new_raw_refresh.encode()).hexdigest()
+    new_access = create_access_token(subject=user.id, session_id=new_hash)
 
     new_token_db = RefreshToken(
         user_id=user.id,
@@ -331,11 +298,13 @@ async def refresh_token(req: RefreshTokenRequest, db: AsyncSession) -> Any:
         expires_at=datetime.now(timezone.utc) + timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS),
     )
     db.add(new_token_db)
-    await db.commit()
 
     wallet_res = await db.execute(select(Wallet).where(Wallet.user_id == user.id))
     wallet = wallet_res.scalar_one_or_none()
-    balance = wallet.balance_paise if wallet else 50000
+    if wallet is None:
+        raise HTTPException(503, "Wallet unavailable; no substitute balance was used")
+    balance = wallet.balance_paise
+    await db.commit()
 
     user_out = UserOut(
         id=user.id,

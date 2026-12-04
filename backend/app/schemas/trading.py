@@ -1,7 +1,7 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Optional
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class OrderCreate(BaseModel):
@@ -27,6 +27,16 @@ class OrderOut(BaseModel):
     is_virtual: bool
     created_at: datetime
 
+    @field_validator("created_at")
+    @classmethod
+    def utc_created_at(cls, value):
+        # SQLite strips timezone metadata; application timestamps are stored as UTC.
+        return (
+            value.replace(tzinfo=timezone.utc)
+            if value.tzinfo is None
+            else value.astimezone(timezone.utc)
+        )
+
 
 class HoldingOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -43,6 +53,9 @@ class HoldingOut(BaseModel):
     current_value_rupees: float
     unrealized_pnl_rupees: float
     unrealized_pnl_percent: float
+    source: str | None = None
+    data_status: str = "UNKNOWN"
+    quote_timestamp: str | None = None
 
 
 class PortfolioSummaryOut(BaseModel):
@@ -53,6 +66,7 @@ class PortfolioSummaryOut(BaseModel):
     realized_pnl_rupees: float
     wallet_balance_rupees: float
     holdings_count: int
+    valuation_status: str = "NO_HOLDINGS"
 
 
 class WalletLedgerOut(BaseModel):

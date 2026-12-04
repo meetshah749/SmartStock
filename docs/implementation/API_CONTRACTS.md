@@ -26,3 +26,17 @@ methodology and latest summaries. Warmup/missing values are null, status UNAVAIL
 Top-level timestamps align arrays to price bars, with source/status/adjustment metadata.
 Daily or unspecified bar intervals never qualify for session VWAP. Invalid closes
 return safe 503 rather than non-finite JSON or invented values.
+
+Financial integrity: buy/sell accept optional printable non-whitespace ASCII
+`Idempotency-Key` (1–100 chars), unique per user. Identical completed requests
+replay the same 201 order; changed side/symbol/quantity returns 409. Key and fill
+commit atomically; failed fills leave the key reusable. Legacy requests without
+keys remain supported. Apply the additive order-intent migration before deployment.
+Order timestamps normalize to UTC, including SQLite reloads.
+
+Wallet/valuation absence returns safe 503, never invented cash or purchase-price
+valuation. Holding responses add source/data_status/quote_timestamp; summary adds
+valuation_status. Auth access JWT sid references an owned active persisted refresh
+session; logout/reset/rotation revoke corresponding access. Old access tokens need
+refresh/re-login. Auth limit failures return 429/Retry-After; see integrity spec for
+quotas and current fixed-window/private-proxy assumptions.

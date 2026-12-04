@@ -37,7 +37,13 @@ def test_watchlist_upgrade_preserves_existing_rows_and_can_round_trip(tmp_path):
             row[0]
             for row in connection.execute("SELECT name FROM sqlite_master WHERE type='table'")
         }
-        assert {"instruments", "watchlists", "watchlist_items"} <= tables
+        assert {
+            "instruments",
+            "watchlists",
+            "watchlist_items",
+            "order_intents",
+            "auth_rate_buckets",
+        } <= tables
         assert connection.execute("SELECT value FROM acceptance_sentinel").fetchone() == (
             "preserved",
         )

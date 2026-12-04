@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.database.session import get_async_db
+from app.models.auth_tokens import RefreshToken
 from app.models.users import User
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl=f"{settings.API_V1_STR}/auth/login")
@@ -30,7 +31,9 @@ def get_password_hash(password: str) -> str:
     return hashed.decode("utf-8")
 
 
-def create_access_token(subject: str, expires_delta: Optional[timedelta] = None) -> str:
+def create_access_token(
+    subject: str, expires_delta: Optional[timedelta] = None, *, session_id: str | None = None
+) -> str:
     if expires_delta:
         expire = datetime.now(timezone.utc) + expires_delta
     else:
@@ -43,6 +46,7 @@ def create_access_token(subject: str, expires_delta: Optional[timedelta] = None)
         "exp": expire,
         "type": "access",
         "iat": datetime.now(timezone.utc),
+        "sid": session_id,
     }
     encoded_jwt = jwt.encode(to_encode, settings.SECRET_KEY, algorithm=ALGORITHM)
     return encoded_jwt
@@ -110,6 +114,27 @@ async def get_current_user(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="User not found",
+        )
+    session_id = payload.get("sid")
+    session = (
+        await db.scalar(
+            select(RefreshToken).where(
+                RefreshToken.user_id == user.id,
+                RefreshToken.token_hash == session_id,
+                RefreshToken.is_revoked == False,
+            )
+        )
+        if isinstance(session_id, str)
+        else None
+    )
+    expires = session.expires_at if session else None
+    if expires is not None and expires.tzinfo is None:
+        expires = expires.replace(tzinfo=timezone.utc)
+    if session is None or expires <= datetime.now(timezone.utc):
+        raise HTTPException(
+            401,
+            "Session expired or revoked; please log in again",
+            headers={"WWW-Authenticate": "Bearer"},
         )
     return user
 

@@ -39,7 +39,7 @@ interface AdminUser {
   is_verified: boolean;
   is_admin: boolean;
   created_at: string;
-  wallet_balance_rupees: number;
+  wallet_balance_rupees: number | null;
 }
 
 interface SystemOrder {
@@ -332,7 +332,7 @@ export default function AdminDashboardPage() {
                       </td>
 
                       <td className="px-4 py-3 font-bold font-numeric text-financial-profit">
-                        ₹{u.wallet_balance_rupees.toLocaleString("en-IN")}
+                        {u.wallet_balance_rupees === null ? "Unavailable" : `₹${u.wallet_balance_rupees.toLocaleString("en-IN")}`}
                       </td>
 
                       <td className="px-4 py-3 text-txt-muted text-[11px]">

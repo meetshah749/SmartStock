@@ -5,6 +5,8 @@ import { Wallet, ShieldCheck, ArrowDownLeft, ArrowUpRight, History, Download, Re
 import { useAuth } from "@/lib/auth-context";
 import { API_BASE_URL } from "@/lib/api-config";
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
+import { DataState } from "@/components/ui/DataState";
+import { downloadCsv } from "@/lib/csv";
 
 interface LedgerEntry {
   id: string;
@@ -23,17 +25,21 @@ function WalletContent() {
   const { user, accessToken } = useAuth();
   const [ledger, setLedger] = useState<LedgerEntry[]>([]);
   const [loading, setLoading] = useState(true);
+  const [balancePaise, setBalancePaise] = useState<number | null>(null);
+  const [error, setError] = useState(false);
 
   const fetchLedger = () => {
     if (!accessToken) return;
     setLoading(true);
 
-    fetch(`${API_BASE_URL}/api/v1/wallet/ledger`, {
-      headers: { Authorization: `Bearer ${accessToken}` },
-    })
-      .then((res) => (res.ok ? res.json() : []))
-      .then((data) => setLedger(data))
-      .catch(() => {})
+    Promise.all(["ledger", "balance"].map(path => fetch(`${API_BASE_URL}/api/v1/wallet/${path}`, {
+      headers: { Authorization: `Bearer ${accessToken}` }, signal: AbortSignal.timeout(15000),
+    }).then(res => { if (!res.ok) throw new Error("Wallet unavailable"); return res.json(); })))
+      .then(([entries, balance]) => {
+        if (!Array.isArray(entries) || !Number.isSafeInteger(balance.balance_paise)) throw new Error("Invalid wallet response");
+        setLedger(entries); setBalancePaise(balance.balance_paise); setError(false);
+      })
+      .catch(() => { setError(true); setBalancePaise(null); setLedger([]); })
       .finally(() => setLoading(false));
   };
 
@@ -46,7 +52,7 @@ function WalletContent() {
 
     const headers = ["Timestamp", "Transaction Type", "Amount (INR)", "Balance Before", "Balance After", "Reference ID"];
     const rows = ledger.map((e) => [
-      new Date(e.created_at).toLocaleString(),
+      new Date(e.created_at).toISOString(),
       e.transaction_type,
       e.amount_rupees,
       e.balance_before_rupees,
@@ -54,16 +60,11 @@ function WalletContent() {
       e.reference_id || "",
     ]);
 
-    const csvContent = "data:text/csv;charset=utf-8," + [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement("a");
-    link.setAttribute("href", encodedUri);
-    link.setAttribute("download", `SmartStock_Wallet_Ledger_${user?.id?.slice(0, 8) || "statement"}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    downloadCsv(`SmartStock_Wallet_Ledger_${user?.id?.slice(0, 8) || "statement"}.csv`, [headers, ...rows]);
   };
 
+  if (loading) return <DataState loading title="Loading wallet and ledger..." />;
+  if (error || balancePaise === null) return <DataState title="Wallet unavailable" description="The balance and ledger could not be loaded. No substitute balance is shown." onRetry={fetchLedger} />;
   return (
     <div className="space-y-8">
       
@@ -72,7 +73,7 @@ function WalletContent() {
         <div>
           <h1 className="text-3xl font-extrabold text-txt-primary tracking-tight">Virtual Wallet & Audit Ledger</h1>
           <p className="text-xs text-txt-muted mt-1">
-            Bank-grade precision virtual ledger. All credit and debit transactions are recorded in an immutable ledger.
+            Review recorded virtual credits and debits. All trades use simulated funds.
           </p>
         </div>
 
@@ -101,7 +102,7 @@ function WalletContent() {
             <Wallet className="w-5 h-5 text-financial-profit" />
           </div>
           <div className="text-3xl font-extrabold text-financial-profit">
-            ₹{user ? (user.wallet_balance_paise / 100).toLocaleString("en-IN") : "500"}
+            ₹{(balancePaise / 100).toLocaleString("en-IN")}
           </div>
           <span className="text-[11px] font-mono text-txt-muted">
             INR Virtual Demo Balance

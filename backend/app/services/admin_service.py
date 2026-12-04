@@ -55,7 +55,7 @@ async def list_all_users(skip: int, limit: int, admin: User, db: AsyncSession) -
         w_stmt = select(Wallet).where(Wallet.user_id == u.id)
         w_res = await db.execute(w_stmt)
         wallet = w_res.scalar_one_or_none()
-        balance_rupees = (wallet.balance_paise / 100.0) if wallet else 500.0
+        balance_rupees = (wallet.balance_paise / 100.0) if wallet else None
 
         out.append(
             AdminUserOut(

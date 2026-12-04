@@ -22,3 +22,11 @@ unavailable growth. ROE uses net income divided by average opening/closing posit
 equity, never just ending equity. Historical cutoffs exclude future publications
 and future restatements; conflicting equal-time revisions are rejected. Missing
 amounts remain null. These calculations do not establish source coverage or rights.
+
+Portfolio integrity correction: quote prices round to integer paise using decimal
+HALF_UP, then multiply by integer shares; totals and P&L differences are computed
+in integer paise before conversion. A missing wallet is unavailable, not initial
+demo credit. Registration is the only automatic initial-credit workflow. Missing,
+stale, invalid or non-INR valuation quotes fail explicitly; purchase costs never
+stand in for market value. Transaction idempotency records commit with the fill,
+wallet, ledger, holdings and cost-basis changes in one transaction.

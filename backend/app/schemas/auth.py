@@ -63,8 +63,8 @@ class UserOut(BaseModel):
     is_verified: bool
     is_admin: bool = False
     created_at: datetime
-    wallet_balance_paise: int = 50000
-    wallet_balance_rupees: float = 500.00
+    wallet_balance_paise: int
+    wallet_balance_rupees: float
 
 
 class TokenResponse(BaseModel):

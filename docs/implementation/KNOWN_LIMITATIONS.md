@@ -1,9 +1,19 @@
 # Known limitations
 
-Private local research is the only approved data use. No paid feed, public redistribution, live streaming, current licensed corporate-event feed, complete exchange breadth or verified historical ML dataset is approved. Upstox live acceptance is blocked without credentials/use review. Phases3-11 remain pending. Existing portfolio missing-quote fallback, idempotency and auth risks remain recorded in FEATURE_AUDIT.md.
+Private local research is the only approved data use. No paid feed, public redistribution, current licensed corporate-event feed, complete exchange breadth or verified historical ML dataset is activated. Upstox live acceptance is blocked without credentials. Phases 3–11 remain incomplete. FEATURE_AUDIT.md records historical findings; subsequent fixes are tracked below and in PROGRESS.md.
 
 Phase 3 is now partially implemented: indicators and research error handling have
 fixture-backed acceptance. Statements/shareholding/peer research remain pending.
 Daily Upstox corporate-action adjustment is unverified; do not use it to claim
 adjusted-return backtest or predictive performance. Session VWAP describes supplied
 intraday bars only; it does not establish complete intraday coverage.
+
+Integrity fixes remove purchase-price valuation, missing-wallet cash and automatic
+re-credit fallbacks. API clients now receive explicit unavailable responses.
+Order idempotency is optional for legacy API clients; clients must supply a stable
+key to obtain replay protection. The first implementation covers filled market
+simulation only, not pending/reserved/cancelled orders or configurable charges.
+Shared auth limits use fixed windows and server-observed client addresses; the
+current localhost proxy shares a bucket. Public deployment needs trusted proxy
+attribution and PostgreSQL concurrency acceptance. Legacy access tokens require
+refresh/login after session binding. LocalStorage XSS exposure remains.

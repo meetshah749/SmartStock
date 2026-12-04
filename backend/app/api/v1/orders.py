@@ -1,6 +1,6 @@
 from typing import Any, List
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Header, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.security import get_current_active_user
@@ -15,24 +15,30 @@ router = APIRouter(prefix="/orders", tags=["Virtual Trading Engine"])
 @router.post("/buy", response_model=OrderOut, status_code=status.HTTP_201_CREATED)
 async def buy_virtual_shares(
     order_in: OrderCreate,
+    idempotency_key: str | None = Header(
+        default=None, min_length=1, max_length=100, pattern=r"^[\x21-\x7e]+$"
+    ),
     current_user: User = Depends(get_current_active_user),
     db: AsyncSession = Depends(get_async_db),
 ) -> Any:
     # 1. Fetch current market quote
-    return await trading_service.buy_virtual_shares(
-        order_in=order_in, current_user=current_user, db=db
+    return await trading_service.execute_order(
+        "BUY", order_in=order_in, current_user=current_user, db=db, idempotency_key=idempotency_key
     )
 
 
 @router.post("/sell", response_model=OrderOut, status_code=status.HTTP_201_CREATED)
 async def sell_virtual_shares(
     order_in: OrderCreate,
+    idempotency_key: str | None = Header(
+        default=None, min_length=1, max_length=100, pattern=r"^[\x21-\x7e]+$"
+    ),
     current_user: User = Depends(get_current_active_user),
     db: AsyncSession = Depends(get_async_db),
 ) -> Any:
     # 1. Fetch quote
-    return await trading_service.sell_virtual_shares(
-        order_in=order_in, current_user=current_user, db=db
+    return await trading_service.execute_order(
+        "SELL", order_in=order_in, current_user=current_user, db=db, idempotency_key=idempotency_key
     )
 
 

@@ -5,11 +5,17 @@ test("register, research, simulated buy/sell and ledger reconcile through the re
 }, testInfo) => {
   test.setTimeout(60000);
   const errors: string[] = [];
+  const orderKeys = new Map<string, string>();
   page.on("pageerror", (error) => errors.push(error.message));
   // Exercise the actual Next proxy; its upstream is the disposable fixture API.
   page.on("request", request => {
     if (request.url().includes("/api/v1/"))
       expect(new URL(request.url()).origin).toBe("http://127.0.0.1:3100");
+    if (request.url().match(/\/orders\/(buy|sell)$/)) {
+      const key = request.headers()["idempotency-key"];
+      expect(key).toBeTruthy();
+      orderKeys.set(new URL(request.url()).pathname, key);
+    }
   });
   await page.goto("/register");
   await page
@@ -110,6 +116,12 @@ test("register, research, simulated buy/sell and ledger reconcile through the re
   expect(bought.is_virtual).toBe(true);
   expect(sold.is_virtual).toBe(true);
   expect(sold.total_amount_paise).toBe(bought.total_amount_paise);
+  const replay = await page.request.post("/api/v1/orders/buy", {
+    headers: { ...headers, "Idempotency-Key": orderKeys.get("/api/v1/orders/buy")! },
+    data: { symbol: "TATASTEEL", quantity: 2 },
+  });
+  expect(replay.status()).toBe(201);
+  expect((await replay.json()).id).toBe(bought.id);
   const balance = await page.request.get(
     "/api/v1/wallet/balance",
     { headers },
