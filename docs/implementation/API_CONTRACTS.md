@@ -79,3 +79,29 @@ All user-owned routes require active authentication; IDs are scoped to the user.
   adjusted-history constant-weight scenario. Empty/insufficient/unknown-adjustment
   states contain no invented risk estimates. Actual cash-flow-adjusted returns
   are not claimed. Methodology and date/benchmark coverage accompany metrics.
+
+## Phase 8 simulation accounting
+- GET/PUT `/orders/fees`: owned simulation schedule, integer flat_paise and basis_points,
+  monotonically increasing version. Default version 0 is free simulation. No actual
+  broker/statutory charges are inferred. Pending orders retain their frozen schedule.
+- Filled order responses add fee_paise, signed cash_delta_paise, canonical instrument_id,
+  frozen fee_schedule and provenance. Original notional total_amount_paise retains
+  its meaning. Legacy orders have null snapshots; their history is not rewritten.
+- GET/POST `/orders/limits`: newest 100 owned intents; create with symbol, exchange,
+  side BUY/SELL, integer quantity/limit_price_paise and printable client_key. Identical
+  user/key replay returns the same intent; changed intent is 409. Maximum 50 pending.
+- POST `/orders/limits/{id}/evaluate`: explicit single evaluation. PENDING remains
+  reserved when the observed price does not cross. Successful execution atomically
+  links one filled Order; terminal replays create no new execution. No partial fills
+  or unattended scheduling. Quote failure returns an error and preserves the intent.
+- POST `/orders/limits/{id}/cancel`: owned, idempotent cancellation of pending intents;
+  filled intents return 409. Another user's ID returns 404 on either action.
+- Wallet balance adds reserved_paise and available_paise. Reservations do not debit
+  the ledger; market orders and admin adjustments respect the same wallet lock.
+- GET/POST `/portfolio/snapshots`: newest 100 owned immutable equity observations,
+  maximum 1000 stored. Exact cash, reserved cash, positions, cost basis, equity and
+  realized P&L include source/status/timestamps. Failed valuation persists nothing.
+- Real executions/observations need sourced INR quotes, a valid NSE/BSE identity
+  and exchange timestamp within 15 minutes (maximum 60-second future tolerance).
+  Explicit benchmark fixtures are permitted only outside production and remain
+  DEVELOPMENT DATA. Unknown Yahoo timestamps cannot qualify as execution quotes.

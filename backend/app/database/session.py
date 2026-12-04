@@ -1,6 +1,7 @@
 from typing import AsyncGenerator
 
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from starlette.exceptions import HTTPException
 
 from app.core.config import settings
 from app.core.logging import logger
@@ -26,7 +27,11 @@ async def get_async_db() -> AsyncGenerator[AsyncSession, None]:
         try:
             yield session
         except Exception as e:
-            logger.error(f"Database session error: {str(e)}")
+            # Request validation and insufficient funds are expected rollbacks,
+            # not database faults. Do not log exception payloads containing user
+            # data, bound SQL values or Unicode unsupported by a host console.
+            if not isinstance(e, HTTPException):
+                logger.error("Database session aborted after %s", type(e).__name__)
             await session.rollback()
             raise
         finally:

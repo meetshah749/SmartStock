@@ -7,10 +7,12 @@ from fastapi import HTTPException, status
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.models.simulation import ExecutionSnapshot
 from app.models.trading import Holding, Order, OrderIntent, Portfolio, VirtualTrade
 from app.models.users import User
 from app.models.wallets import Wallet, WalletLedger
 from app.schemas.trading import OrderCreate, OrderOut
+from app.services import trading_policy as policy
 from app.services.market_data_service import get_market_provider
 
 market_provider = get_market_provider()
@@ -50,24 +52,36 @@ async def lock_wallet(db: AsyncSession, user_id: str) -> Wallet:
 
 
 async def buy_virtual_shares(
-    order_in: OrderCreate, current_user: User, db: AsyncSession, *, commit=True
+    order_in: OrderCreate,
+    current_user: User,
+    db: AsyncSession,
+    *,
+    commit=True,
+    quote_override=None,
+    schedule_override=None,
 ) -> Any:
-    quote = await market_provider.get_stock_quote(order_in.symbol)
+    quote = quote_override or await market_provider.get_stock_quote(order_in.symbol)
     if not quote:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Stock '{order_in.symbol}' not available for trading",
         )
 
+    policy.validate_execution_quote(quote, order_in.symbol)
+    quote = dict(quote, symbol=policy.trading_symbol(quote))
     exec_price_paise = execution_price_paise(quote)
     total_amount_paise = exec_price_paise * order_in.quantity
 
     # 2. Lock & fetch user's wallet
     wallet = await lock_wallet(db, current_user.id)
+    schedule = schedule_override or await policy.fee_schedule(db, current_user.id)
+    fee = policy.fee_paise(total_amount_paise, schedule)
+    debit = total_amount_paise + fee
+    available = wallet.balance_paise - await policy.reserved_cash(db, current_user.id)
 
-    if not wallet or wallet.balance_paise < total_amount_paise:
-        avail_rupees = (wallet.balance_paise / 100.0) if wallet else 0.0
-        req_rupees = total_amount_paise / 100.0
+    if available < debit:
+        avail_rupees = available / 100.0
+        req_rupees = debit / 100.0
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=f"Insufficient virtual wallet balance. Required: ₹{req_rupees:.2f}, Available: ₹{avail_rupees:.2f}",
@@ -75,12 +89,12 @@ async def buy_virtual_shares(
 
     # 3. Deduct wallet balance & create ledger entry
     balance_before = wallet.balance_paise
-    wallet.balance_paise -= total_amount_paise
+    wallet.balance_paise -= debit
     balance_after = wallet.balance_paise
 
     ledger_entry = WalletLedger(
         wallet_id=wallet.id,
-        amount_paise=-total_amount_paise,
+        amount_paise=-debit,
         balance_before_paise=balance_before,
         balance_after_paise=balance_after,
         transaction_type="VIRTUAL_BUY",
@@ -97,7 +111,7 @@ async def buy_virtual_shares(
         db.add(portfolio)
         await db.flush()
 
-    portfolio.total_invested_paise += total_amount_paise
+    portfolio.total_invested_paise += debit
 
     # 5. Update or create Holding position
     hold_stmt = select(Holding).where(
@@ -109,18 +123,18 @@ async def buy_virtual_shares(
 
     if holding:
         new_qty = holding.quantity + order_in.quantity
-        new_total_invested = holding.total_invested_paise + total_amount_paise
+        new_total_invested = holding.total_invested_paise + debit
         holding.quantity = new_qty
         holding.total_invested_paise = new_total_invested
-        holding.avg_buy_price_paise = int(round(new_total_invested / new_qty))
+        holding.avg_buy_price_paise = (2 * new_total_invested + new_qty) // (2 * new_qty)
     else:
         holding = Holding(
             portfolio_id=portfolio.id,
             symbol=quote["symbol"],
             company_name=quote["company_name"],
             quantity=order_in.quantity,
-            avg_buy_price_paise=exec_price_paise,
-            total_invested_paise=total_amount_paise,
+            avg_buy_price_paise=(2 * debit + order_in.quantity) // (2 * order_in.quantity),
+            total_invested_paise=debit,
         )
         db.add(holding)
 
@@ -148,6 +162,7 @@ async def buy_virtual_shares(
         realized_pnl_paise=0,
     )
     db.add(trade)
+    snapshot = await policy.execution_snapshot(db, order, quote, schedule, fee, -debit)
 
     if commit:
         await db.commit()
@@ -155,34 +170,34 @@ async def buy_virtual_shares(
     else:
         await db.flush()
 
-    return OrderOut(
-        id=order.id,
-        symbol=order.symbol,
-        company_name=order.company_name,
-        order_type=order.order_type,
-        quantity=order.quantity,
-        execution_price_paise=order.execution_price_paise,
-        execution_price_rupees=order.execution_price_paise / 100.0,
-        total_amount_paise=order.total_amount_paise,
-        total_amount_rupees=order.total_amount_paise / 100.0,
-        status=order.status,
-        is_virtual=order.is_virtual,
-        created_at=order.created_at,
-    )
+    return serialize_order(order, snapshot)
 
 
 async def sell_virtual_shares(
-    order_in: OrderCreate, current_user: User, db: AsyncSession, *, commit=True
+    order_in: OrderCreate,
+    current_user: User,
+    db: AsyncSession,
+    *,
+    commit=True,
+    quote_override=None,
+    schedule_override=None,
 ) -> Any:
-    quote = await market_provider.get_stock_quote(order_in.symbol)
+    quote = quote_override or await market_provider.get_stock_quote(order_in.symbol)
     if not quote:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail=f"Stock '{order_in.symbol}' not found"
         )
 
+    policy.validate_execution_quote(quote, order_in.symbol)
+    quote = dict(quote, symbol=policy.trading_symbol(quote))
     exec_price_paise = execution_price_paise(quote)
     total_proceeds_paise = exec_price_paise * order_in.quantity
     wallet = await lock_wallet(db, current_user.id)
+    schedule = schedule_override or await policy.fee_schedule(db, current_user.id)
+    fee = policy.fee_paise(total_proceeds_paise, schedule)
+    proceeds = total_proceeds_paise - fee
+    if proceeds < 0:
+        raise HTTPException(400, "Simulation charges exceed the sale proceeds")
 
     # 2. Fetch User Portfolio & Holding
     port_stmt = select(Portfolio).where(Portfolio.user_id == current_user.id)
@@ -202,8 +217,9 @@ async def sell_virtual_shares(
     hold_res = await db.execute(hold_stmt)
     holding = hold_res.scalar_one_or_none()
 
-    if not holding or holding.quantity < order_in.quantity:
-        avail_qty = holding.quantity if holding else 0
+    reserved = await policy.reserved_shares(db, current_user.id, quote["symbol"])
+    if not holding or holding.quantity - reserved < order_in.quantity:
+        avail_qty = holding.quantity - reserved if holding else 0
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=f"Insufficient holdings to sell. Requested: {order_in.quantity}, Available: {avail_qty}",
@@ -213,7 +229,7 @@ async def sell_virtual_shares(
     # Allocate from the exact remaining cost; rounded average prices can leave
     # stranded paise or overstate P&L after a complete liquidation.
     cost_basis_paise = (holding.total_invested_paise * order_in.quantity) // holding.quantity
-    realized_pnl_paise = total_proceeds_paise - cost_basis_paise
+    realized_pnl_paise = proceeds - cost_basis_paise
 
     portfolio.realized_pnl_paise += realized_pnl_paise
     portfolio.total_invested_paise = max(0, portfolio.total_invested_paise - cost_basis_paise)
@@ -224,16 +240,18 @@ async def sell_virtual_shares(
     else:
         holding.quantity -= order_in.quantity
         holding.total_invested_paise -= cost_basis_paise
-        holding.avg_buy_price_paise = int(round(holding.total_invested_paise / holding.quantity))
+        holding.avg_buy_price_paise = (2 * holding.total_invested_paise + holding.quantity) // (
+            2 * holding.quantity
+        )
 
     # 4. Credit Wallet & Ledger
     balance_before = wallet.balance_paise
-    wallet.balance_paise += total_proceeds_paise
+    wallet.balance_paise += proceeds
     balance_after = wallet.balance_paise
 
     ledger_entry = WalletLedger(
         wallet_id=wallet.id,
-        amount_paise=total_proceeds_paise,
+        amount_paise=proceeds,
         balance_before_paise=balance_before,
         balance_after_paise=balance_after,
         transaction_type="VIRTUAL_SELL",
@@ -265,6 +283,7 @@ async def sell_virtual_shares(
         realized_pnl_paise=realized_pnl_paise,
     )
     db.add(trade)
+    snapshot = await policy.execution_snapshot(db, order, quote, schedule, fee, proceeds)
 
     if commit:
         await db.commit()
@@ -272,44 +291,18 @@ async def sell_virtual_shares(
     else:
         await db.flush()
 
-    return OrderOut(
-        id=order.id,
-        symbol=order.symbol,
-        company_name=order.company_name,
-        order_type=order.order_type,
-        quantity=order.quantity,
-        execution_price_paise=order.execution_price_paise,
-        execution_price_rupees=order.execution_price_paise / 100.0,
-        total_amount_paise=order.total_amount_paise,
-        total_amount_rupees=order.total_amount_paise / 100.0,
-        status=order.status,
-        is_virtual=order.is_virtual,
-        created_at=order.created_at,
-    )
+    return serialize_order(order, snapshot)
 
 
 async def list_user_orders(current_user: User, db: AsyncSession) -> Any:
-    stmt = select(Order).where(Order.user_id == current_user.id).order_by(Order.created_at.desc())
+    stmt = (
+        select(Order, ExecutionSnapshot)
+        .outerjoin(ExecutionSnapshot, ExecutionSnapshot.order_id == Order.id)
+        .where(Order.user_id == current_user.id)
+        .order_by(Order.created_at.desc())
+    )
     res = await db.execute(stmt)
-    orders = res.scalars().all()
-
-    return [
-        OrderOut(
-            id=o.id,
-            symbol=o.symbol,
-            company_name=o.company_name,
-            order_type=o.order_type,
-            quantity=o.quantity,
-            execution_price_paise=o.execution_price_paise,
-            execution_price_rupees=o.execution_price_paise / 100.0,
-            total_amount_paise=o.total_amount_paise,
-            total_amount_rupees=o.total_amount_paise / 100.0,
-            status=o.status,
-            is_virtual=o.is_virtual,
-            created_at=o.created_at,
-        )
-        for o in orders
-    ]
+    return [serialize_order(order, snapshot) for order, snapshot in res.all()]
 
 
 async def execute_order(side, order_in, current_user, db, idempotency_key=None):
@@ -332,7 +325,10 @@ async def execute_order(side, order_in, current_user, db, idempotency_key=None):
             raise HTTPException(
                 503, "The original order is unavailable; do not submit a new intent"
             )
-        return serialize_order(order)
+        snapshot = await db.scalar(
+            select(ExecutionSnapshot).where(ExecutionSnapshot.order_id == order.id)
+        )
+        return serialize_order(order, snapshot)
     result = await execute(order_in, current_user, db, commit=False)
     db.add(
         OrderIntent(
@@ -348,7 +344,7 @@ async def execute_order(side, order_in, current_user, db, idempotency_key=None):
     return result
 
 
-def serialize_order(order):
+def serialize_order(order, snapshot=None):
     return OrderOut(
         id=order.id,
         symbol=order.symbol,
@@ -362,4 +358,5 @@ def serialize_order(order):
         status=order.status,
         is_virtual=order.is_virtual,
         created_at=order.created_at,
+        **policy.snapshot_fields(snapshot),
     )

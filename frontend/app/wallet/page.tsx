@@ -26,6 +26,8 @@ function WalletContent() {
   const [ledger, setLedger] = useState<LedgerEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [balancePaise, setBalancePaise] = useState<number | null>(null);
+  const [reservedPaise, setReservedPaise] = useState<number | null>(null);
+  const [availablePaise, setAvailablePaise] = useState<number | null>(null);
   const [error, setError] = useState(false);
 
   const fetchLedger = () => {
@@ -36,8 +38,9 @@ function WalletContent() {
       headers: { Authorization: `Bearer ${accessToken}` }, signal: AbortSignal.timeout(15000),
     }).then(res => { if (!res.ok) throw new Error("Wallet unavailable"); return res.json(); })))
       .then(([entries, balance]) => {
-        if (!Array.isArray(entries) || !Number.isSafeInteger(balance.balance_paise)) throw new Error("Invalid wallet response");
+        if (!Array.isArray(entries) || !Number.isSafeInteger(balance.balance_paise) || !Number.isSafeInteger(balance.reserved_paise) || !Number.isSafeInteger(balance.available_paise) || balance.balance_paise - balance.reserved_paise !== balance.available_paise) throw new Error("Invalid wallet response");
         setLedger(entries); setBalancePaise(balance.balance_paise); setError(false);
+        setReservedPaise(balance.reserved_paise); setAvailablePaise(balance.available_paise);
       })
       .catch(() => { setError(true); setBalancePaise(null); setLedger([]); })
       .finally(() => setLoading(false));
@@ -64,7 +67,7 @@ function WalletContent() {
   };
 
   if (loading) return <DataState loading title="Loading wallet and ledger..." />;
-  if (error || balancePaise === null) return <DataState title="Wallet unavailable" description="The balance and ledger could not be loaded. No substitute balance is shown." onRetry={fetchLedger} />;
+  if (error || balancePaise === null || availablePaise === null || reservedPaise === null) return <DataState title="Wallet unavailable" description="The balance and ledger could not be loaded. No substitute balance is shown." onRetry={fetchLedger} />;
   return (
     <div className="space-y-8">
       
@@ -102,10 +105,10 @@ function WalletContent() {
             <Wallet className="w-5 h-5 text-financial-profit" />
           </div>
           <div className="text-3xl font-extrabold text-financial-profit">
-            ₹{(balancePaise / 100).toLocaleString("en-IN")}
+            ₹{(availablePaise / 100).toLocaleString("en-IN")}
           </div>
           <span className="text-[11px] font-mono text-txt-muted">
-            INR Virtual Demo Balance
+            Total ₹{(balancePaise / 100).toFixed(2)} · Reserved ₹{(reservedPaise / 100).toFixed(2)}
           </span>
         </div>
 

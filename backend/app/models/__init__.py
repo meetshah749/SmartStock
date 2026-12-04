@@ -19,6 +19,12 @@ from app.models.research import (
     SavedScreen,
     StatementSnapshot,
 )
+from app.models.simulation import (
+    EquitySnapshot,
+    ExecutionSnapshot,
+    LimitIntent,
+    SimulationFeeSchedule,
+)
 from app.models.trading import (
     Holding,
     Order,
@@ -31,6 +37,10 @@ from app.models.wallets import Wallet, WalletLedger
 from app.models.watchlists import Instrument, Watchlist, WatchlistItem
 
 __all__ = [
+    "EquitySnapshot",
+    "ExecutionSnapshot",
+    "LimitIntent",
+    "SimulationFeeSchedule",
     "StatementSnapshot",
     "NewsArticle",
     "ArticleInstrument",

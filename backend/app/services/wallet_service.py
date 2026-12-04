@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.users import User
 from app.models.wallets import Wallet, WalletLedger
 from app.schemas.trading import WalletLedgerOut
+from app.services.trading_policy import reserved_cash
 
 
 async def get_wallet_balance(current_user: User, db: AsyncSession) -> Any:
@@ -19,12 +20,15 @@ async def get_wallet_balance(current_user: User, db: AsyncSession) -> Any:
     if wallet is None:
         raise HTTPException(503, "Wallet unavailable; no substitute balance was used")
     balance_paise = wallet.balance_paise
+    reserved = await reserved_cash(db, current_user.id)
 
     return {
         "user_id": current_user.id,
         "balance_paise": balance_paise,
         "balance_rupees": round(balance_paise / 100.0, 2),
         "currency": wallet.currency,
+        "reserved_paise": reserved,
+        "available_paise": balance_paise - reserved,
     }
 
 

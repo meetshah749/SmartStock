@@ -58,3 +58,9 @@ labels CC BY-NC-SA 4.0 (see MODEL_SELECTION.md). Real news evaluation is pending
 Prediction and risk pipelines require explicitly adjusted daily data. Upstox's
 unverified action adjustment is not silently accepted for these analytics. Fixture
 models cannot be served; fixture/stale quotes cannot establish alert/risk results.
+
+Phase 8 execution policy requires an INR NSE/BSE quote with explicit source/status
+and exchange timestamp within 15 minutes. Missing Yahoo exchange timestamps and
+unverified-delay snapshots do not establish an executable quote. Development fixtures
+remain an explicit nonproduction simulation exception and are frozen as DEVELOPMENT
+DATA on executions and equity observations. No additional data provider is activated.

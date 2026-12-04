@@ -1,5 +1,6 @@
 """Admin application workflows; HTTP dependency wiring lives in api/v1."""
 
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
 from fastapi import HTTPException
@@ -10,6 +11,8 @@ from app.models.trading import Order
 from app.models.users import User
 from app.models.wallets import Wallet, WalletLedger
 from app.schemas.admin import AdminUserOut, SystemAnalyticsOut, SystemOrderOut, WalletAdjustRequest
+from app.services.trading_policy import reserved_cash
+from app.services.trading_service import lock_wallet
 
 
 async def get_system_analytics(admin: User, db: AsyncSession) -> Any:
@@ -114,15 +117,15 @@ async def adjust_user_wallet_balance(
     user_id: str, payload: WalletAdjustRequest, admin: User, db: AsyncSession
 ) -> Any:
     """Adjust or set demo wallet balance in Rupees for a specified user."""
-    stmt = select(Wallet).where(Wallet.user_id == user_id)
-    res = await db.execute(stmt)
-    wallet = res.scalar_one_or_none()
+    wallet = await lock_wallet(db, user_id)
 
     if not wallet:
         raise HTTPException(status_code=404, detail="User wallet not found")
 
     before_paise = wallet.balance_paise
-    amount_paise = int(round(payload.amount_rupees * 100))
+    amount_paise = int(
+        (Decimal(str(payload.amount_rupees)) * 100).quantize(Decimal("1"), rounding=ROUND_HALF_UP)
+    )
 
     if payload.mode == "add":
         new_paise = before_paise + amount_paise
@@ -131,6 +134,11 @@ async def adjust_user_wallet_balance(
 
     if new_paise < 0:
         raise HTTPException(status_code=400, detail="Wallet balance cannot be set below ₹0.")
+
+    if new_paise < await reserved_cash(db, user_id):
+        raise HTTPException(
+            409, "Cancel pending buy intents before reducing cash below its reserved amount"
+        )
 
     wallet.balance_paise = new_paise
 

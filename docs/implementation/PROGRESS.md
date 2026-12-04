@@ -227,3 +227,42 @@ access, covering all 134 collected tests across the runs. Production build/type
 check and Ruff/format pass; lint remains 0 errors/14 existing warnings.
 Phase completion and external data/model/PostgreSQL acceptance remain separate.
 Complete Playwright rerun: 42/42 passed in Chromium and Firefox (2.2 minutes).
+
+## Phase 8 virtual accounting and order lifecycle - 4 December 2026
+PR #10 merged into main at c2c1efd after both GitHub checks passed. This integrates
+all missing code from the closed parent PRs. Local main was advanced to the same
+remote commit. New branch modernization/phase-8-virtual-trading builds on that main.
+Spec: specs/PHASE_8.md, written before implementation.
+
+Implemented owned versioned simulation fee schedules, exact HALF_UP charges,
+buy-fee cost basis/net sell realization, immutable execution fee/provenance records,
+canonical IDs for new fills, and separate limit intents with frozen fee schedules.
+Wallet locks serialize reservations, market fills, explicit limit evaluation,
+cancellation and admin adjustments. Cash/share reservations prevent overspending
+and overselling. Terminal retries do not re-execute; client keys survive ambiguous
+responses. Cancellation does not move cash or ledger entries. Market/limit quotes
+must match the instrument and meet source/currency/freshness policy; explicit
+nonproduction fixtures remain DEVELOPMENT DATA. Legacy order records are preserved.
+
+Portfolio exposes the order book, schedule controls, intent lifecycle, recorded
+execution sources/charges and immutable equity observations. Wallet and trade
+dialog now display cash after reservations; dialog also loads estimated charges.
+No true historical account-return calculation or unattended worker is claimed.
+Expected HTTP rollbacks no longer log financial request payloads as database faults.
+One additive migration e6b8a2531c55 adds four tables; no user DB was migrated/reset.
+
+Validation: complete combined backend/ML suite 147 passed, one existing Starlette
+warning, 346.25s. Includes migration upgrade/downgrade/sentinel preservation/schema
+comparison, exact fee and liquidation checks, concurrent reservations/evaluations/
+cancel races, ownership, stale/mismatched quotes and failed snapshot atomicity.
+Complete Chromium/Firefox suite: 44 passed. After the final reservation-aware Wallet
+correction, four targeted real-proxy tests passed (both browsers, 39.1s), including
+ambiguous-response replay, cancel/fill, Wallet reservation display and fee-inclusive
+equity/full liquidation. Build/type/Ruff/format pass; lint 0 errors/14 existing
+warnings. Mobile order-book captures in both themes opened and inspected.
+
+New tables/records do not migrate legacy holdings into canonical foreign keys.
+Live Upstox, adjusted data/models, SMTP and PostgreSQL concurrency remain separate
+acceptance gaps. Remaining Phase 3-7 breadth/performance/model-promotion work and
+Phases 9-11 are unfinished. Merge this batch only after its GitHub checks pass;
+continue subsequent work from integrated main and inspect actual remote PR state.

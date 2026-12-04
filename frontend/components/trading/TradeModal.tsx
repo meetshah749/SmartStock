@@ -4,6 +4,7 @@ import React, { useEffect, useId, useRef, useState } from "react";
 import { X, Wallet, ShieldCheck, AlertCircle, CheckCircle2, ArrowRight } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { API_BASE_URL } from "@/lib/api-config";
+import { researchRequest } from "@/lib/research-api";
 
 interface TradeModalProps {
   symbol: string;
@@ -28,6 +29,8 @@ export function TradeModal({
   const [quantity, setQuantity] = useState(1);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [fees, setFees] = useState<{ flat_paise: number; basis_points: number } | null>(null);
+  const [availableCash, setAvailableCash] = useState<number | null>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const intentRef = useRef<{ fingerprint: string; key: string } | null>(null);
   const quantityId = useId();
@@ -44,11 +47,24 @@ export function TradeModal({
     };
   }, []);
 
+  useEffect(() => {
+    if (!accessToken) return;
+    const controller = new AbortController();
+    Promise.all([
+      researchRequest<{ flat_paise: number; basis_points: number }>("/orders/fees", accessToken, "GET", undefined, controller.signal),
+      researchRequest<{ available_paise: number }>("/wallet/balance", accessToken, "GET", undefined, controller.signal),
+    ]).then(([schedule, wallet]) => {
+      if (!controller.signal.aborted) { setFees(schedule); setAvailableCash(wallet.available_paise); }
+    }).catch(() => { if (!controller.signal.aborted) setError("Charges or available cash could not be loaded. Close and reopen this order to retry."); });
+    return () => controller.abort();
+  }, [accessToken]);
+
   const execPricePaise = Math.round(price * 100);
   const totalAmountRupees = price * quantity;
   const totalAmountPaise = execPricePaise * quantity;
 
-  const availablePaise = user?.wallet_balance_paise ?? 0;
+  const estimatedFee = fees ? fees.flat_paise + Math.floor((totalAmountPaise * fees.basis_points + 5000) / 10000) : null;
+  const availablePaise = availableCash;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -133,7 +149,7 @@ export function TradeModal({
             <span>Available Balance:</span>
           </div>
           <span className="font-bold text-financial-profit">
-            ₹{(availablePaise / 100).toFixed(2)}
+            {availablePaise == null ? "Loading..." : `₹${(availablePaise / 100).toFixed(2)}`}
           </span>
         </div>
 
@@ -175,6 +191,7 @@ export function TradeModal({
               <span>Paise Accounting:</span>
               <span>{totalAmountPaise.toLocaleString()} Paise</span>
             </div>
+            <p className="text-xs text-txt-muted">Estimated simulation charges: {estimatedFee == null ? "Loading..." : `₹${(estimatedFee / 100).toFixed(2)}`}. Final quote and charges are recorded with the fill.</p>
           </div>
 
           {/* Legal Compliance Banner */}
@@ -185,7 +202,7 @@ export function TradeModal({
 
           <button
             type="submit"
-            disabled={submitting}
+            disabled={submitting || fees === null || availableCash === null}
             className={`w-full py-3 rounded-xl text-white font-extrabold text-sm shadow-lg flex items-center justify-center gap-2 transition-all disabled:opacity-50 ${
               orderType === "buy"
                 ? "bg-financial-profit hover:bg-financial-profitLight shadow-financial-profit/25"

@@ -155,3 +155,16 @@ errors. All 5 tests in the affected migration/model files passed with full acces
 covering the complete 134-test collection across these runs. Build/type/Ruff pass;
 lint 0 errors/14 existing warnings. Real feed/model/SMTP/PostgreSQL remain unverified.
 Complete resumed browser run: 42/42 passed in Chromium and Firefox (2.2 minutes).
+
+## Phase 8 gate
+Combined backend/ML: 147 passed, one existing Starlette/httpx warning, 346.25s.
+New cases independently check fee HALF_UP/large integers, frozen fees/idempotent
+replays, exact liquidation, reserved cash/shares, competing placements, concurrent
+fill/cancel, ownership, source age/identity failure and snapshot atomicity. Real
+Alembic round trip/schema comparison preserves the disposable sentinel. No existing
+development DB was migrated or reset; PostgreSQL is still not verified.
+Playwright: 44/44 Chromium/Firefox passed. Final Wallet reservation display and
+expected-error logging corrections followed by fresh build and 4/4 targeted real
+proxy journeys in both browsers (39.1s). This is a full run followed by focused
+correction verification, not another complete 44-test rerun. Build/type/Ruff/format
+pass; lint 0 errors/14 existing warnings. Both mobile order-book themes inspected.

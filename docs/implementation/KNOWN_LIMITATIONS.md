@@ -41,3 +41,13 @@ Playwright and the complete 42-test Chromium/Firefox suite passes, including sou
 workspace imports, screens, alerts and empty risk via the real proxy. New risk
 metrics still lack live adjusted-source acceptance. No model/SMTP/PostgreSQL or
 broader phase completeness claim follows from the browser fixtures.
+
+Phase 8 now implements user-defined simulation charges, frozen execution records,
+canonical IDs on new executions/intents, cash/share reservations, explicit limit
+evaluation/cancellation and immutable equity observations. Legacy holdings and
+orders retain symbol storage; a full canonical migration has not been performed.
+No scheduler, market-hours queue, partial fills or broker routing exists. Charges
+are user-defined educational assumptions, not Indian tax/broker fee accuracy.
+Real quote execution now requires timestamps within 15 minutes; Yahoo's unknown
+exchange timestamp remains unavailable for trading. Equity observations are not
+cash-flow-adjusted actual performance. PostgreSQL concurrency/live acceptance remain.

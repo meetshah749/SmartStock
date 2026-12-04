@@ -9,6 +9,13 @@ origin/main via a content-conflict-free merge. Integrate #10 with a merge commit
 after current checks pass, preserving all earlier commits. Later work starts from
 the integrated main. Do not try to merge the already-closed parent PRs again.
 
+Executed: #10 merged into main as c2c1efd after backend/frontend CI success. The
+old dependency chain is resolved. Phase 8 continuation is on
+modernization/phase-8-virtual-trading, based on that integrated main, with local
+147-test accounting/ML and 44-test browser acceptance plus 4 final browser rechecks.
+Merge its PR with a merge commit after current CI passes. Later work starts from
+updated main; no re-merging of the historical stack is needed.
+
 1. [PR #7](https://github.com/meetshah749/SmartStock/pull/7): integrate the Phase 1
    foundation into `main`. PR #4 was merged into the audit branch **after** #3 merged
    audit into main, so main still lacks that foundation. #7 bridges this gap.

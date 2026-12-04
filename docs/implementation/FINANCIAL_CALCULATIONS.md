@@ -50,3 +50,15 @@ losses, floored at zero; CVaR is that tail's mean. Benchmark beta/correlation us
 exactly matching one-session intervals; unavailable benchmark leaves these null.
 Period ROE uses matching opening/closing equity snapshots and the income period's
 net income, without annualizing a quarter or substituting ending equity alone.
+
+Phase 8 simulation charges: `flat_paise + floor((notional_paise * basis_points +
+5000) / 10000)`, using integers throughout. Buy ledger/cost basis includes charges;
+sell ledger and realized P&L use net proceeds. Charges exceeding sale proceeds block
+the fill. Rounded average buy price is a display value using integer HALF_UP; exact
+remaining cost basis still controls partial sales and complete liquidation.
+Buy limits reserve limit notional plus frozen charges; sell limits reserve owned
+quantity. Actual fills release that intent's reservation and apply the observed
+crossing quote atomically; price improvement returns unused capacity. Reservations
+are included in cash/net worth and excluded from spendable cash. Cancellation has
+no cash ledger entry. Equity observations include reserved cash once; they do not
+reconstruct daily returns, deposits, withdrawals or a cash-flow-adjusted account curve.

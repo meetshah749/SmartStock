@@ -42,3 +42,10 @@ Current implementation scope and test evidence are tracked in PROGRESS.md.
   benchmark fixture substitution is used.
 - Apply additive Alembic revision d5a7f1420b44 after its parents before deployment.
   No agent migration/reset has been run against the existing development database.
+
+Phase 8 adds revision e6b8a2531c55 after d5a7f1420b44 for simulation schedules,
+execution snapshots, limit intents and equity observations. Apply reviewed migrations
+before deployment; the existing development database has not been migrated/reset.
+Simulation charges are configured per account in Portfolio, default free. Limit
+evaluation is manual from Portfolio; no scheduler or broker token is required for
+fixture acceptance. Real fills require an eligible exchange-timestamped source.
