@@ -14,8 +14,8 @@ from app.integrations.market_data.async_cache import AsyncTTLCache
 from app.integrations.market_data.base import BaseMarketDataProvider
 from app.integrations.market_data.errors import ProviderUnavailable
 from app.integrations.market_data.validation import number, timestamp, validate_candle
-from app.market.symbols import INDICES_CATALOG, normalize_symbol
 from app.market.equity_universe import INDIAN_EQUITY_UNIVERSE
+from app.market.symbols import INDICES_CATALOG, normalize_symbol
 
 MASTER_URL = "https://assets.upstox.com/market-quote/instruments/exchange/complete.json.gz"
 
