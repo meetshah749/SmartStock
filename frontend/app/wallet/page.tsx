@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { Wallet, ShieldCheck, ArrowDownLeft, ArrowUpRight, History, Download, RefreshCw } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, History, Download, RefreshCw } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { API_BASE_URL } from "@/lib/api-config";
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
@@ -20,6 +20,8 @@ interface LedgerEntry {
   reference_id?: string;
   created_at: string;
 }
+
+const rupees = (paise: number) => (paise / 100).toLocaleString("en-IN", {style:"currency",currency:"INR"});
 
 function WalletContent() {
   const { user, accessToken } = useAuth();
@@ -74,7 +76,7 @@ function WalletContent() {
       {/* Header Banner */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-extrabold text-txt-primary tracking-tight">Virtual Wallet & Audit Ledger</h1>
+          <h1 className="page-heading">Cash & activity</h1>
           <p className="text-xs text-txt-muted mt-1">
             Review recorded virtual credits and debits. All trades use simulated funds.
           </p>
@@ -89,51 +91,24 @@ function WalletContent() {
           </button>
           <button
             onClick={exportCSV}
-            className="px-4 py-2 rounded-xl bg-brand-primary text-white text-xs font-bold flex items-center gap-2 shadow-md shadow-brand-primary/20"
+            className="px-4 py-2 rounded-xl bg-brand-primary text-white text-xs font-bold flex items-center gap-2 "
           >
             <Download className="w-3.5 h-3.5" /> Export Statement (CSV)
           </button>
         </div>
       </div>
 
-      {/* Wallet Balance Summary Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 font-numeric">
-        
-        <div className="p-6 rounded-2xl bg-surface-card border border-border flex flex-col gap-1 shadow-lg">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-txt-muted uppercase">Available Demo Cash</span>
-            <Wallet className="w-5 h-5 text-financial-profit" />
-          </div>
-          <div className="text-3xl font-extrabold text-financial-profit">
-            ₹{(availablePaise / 100).toLocaleString("en-IN")}
-          </div>
-          <span className="text-[11px] font-mono text-txt-muted">
-            Total ₹{(balancePaise / 100).toFixed(2)} · Reserved ₹{(reservedPaise / 100).toFixed(2)}
-          </span>
+      <section className="workspace-panel p-5 sm:p-6" aria-label="Virtual cash summary">
+        <p className="eyebrow">Virtual funds only</p>
+        <div className="mt-3 flex flex-wrap items-end justify-between gap-5">
+          <div><h2 className="text-xs text-txt-muted">Available Demo Cash</h2><p className="financial-value">{(availablePaise / 100).toLocaleString("en-IN", {style:"currency",currency:"INR"})}</p><p className="mt-1 text-xs text-txt-muted">Total {rupees(balancePaise)} · Reserved {rupees(reservedPaise)}</p></div>
+          <p className="text-sm text-txt-secondary">{ledger.length} recorded transactions</p>
         </div>
-
-        <div className="p-6 rounded-2xl bg-surface-card border border-border flex flex-col gap-1 shadow-lg">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-txt-muted uppercase">Initial Demo Bonus</span>
-            <ShieldCheck className="w-5 h-5 text-brand-bright" />
-          </div>
-          <div className="text-3xl font-extrabold text-brand-bright">₹500</div>
-          <span className="text-[11px] font-mono text-txt-muted">₹500 Granted at Sign Up</span>
-        </div>
-
-        <div className="p-6 rounded-2xl bg-surface-card border border-border flex flex-col gap-1 shadow-lg">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-txt-muted uppercase">Ledger Transactions</span>
-            <History className="w-5 h-5 text-ai-violet" />
-          </div>
-          <div className="text-3xl font-extrabold text-txt-primary">{ledger.length}</div>
-          <span className="text-[11px] font-mono text-txt-muted">Immutable Audit Records</span>
-        </div>
-
-      </div>
+        <p className="mt-4 border-t border-border pt-3 text-xs text-txt-muted">New paper accounts receive INR 500 of virtual starting funds. Your current balance and all changes are recorded below.</p>
+      </section>
 
       {/* Wallet Ledger Table */}
-      <div className="p-6 rounded-2xl bg-surface-card border border-border space-y-4 shadow-xl">
+      <div className="p-6 rounded-xl bg-surface-card border border-border space-y-4 ">
         <h2 className="text-base font-bold text-txt-primary flex items-center gap-2">
           <History className="w-5 h-5 text-ai-light" /> Transaction Audit Ledger
         </h2>
@@ -147,10 +122,10 @@ function WalletContent() {
             No transaction ledger records found.
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs font-numeric">
+          <div className="overflow-x-auto" role="region" aria-label="Cash activity table" tabIndex={0}>
+            <table className="w-full min-w-[720px] text-left text-xs font-numeric">
               <thead>
-                <tr className="border-b border-border text-txt-muted text-[11px] uppercase">
+                <tr className="border-b border-border text-txt-muted text-xs uppercase">
                   <th className="pb-3 font-semibold">Timestamp</th>
                   <th className="pb-3 font-semibold">Type</th>
                   <th className="pb-3 font-semibold">Amount</th>
@@ -164,11 +139,11 @@ function WalletContent() {
                   const isCredit = entry.amount_paise >= 0;
                   return (
                     <tr key={entry.id} className="hover:bg-surface-elevated transition-colors">
-                      <td className="py-3.5 text-txt-secondary font-mono text-[11px]">
+                      <td className="py-3.5 text-txt-secondary font-mono text-xs">
                         {new Date(entry.created_at).toLocaleString()}
                       </td>
                       <td className="py-3.5">
-                        <span className="font-extrabold text-txt-primary">{entry.transaction_type}</span>
+                        <span className="font-semibold text-txt-primary">{entry.transaction_type}</span>
                       </td>
                       <td className="py-3.5">
                         <span
@@ -186,7 +161,7 @@ function WalletContent() {
                       </td>
                       <td className="py-3.5 text-txt-muted">₹{entry.balance_before_rupees.toFixed(2)}</td>
                       <td className="py-3.5 font-bold text-txt-primary">₹{entry.balance_after_rupees.toFixed(2)}</td>
-                      <td className="py-3.5 text-right font-mono text-[10px] text-txt-muted">
+                      <td className="py-3.5 text-right font-mono text-xs text-txt-muted">
                         {entry.reference_id || "N/A"}
                       </td>
                     </tr>

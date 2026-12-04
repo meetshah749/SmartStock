@@ -7,7 +7,8 @@ User approved Superdesign draft 9a3a0354-5377-485d-a16c-4687e39806cc, version 5,
 - Stage 3 complete: goal-based sidebar, global search, account navigation and minimal public authentication shell. Type check, lint, build and 10 navigation/theme/search/accessibility checks passed.
 - Stage 4 complete: account-first Overview, owned watchlist preview, source-backed history, compact Markets table and sector context. Type check, lint and build passed. All 14 affected browser checks passed across Chromium and Firefox (scroll checks rerun after adapting navigation to the contextual comparison action). 19 screenshots captured; no shell overflow or page errors at 1440/1024/768/390 in both themes. Desktop and mobile renders inspected.
 - Stage 5 complete: six company research tabs, source-aligned line charts, private statement imports, news sync and evaluated-model context. Type check, lint and build passed. Six affected browser checks passed across both engines; 11 captures have no overflow or page errors. Desktop light and mobile dark screenshots inspected.
-- Stages 6-9 in progress.
+- Stage 6 complete: value-led portfolio summary; holdings, performance, risk and paper-trading tabs; cash-led transaction history. Type check, lint and build passed. Six affected browser checks passed across both engines, including real-proxy trading, fees, retry identity, reservations, cancellation, reset and ledger reconciliation. 19 captures show no overflow or page errors; portfolio desktop light and cash mobile dark inspected.
+- Stages 7-9 in progress.
 
 Backend/data/model/database code and the existing user scrollbar preference remain unchanged.
 

@@ -11,6 +11,7 @@ test("virtual fees, ambiguous limit retry, reservations, cancellation and equity
   expect(response.status()).toBe(201);
   const headers = {}; // API requests use the browser context session cookies.
   await page.goto("/portfolio");
+  await page.getByRole("tab", { name: "Paper trading", exact: true }).click();
   const book = page.locator("section").filter({ has: page.getByRole("heading", { name: "Virtual order book", exact: true }) });
   await expect(book.getByText("No limit intents yet.")).toBeVisible();
   await book.locator("summary").filter({ hasText: "Simulation charges" }).click();
@@ -43,6 +44,7 @@ test("virtual fees, ambiguous limit retry, reservations, cancellation and equity
   await page.goto("/wallet");
   await expect(page.getByText("Total ₹500.00 · Reserved ₹300.05")).toBeVisible();
   await page.goto("/portfolio");
+  await page.getByRole("tab", { name: "Paper trading", exact: true }).click();
   const blocked = await page.request.post("/api/v1/orders/buy", { headers, data: { symbol: "TATASTEEL", quantity: 2 } });
   expect(blocked.status()).toBe(400);
   await book.getByRole("button", { name: "Evaluate TATASTEEL" }).click();
@@ -54,6 +56,7 @@ test("virtual fees, ambiguous limit retry, reservations, cancellation and equity
   await book.getByLabel("Limit price (INR)").fill("160");
   await book.getByRole("button", { name: "Reserve limit intent" }).click();
   await page.reload();
+  await page.getByRole("tab", { name: "Paper trading", exact: true }).click();
   await book.getByRole("button", { name: "Evaluate TATASTEEL" }).click();
   await expect(book.getByText(/BUY 2 TATASTEEL.*FILLED/)).toBeVisible();
   const orders = await (await page.request.get("/api/v1/orders", { headers })).json();
@@ -85,6 +88,7 @@ test("virtual fees, ambiguous limit retry, reservations, cancellation and equity
   await expect(dialog).toBeHidden();
   expect((await (await page.request.get("/api/v1/wallet/balance", { headers })).json()).balance_paise).toBe(49990);
   await page.goto("/portfolio");
+  await page.getByRole("tab", { name: "Paper trading", exact: true }).click();
   await page.getByText("Reset virtual account", { exact: true }).click();
   await page.getByLabel("Type RESET VIRTUAL ACCOUNT to confirm").fill("RESET VIRTUAL ACCOUNT");
   const reset = page.waitForResponse(response => response.url().endsWith("/portfolio/reset") && response.status() === 200);

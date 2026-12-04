@@ -113,13 +113,13 @@ export function TradeModal({
 
   return (
     <dialog ref={dialogRef} aria-label={`Virtual ${orderType} order for ${symbol}`} onCancel={event => { event.preventDefault(); onClose(); }} className="m-auto w-[calc(100%-2rem)] max-w-md max-h-[90dvh] overflow-y-auto rounded-md border-0 bg-transparent p-0 text-txt-primary backdrop:bg-black/60">
-      <div className="w-full max-w-md p-6 rounded-2xl bg-surface-card border border-border shadow-2xl space-y-4 relative overflow-hidden">
+      <div className="w-full max-w-md p-6 rounded-xl bg-surface-card border border-border  space-y-4 relative overflow-hidden">
         
         {/* Modal Header */}
         <div className="flex items-center justify-between border-b border-border/50 pb-3">
           <div className="flex items-center gap-2">
             <span
-              className={`text-sm font-extrabold uppercase px-2.5 py-0.5 rounded ${
+              className={`text-sm font-semibold uppercase px-2.5 py-0.5 rounded ${
                 orderType === "buy"
                   ? "bg-financial-profit/20 text-financial-profit"
                   : "bg-financial-loss/20 text-financial-loss"
@@ -127,7 +127,7 @@ export function TradeModal({
             >
               VIRTUAL {orderType.toUpperCase()}
             </span>
-            <span className="text-sm font-extrabold text-txt-primary">{symbol}</span>
+            <span className="text-sm font-semibold text-txt-primary">{symbol}</span>
           </div>
 
           <button onClick={onClose} aria-label="Close order" className="icon-button">
@@ -187,7 +187,7 @@ export function TradeModal({
                 {currency === "INR" ? "₹" : "$"}{totalAmountRupees.toFixed(2)}
               </span>
             </div>
-            <div className="flex justify-between text-[11px] text-txt-muted font-mono">
+            <div className="flex justify-between text-xs text-txt-muted font-mono">
               <span>Paise Accounting:</span>
               <span>{totalAmountPaise.toLocaleString()} Paise</span>
             </div>
@@ -195,7 +195,7 @@ export function TradeModal({
           </div>
 
           {/* Legal Compliance Banner */}
-          <div className="p-3 rounded-lg bg-brand-primary/10 border border-brand-primary/20 text-[11px] text-brand-bright flex items-center gap-2">
+          <div className="p-3 rounded-lg bg-brand-primary/10 border border-brand-primary/20 text-xs text-brand-bright flex items-center gap-2">
             <ShieldCheck className="w-4 h-4 shrink-0" />
             <span>SIMULATED VIRTUAL ORDER — NOT A REAL EXCHANGE TRADE</span>
           </div>
@@ -203,7 +203,7 @@ export function TradeModal({
           <button
             type="submit"
             disabled={submitting || fees === null || availableCash === null}
-            className={`w-full py-3 rounded-xl text-white font-extrabold text-sm shadow-lg flex items-center justify-center gap-2 transition-all disabled:opacity-50 ${
+            className={`w-full py-3 rounded-xl text-white font-semibold text-sm  flex items-center justify-center gap-2 transition-all disabled:opacity-50 ${
               orderType === "buy"
                 ? "bg-financial-profit hover:bg-financial-profitLight shadow-financial-profit/25"
                 : "bg-financial-loss hover:bg-financial-lossLight shadow-financial-loss/25"

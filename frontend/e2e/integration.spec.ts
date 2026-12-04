@@ -131,7 +131,7 @@ test("register, research, simulated buy/sell and ledger reconcile through the re
   expect(await holdings.json()).toEqual([]);
   await page.goto("/wallet");
   await expect(
-    page.getByRole("heading", { name: "Virtual Wallet & Audit Ledger" }),
+    page.getByRole("heading", { name: "Cash & activity" }),
   ).toBeVisible();
   await expect(page.getByText("VIRTUAL_BUY", { exact: true })).toBeVisible();
   await expect(page.getByText("VIRTUAL_SELL", { exact: true })).toBeVisible();

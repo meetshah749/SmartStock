@@ -82,6 +82,7 @@ test("owned research imports, saved screens, alerts and truthful risk through th
   await expect(page.getByText("No alert rules yet.")).toBeVisible();
 
   await page.goto("/portfolio");
+  await page.getByRole("tab", { name: "Risk analysis", exact: true }).click();
   await page.getByRole("button", { name: "Calculate current-weight scenario" }).click();
   await expect(page.getByRole("status").filter({ hasText: "EMPTY" })).toBeVisible();
   await expect(page.getByText("No holdings; risk ratios are unavailable rather than zero risk estimates.", { exact: false })).toBeVisible();

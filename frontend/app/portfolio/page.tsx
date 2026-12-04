@@ -3,13 +3,8 @@
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import {
-  TrendingUp,
-  TrendingDown,
-  Wallet,
   PieChart as PieChartIcon,
   Layers,
-  ArrowUpRight,
-  ShieldCheck,
   RefreshCw,
 } from "lucide-react";
 import { ResponsiveContainer, PieChart, Pie, Cell, Tooltip } from "recharts";
@@ -22,6 +17,7 @@ import { PortfolioRisk } from "@/components/market/PortfolioRisk";
 import { VirtualOrderBook } from "@/components/trading/VirtualOrderBook";
 import { ObservedPerformance } from "@/components/market/ObservedPerformance";
 import { LegacyHoldingIdentity } from "@/components/trading/LegacyHoldingIdentity";
+import { PageHeader, WorkspaceTabs } from "@/components/ui/Workspace";
 import { PaperReset } from "@/components/trading/PaperReset";
 
 interface HoldingItem {
@@ -51,7 +47,9 @@ interface PortfolioSummary {
   valuation_status?: string;
 }
 
-const COLORS = ["#3B82F6", "#10B981", "#8B5CF6", "#F59E0B", "#06B6D4", "#EC4899"];
+const money = (value: number) => value.toLocaleString("en-IN", { style: "currency", currency: "INR" });
+
+const COLORS = ["#355D98", "#6E88AE", "#8E9CAC", "#475569", "#A9BBD4", "#64748B"];
 
 function PortfolioContent() {
   const { accessToken } = useAuth();
@@ -97,89 +95,34 @@ function PortfolioContent() {
     value: h.current_value_rupees,
   }));
 
-  if (loading) return <DataState loading title="Loading your portfolio..." />;
+  if (loading && !summary) return <DataState loading title="Loading your portfolio..." />;
   if (!summary) return <DataState title="Portfolio unavailable" description="Your balances and holdings could not be loaded. No substitute values are shown." onRetry={fetchData} />;
 
   return (
     <div className="space-y-8">
       
-      {/* Header Banner */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-extrabold text-txt-primary tracking-tight">Virtual Portfolio & Net Worth</h1>
-          <p className="text-xs text-txt-muted mt-1">
-            Review simulated positions, returns, cash and allocation using the latest available quotes.
-          </p>
-          <p className="mt-2 text-xs text-txt-muted">Valuation: {summary.valuation_status || "Source status unavailable"}</p>
+      <PageHeader title="Portfolio" description="Your holdings, cash and simulated investment results." action={
+        <button onClick={fetchData} disabled={loading} className="secondary-button"><RefreshCw className="h-4 w-4" />{loading ? "Refreshing..." : "Refresh Quotes"}</button>
+      } />
+      <section aria-label="Portfolio summary" className="workspace-panel p-5 sm:p-6">
+        <p className="eyebrow">Virtual funds only</p>
+        <div className="mt-3 flex flex-wrap items-end gap-x-10 gap-y-5">
+          <div><h2 className="text-xs text-txt-muted">Portfolio Net Worth</h2><p className="financial-value">{money(summary.current_value_rupees + summary.wallet_balance_rupees)}</p><p className="text-xs text-txt-muted">Includes {money(summary.wallet_balance_rupees)} cash</p></div>
+          <dl className="flex flex-wrap gap-x-8 gap-y-4">
+            <div><dt className="text-xs text-txt-muted">Total invested</dt><dd className="mt-1 font-numeric text-lg">{money(summary.total_invested_rupees)}</dd></div>
+            <div><dt className="text-xs text-txt-muted">Unrealized P&amp;L</dt><dd className={`mt-1 font-numeric text-lg ${summary.unrealized_pnl_rupees >= 0 ? "text-financial-profit" : "text-financial-loss"}`}>{summary.unrealized_pnl_rupees >= 0 ? "+" : ""}{money(summary.unrealized_pnl_rupees)} <span className="text-xs">({summary.unrealized_pnl_percent}%)</span></dd></div>
+            <div><dt className="text-xs text-txt-muted">Realized P&amp;L</dt><dd className={`mt-1 font-numeric text-lg ${summary.realized_pnl_rupees >= 0 ? "text-financial-profit" : "text-financial-loss"}`}>{summary.realized_pnl_rupees >= 0 ? "+" : ""}{money(summary.realized_pnl_rupees)}</dd></div>
+          </dl>
         </div>
-
-        <button
-          onClick={fetchData}
-          className="px-4 py-2 rounded-xl bg-surface-card border border-border text-txt-secondary hover:text-txt-primary text-xs font-bold flex items-center gap-2"
-        >
-          <RefreshCw className="w-3.5 h-3.5" /> Refresh Quotes
-        </button>
-      </div>
-
-      {/* Metric Cards Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 font-numeric">
-        
-        <div className="p-6 rounded-2xl bg-surface-card border border-border flex flex-col gap-1 shadow-lg">
-          <span className="text-xs font-semibold text-txt-muted uppercase">Portfolio Net Worth</span>
-          <div className="text-2xl font-extrabold text-txt-primary">
-            ₹{(summary.current_value_rupees + summary.wallet_balance_rupees).toFixed(2)}
-          </div>
-          <span className="text-[10px] text-txt-muted">Includes ₹{summary?.wallet_balance_rupees.toFixed(2)} Cash</span>
-        </div>
-
-        <div className="p-6 rounded-2xl bg-surface-card border border-border flex flex-col gap-1 shadow-lg">
-          <span className="text-xs font-semibold text-txt-muted uppercase">Total Invested</span>
-          <div className="text-2xl font-extrabold text-brand-bright">
-            ₹{(summary?.total_invested_rupees || 0).toFixed(2)}
-          </div>
-          <span className="text-[10px] text-txt-muted">{summary?.holdings_count || 0} Active Positions</span>
-        </div>
-
-        <div className="p-6 rounded-2xl bg-surface-card border border-border flex flex-col gap-1 shadow-lg">
-          <span className="text-xs font-semibold text-txt-muted uppercase">Unrealized P&L</span>
-          <div
-            className={`text-2xl font-extrabold flex flex-wrap items-center gap-1 ${
-              (summary?.unrealized_pnl_rupees || 0) >= 0
-                ? "text-financial-profit"
-                : "text-financial-loss"
-            }`}
-          >
-            {(summary?.unrealized_pnl_rupees || 0) >= 0 ? "+" : ""}
-            ₹{(summary?.unrealized_pnl_rupees || 0).toFixed(2)}
-            <span className="text-xs font-bold">
-              ({summary?.unrealized_pnl_percent || 0}%)
-            </span>
-          </div>
-          <span className="text-[10px] text-txt-muted">Unrealized gain/loss</span>
-        </div>
-
-        <div className="p-6 rounded-2xl bg-surface-card border border-border flex flex-col gap-1 shadow-lg">
-          <span className="text-xs font-semibold text-txt-muted uppercase">Realized Returns</span>
-          <div
-            className={`text-2xl font-extrabold ${
-              (summary?.realized_pnl_rupees || 0) >= 0
-                ? "text-financial-profit"
-                : "text-financial-loss"
-            }`}
-          >
-            {(summary?.realized_pnl_rupees || 0) >= 0 ? "+" : ""}
-            ₹{(summary?.realized_pnl_rupees || 0).toFixed(2)}
-          </div>
-          <span className="text-[10px] text-txt-muted">Closed Trade Profits</span>
-        </div>
-
-      </div>
-
+        <p className="mt-4 border-t border-border pt-3 text-xs text-txt-muted">{summary.holdings_count} active positions. Valuation: {summary.valuation_status || "Source status unavailable"}.</p>
+      </section>
+      <WorkspaceTabs label="Portfolio workspace" items={[
+        {id: "holdings", label: "Holdings", content: <div className="space-y-6">
       {/* Main Grid: Allocation Chart & Holdings Table */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+      <div className={`grid grid-cols-1 gap-6 ${holdings.length ? "lg:grid-cols-3" : ""}`}>
         
         {/* Holdings Table */}
-        <div className="lg:col-span-2 p-6 rounded-2xl bg-surface-card border border-border space-y-4 shadow-xl">
+        <div className={`${holdings.length ? "lg:col-span-2" : ""} p-5 sm:p-6 rounded-xl bg-surface-card border border-border space-y-4 `}>
           <div className="flex items-center justify-between">
             <h2 className="text-base font-bold text-txt-primary flex items-center gap-2">
               <Layers className="w-5 h-5 text-brand-bright" /> Active Holdings
@@ -204,10 +147,10 @@ function PortfolioContent() {
               </Link>
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs font-numeric">
+            <div className="overflow-x-auto" role="region" aria-label="Holdings table" tabIndex={0}>
+              <table className="w-full min-w-[640px] text-left text-xs font-numeric">
                 <thead>
-                  <tr className="border-b border-border text-txt-muted text-[11px] uppercase">
+                  <tr className="border-b border-border text-txt-muted text-xs uppercase">
                     <th className="pb-3 font-semibold">Stock</th>
                     <th className="pb-3 font-semibold">Qty</th>
                     <th className="pb-3 font-semibold">Avg Buy</th>
@@ -222,16 +165,16 @@ function PortfolioContent() {
                     return (
                       <tr key={h.id} className="hover:bg-surface-elevated transition-colors">
                         <td className="py-3.5">
-                          <Link href={`/stocks/${h.symbol}`} className="font-extrabold text-txt-primary hover:text-brand-bright">
+                          <Link href={`/stocks/${h.symbol}`} className="font-semibold text-txt-primary hover:text-brand-bright">
                             {h.symbol}
                           </Link>
-                          <span className="block text-[10px] text-txt-muted truncate max-w-[120px]">
+                          <span className="block text-xs text-txt-muted truncate max-w-[120px]">
                             {h.company_name}
                           </span>
                         </td>
                         <td className="py-3.5 font-bold text-txt-primary">{h.quantity}</td>
                         <td className="py-3.5 text-txt-secondary">₹{h.avg_buy_price_rupees.toFixed(2)}</td>
-                        <td className="py-3.5 font-bold text-txt-primary">₹{h.current_price_rupees.toFixed(2)}<span className="block text-[10px] font-normal text-txt-muted">{h.data_status || "Source status unavailable"}</span></td>
+                        <td className="py-3.5 font-bold text-txt-primary">₹{h.current_price_rupees.toFixed(2)}<span className="block text-xs font-normal text-txt-muted">{h.data_status || "Source status unavailable"}</span></td>
                         <td className="py-3.5">
                           <span
                             className={`font-bold ${
@@ -253,7 +196,7 @@ function PortfolioContent() {
                                   orderType: "buy",
                                 })
                               }
-                              className="px-2.5 py-1 rounded bg-financial-profit/20 text-financial-profit font-bold text-[10px]"
+                              className="px-2.5 py-1 rounded bg-financial-profit/20 text-financial-profit font-bold text-xs"
                             >
                               Buy
                             </button>
@@ -267,7 +210,7 @@ function PortfolioContent() {
                                   orderType: "sell",
                                 })
                               }
-                              className="px-2.5 py-1 rounded bg-financial-loss/20 text-financial-loss font-bold text-[10px]"
+                              className="px-2.5 py-1 rounded bg-financial-loss/20 text-financial-loss font-bold text-xs"
                             >
                               Sell
                             </button>
@@ -282,8 +225,8 @@ function PortfolioContent() {
           )}
         </div>
 
-        {/* Allocation Doughnut Chart */}
-        <div className="p-6 rounded-2xl bg-surface-card border border-border space-y-4 shadow-xl flex flex-col justify-between">
+        {/* Allocation is meaningful only for actual positions. */}
+        {!!pieData.length && <div className="p-6 rounded-xl bg-surface-card border border-border space-y-4  flex flex-col justify-between">
           <h2 className="text-base font-bold text-txt-primary flex items-center gap-2">
             <PieChartIcon className="w-5 h-5 text-ai-light" /> Asset Allocation
           </h2>
@@ -311,7 +254,7 @@ function PortfolioContent() {
                       borderColor: "var(--border)",
                       borderRadius: "0.75rem",
                       fontSize: "12px",
-                      color: "#F8FAFC",
+                      color: "var(--text-primary)",
                     }}
                     formatter={(val: any) => [`₹${val.toFixed(2)}`, "Asset Value"]}
                   />
@@ -324,19 +267,20 @@ function PortfolioContent() {
             </div>
           )}
 
-          <div className="p-3 rounded-lg bg-surface-elevated border border-border text-[11px] text-txt-muted leading-relaxed">
+          <ul className="space-y-2 text-sm">{pieData.map((row, index) => <li key={row.name} className="flex items-center justify-between gap-3"><span className="flex items-center gap-2"><span aria-hidden="true" className="h-2 w-2 rounded-full" style={{background: COLORS[index % COLORS.length]}} />{row.name}</span><span className="font-numeric">{money(row.value)}</span></li>)}</ul>
+          <div className="p-3 rounded-lg bg-surface-elevated border border-border text-xs text-txt-muted leading-relaxed">
             Portfolio balances are simulated for education and virtual trading strategy testing.
           </div>
-        </div>
+        </div>}
 
       </div>
 
-      {/* Trade Modal Trigger */}
-      <PortfolioRisk />
-      <ObservedPerformance />
-      <LegacyHoldingIdentity holdings={holdings} onResolved={fetchData} />
-      <VirtualOrderBook onFilled={fetchData} />
-      <PaperReset onReset={fetchData} />
+          <LegacyHoldingIdentity holdings={holdings} onResolved={fetchData} />
+        </div>},
+        {id: "performance", label: "Performance", content: <ObservedPerformance />},
+        {id: "risk", label: "Risk analysis", content: <PortfolioRisk />},
+        {id: "trading", label: "Paper trading", content: <div className="space-y-6"><div className="flex flex-wrap items-center justify-between gap-3"><p className="text-sm text-txt-secondary">Simulated orders, reservations and execution history.</p><Link href="/stocks" className="secondary-button">Find a stock to trade</Link></div><VirtualOrderBook onFilled={fetchData} /><PaperReset onReset={fetchData} /></div>},
+      ]} />
 
       {activeTrade && (
         <TradeModal
