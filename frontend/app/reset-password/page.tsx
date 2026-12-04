@@ -53,24 +53,24 @@ function ResetPasswordForm() {
   };
 
   return (
-    <div className="max-w-md mx-auto my-12 p-8 rounded-2xl bg-surface-card border border-border shadow-2xl relative overflow-hidden">
+    <div className="w-full max-w-[440px] mx-auto p-6 sm:p-8 rounded-xl bg-surface-card border border-border  relative overflow-hidden">
       <div className="flex flex-col items-center text-center gap-2 mb-8">
         <div className="w-12 h-12 rounded-xl bg-brand-primary/10 text-brand-bright flex items-center justify-center mb-2">
           <KeyRound className="w-6 h-6" />
         </div>
-        <h1 className="text-2xl font-bold tracking-tight text-txt-primary">Set New Password</h1>
+        <h1 className="page-heading">Set New Password</h1>
         <p className="text-xs text-txt-muted">Provide your reset token and enter a strong new password.</p>
       </div>
 
       {message && (
-        <div className="p-4 mb-6 rounded-lg bg-financial-profit/10 border border-financial-profit/30 text-financial-profit text-xs flex items-center gap-2">
+        <div role="status" className="p-4 mb-6 rounded-lg bg-financial-profit/10 border border-financial-profit/30 text-financial-profit text-xs flex items-center gap-2">
           <CheckCircle2 className="w-5 h-5 shrink-0" />
           <span>{message}</span>
         </div>
       )}
 
       {error && (
-        <div className="p-3 mb-6 rounded-lg bg-financial-loss/10 border border-financial-loss/30 text-financial-loss text-xs flex items-center gap-2">
+        <div role="alert" className="p-3 mb-6 rounded-lg bg-financial-loss/10 border border-financial-loss/30 text-financial-loss text-xs flex items-center gap-2">
           <AlertCircle className="w-4 h-4 shrink-0" />
           <span>{error}</span>
         </div>
@@ -78,7 +78,7 @@ function ResetPasswordForm() {
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <label htmlFor="reset-password-field-1" className="block text-xs font-semibold text-txt-secondary mb-1">Reset Token</label>
+          <label htmlFor="reset-password-field-1" className="block text-sm font-medium text-txt-secondary mb-1">Reset Token</label>
           <input id="reset-password-field-1"
             type="text"
             required
@@ -90,7 +90,7 @@ function ResetPasswordForm() {
         </div>
 
         <div>
-          <label htmlFor="reset-password-field-2" className="block text-xs font-semibold text-txt-secondary mb-1">New Password (8+ chars)</label>
+          <label htmlFor="reset-password-field-2" className="block text-sm font-medium text-txt-secondary mb-1">New Password (8+ chars)</label>
           <input id="reset-password-field-2"
             type="password"
             required
@@ -105,14 +105,14 @@ function ResetPasswordForm() {
         <button
           type="submit"
           disabled={submitting}
-          className="w-full py-3 rounded-xl bg-brand-primary hover:bg-brand-deep text-white font-bold text-sm shadow-lg shadow-brand-primary/25 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+          className="w-full py-3 rounded-xl bg-brand-primary hover:bg-brand-deep text-white font-medium text-sm  transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
         >
           {submitting ? "Resetting Password..." : "Update Password"}
         </button>
       </form>
 
       <div className="mt-6 pt-6 border-t border-border/50 text-center text-xs text-txt-muted">
-        <Link href="/login" className="font-bold text-brand-bright hover:underline">
+        <Link href="/login" className="font-medium text-brand-bright hover:underline">
           Back to Login
         </Link>
       </div>

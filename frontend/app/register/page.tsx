@@ -47,20 +47,19 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="max-w-md mx-auto my-8 p-8 rounded-2xl bg-surface-card border border-border shadow-2xl relative overflow-hidden">
-      <div className="absolute top-0 right-0 w-48 h-48 bg-brand-primary/10 rounded-full blur-2xl pointer-events-none" />
+    <div className="w-full max-w-[440px] mx-auto p-6 sm:p-8 rounded-xl bg-surface-card border border-border  relative overflow-hidden">
 
       {/* Header Identity */}
       <div className="flex flex-col items-center text-center gap-2 mb-8">
-        <div className="w-12 h-12 rounded-xl bg-brand-primary flex items-center justify-center shadow-lg shadow-brand-primary/20 mb-2">
-          <TrendingUp className="w-6 h-6 text-white" />
+        <div className="w-12 h-12 rounded-xl bg-surface-elevated text-brand-bright flex items-center justify-center  mb-2">
+          <TrendingUp className="w-6 h-6" />
         </div>
-        <h1 className="text-2xl font-bold tracking-tight text-txt-primary">Create Your Account</h1>
+        <h1 className="page-heading">Create Your Account</h1>
         <p className="text-xs text-txt-muted">Join SmartStock AI to explore market intelligence & practice virtual trading with a ₹500 demo wallet.</p>
       </div>
 
       {error && (
-        <div className="p-3 mb-6 rounded-lg bg-financial-loss/10 border border-financial-loss/30 text-financial-loss text-xs flex items-center gap-2">
+        <div role="alert" className="p-3 mb-6 rounded-lg bg-financial-loss/10 border border-financial-loss/30 text-financial-loss text-xs flex items-center gap-2">
           <AlertCircle className="w-4 h-4 shrink-0" />
           <span>{error}</span>
         </div>
@@ -68,7 +67,7 @@ export default function RegisterPage() {
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <label htmlFor="register-field-1" className="block text-xs font-semibold text-txt-secondary mb-1">Full Name</label>
+          <label htmlFor="register-field-1" className="block text-sm font-medium text-txt-secondary mb-1">Full Name</label>
           <input id="register-field-1"
             type="text"
             required
@@ -80,7 +79,7 @@ export default function RegisterPage() {
         </div>
 
         <div>
-          <label htmlFor="register-field-2" className="block text-xs font-semibold text-txt-secondary mb-1">Work or Personal Email</label>
+          <label htmlFor="register-field-2" className="block text-sm font-medium text-txt-secondary mb-1">Work or Personal Email</label>
           <input id="register-field-2"
             autoComplete="email"
             type="email"
@@ -93,7 +92,7 @@ export default function RegisterPage() {
         </div>
 
         <div>
-          <label htmlFor="register-field-3" className="block text-xs font-semibold text-txt-secondary mb-1">Password (8+ chars)</label>
+          <label htmlFor="register-field-3" className="block text-sm font-medium text-txt-secondary mb-1">Password (8+ chars)</label>
           <input id="register-field-3"
             autoComplete="new-password"
             type="password"
@@ -142,7 +141,7 @@ export default function RegisterPage() {
         <button
           type="submit"
           disabled={submitting}
-          className="w-full py-3 mt-4 rounded-xl bg-brand-primary hover:bg-brand-deep text-white font-bold text-sm shadow-lg shadow-brand-primary/25 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+          className="w-full py-3 mt-4 rounded-xl bg-brand-primary hover:bg-brand-deep text-white font-medium text-sm  transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
         >
           {submitting ? "Creating Account..." : "Create Free Account"}
           <ArrowRight className="w-4 h-4" />
@@ -151,7 +150,7 @@ export default function RegisterPage() {
 
       <div className="mt-6 pt-6 border-t border-border/50 text-center text-xs text-txt-muted">
         Already have an account?{" "}
-        <Link href="/login" className="font-bold text-brand-bright hover:underline">
+        <Link href="/login" className="font-medium text-brand-bright hover:underline">
           Log In
         </Link>
       </div>

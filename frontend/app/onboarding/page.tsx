@@ -45,13 +45,14 @@ function OnboardingContent() {
   };
 
   return (
-    <div className="max-w-2xl mx-auto my-6 p-8 rounded-2xl bg-surface-card border border-border shadow-2xl relative overflow-hidden">
+    <div className="max-w-2xl mx-auto my-6 p-8 rounded-xl bg-surface-card border border-border  relative overflow-hidden">
       
+      <h1 className="page-heading mb-6">Your investment profile</h1>
       {/* Progress Bar */}
       {error && <p role="alert" className="mb-4 rounded-md border border-border bg-surface-elevated p-3 text-sm text-txt-primary">{error}</p>}
       <div role="progressbar" aria-label="Investment profile setup" aria-valuenow={step} aria-valuemin={1} aria-valuemax={4} className="w-full bg-surface-elevated h-2 rounded-full mb-8 overflow-hidden">
         <div
-          className="bg-brand-primary h-full transition-all duration-300"
+          className="bg-brand-primary h-full transition-colors"
           style={{ width: `${(step / 4) * 100}%` }}
         />
       </div>
@@ -65,7 +66,7 @@ function OnboardingContent() {
             </div>
             <div>
               <span className="text-xs font-bold text-brand-bright uppercase tracking-wider">Step 1 of 4</span>
-              <h2 className="text-xl font-extrabold text-txt-primary">What is your stock market experience?</h2>
+              <h2 className="text-xl font-semibold text-txt-primary">What is your stock market experience?</h2>
             </div>
           </div>
 
@@ -80,7 +81,7 @@ function OnboardingContent() {
                 onClick={() => setExperienceLevel(opt.id)}
                 className={`p-4 rounded-xl border text-left transition-all flex flex-col justify-between ${
                   experienceLevel === opt.id
-                    ? "border-brand-primary bg-brand-primary/10 text-txt-primary shadow-lg"
+                    ? "border-brand-primary bg-brand-primary/10 text-txt-primary "
                     : "border-border bg-surface-main text-txt-secondary hover:border-brand-primary/50"
                 }`}
               >
@@ -113,7 +114,7 @@ function OnboardingContent() {
             </div>
             <div>
               <span className="text-xs font-bold text-ai-light uppercase tracking-wider">Step 2 of 4</span>
-              <h2 className="text-xl font-extrabold text-txt-primary">What is your main financial platform goal?</h2>
+              <h2 className="text-xl font-semibold text-txt-primary">What is your main financial platform goal?</h2>
             </div>
           </div>
 
@@ -129,7 +130,7 @@ function OnboardingContent() {
                 onClick={() => setTradingGoals(goal)}
                 className={`w-full p-4 rounded-xl border text-left transition-all flex items-center justify-between ${
                   tradingGoals === goal
-                    ? "border-ai-violet bg-ai-violet/10 text-txt-primary shadow-lg"
+                    ? "border-ai-violet bg-ai-violet/10 text-txt-primary "
                     : "border-border bg-surface-main text-txt-secondary hover:border-ai-violet/50"
                 }`}
               >
@@ -165,7 +166,7 @@ function OnboardingContent() {
             </div>
             <div>
               <span className="text-xs font-bold text-financial-warning uppercase tracking-wider">Step 3 of 4</span>
-              <h2 className="text-xl font-extrabold text-txt-primary">Set Your Risk Tolerance Profile</h2>
+              <h2 className="text-xl font-semibold text-txt-primary">Set Your Risk Tolerance Profile</h2>
             </div>
           </div>
 
@@ -180,7 +181,7 @@ function OnboardingContent() {
                 onClick={() => setRiskTolerance(risk.id)}
                 className={`p-4 rounded-xl border text-left transition-all flex flex-col justify-between ${
                   riskTolerance === risk.id
-                    ? "border-financial-warning bg-financial-warning/10 text-txt-primary shadow-lg"
+                    ? "border-financial-warning bg-financial-warning/10 text-txt-primary "
                     : "border-border bg-surface-main text-txt-secondary hover:border-financial-warning/50"
                 }`}
               >
@@ -213,21 +214,21 @@ function OnboardingContent() {
       {/* Step 4: Demo Wallet Summary */}
       {step === 4 && (
         <div className="space-y-6 text-center">
-          <div className="w-16 h-16 rounded-2xl bg-financial-profit/10 text-financial-profit flex items-center justify-center mx-auto mb-2">
+          <div className="w-16 h-16 rounded-xl bg-financial-profit/10 text-financial-profit flex items-center justify-center mx-auto mb-2">
             <Wallet className="w-8 h-8" />
           </div>
 
           <div>
             <span className="text-xs font-bold text-financial-profit uppercase tracking-wider">Ready to save your profile</span>
-            <h2 className="text-2xl font-extrabold text-txt-primary mt-1">Your Demo Wallet is Active!</h2>
+            <h2 className="text-2xl font-semibold text-txt-primary mt-1">Your Demo Wallet is Active!</h2>
             <p className="text-xs text-txt-muted max-w-md mx-auto mt-2">
               We have credited your account with an initial virtual balance to practice virtual stock purchases safely.
             </p>
           </div>
 
-          <div className="p-6 rounded-2xl bg-surface-elevated border border-border max-w-sm mx-auto flex flex-col gap-2">
+          <div className="p-6 rounded-xl bg-surface-elevated border border-border max-w-sm mx-auto flex flex-col gap-2">
             <span className="text-xs text-txt-muted font-medium">Virtual Demo Allocation</span>
-            <div className="text-3xl font-extrabold text-financial-profit font-numeric">{new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format((user?.wallet_balance_paise ?? 0) / 100)}</div>
+            <div className="text-3xl font-semibold text-financial-profit font-numeric">{new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format((user?.wallet_balance_paise ?? 0) / 100)}</div>
             <span className="text-xs text-txt-muted">Simulated funds for practice</span>
           </div>
 
@@ -241,7 +242,7 @@ function OnboardingContent() {
             <button
               onClick={handleComplete}
               disabled={submitting}
-              className="px-8 py-3 rounded-xl bg-financial-profit hover:bg-financial-profitLight text-white font-extrabold text-sm shadow-lg shadow-financial-profit/25 flex items-center gap-2"
+              className="px-8 py-3 rounded-xl bg-financial-profit hover:bg-financial-profitLight text-white font-semibold text-sm  flex items-center gap-2"
             >
               {submitting ? "Finishing..." : "Enter SmartStock AI Dashboard"}
               <CheckCircle2 className="w-5 h-5" />

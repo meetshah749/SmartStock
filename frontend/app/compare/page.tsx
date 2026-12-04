@@ -76,14 +76,14 @@ export default function CompareStocksPage() {
 
   return (
     <div className="space-y-8">
-      <div className="rounded-2xl bg-surface-card border border-border p-8 shadow-2xl">
+      <div className="rounded-xl bg-surface-card border border-border p-8 ">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div className="space-y-3">
-            <div className="inline-flex items-center gap-2 rounded-full border border-ai-violet/30 bg-ai-violet/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-ai-light">
+            <div className="inline-flex items-center gap-2 rounded-full border border-ai-violet/30 bg-ai-violet/10 px-3 py-1 text-xs font-bold uppercase tracking-[0.14em] text-ai-light">
               <Sparkles className="h-3.5 w-3.5" /> AI Stock Comparator
             </div>
             <div>
-              <h1 className="text-3xl font-extrabold tracking-tight text-txt-primary">Compare Two Stocks</h1>
+              <h1 className="page-heading">Compare Two Stocks</h1>
               <p className="mt-2 max-w-2xl text-sm text-txt-secondary">
                 Use live market data and technical momentum signals to identify which stock looks stronger for a short-term buy or hold decision.
               </p>
@@ -97,11 +97,12 @@ export default function CompareStocksPage() {
         </div>
       </div>
 
-      <form onSubmit={compareStocks} className="rounded-2xl border border-border bg-surface-card p-6 shadow-xl">
+      <form onSubmit={compareStocks} className="rounded-xl border border-border bg-surface-card p-6 ">
         <div className="grid gap-4 md:grid-cols-[1fr_auto_1fr_auto] md:items-end">
           <div className="space-y-2">
-            <label className="text-[10px] font-bold uppercase tracking-[0.14em] text-txt-muted">Stock A</label>
+            <label htmlFor="compare-stock-a" className="text-sm font-medium text-txt-muted">Stock A</label>
             <input
+              id="compare-stock-a"
               value={symbolA}
               onChange={(e) => setSymbolA(e.target.value)}
               className="w-full rounded-xl border border-border bg-surface-elevated px-4 py-3 text-sm font-semibold text-txt-primary outline-none ring-0 transition focus:border-brand-primary"
@@ -116,8 +117,9 @@ export default function CompareStocksPage() {
           </div>
 
           <div className="space-y-2">
-            <label className="text-[10px] font-bold uppercase tracking-[0.14em] text-txt-muted">Stock B</label>
+            <label htmlFor="compare-stock-b" className="text-sm font-medium text-txt-muted">Stock B</label>
             <input
+              id="compare-stock-b"
               value={symbolB}
               onChange={(e) => setSymbolB(e.target.value)}
               className="w-full rounded-xl border border-border bg-surface-elevated px-4 py-3 text-sm font-semibold text-txt-primary outline-none ring-0 transition focus:border-brand-primary"
@@ -128,7 +130,7 @@ export default function CompareStocksPage() {
           <button
             type="submit"
             disabled={loading}
-            className="rounded-xl bg-brand-primary px-5 py-3 text-xs font-bold uppercase tracking-[0.12em] text-white shadow-lg shadow-brand-primary/20 transition hover:bg-brand-deep disabled:opacity-60"
+            className="rounded-xl bg-brand-primary px-5 py-3 text-xs font-bold uppercase tracking-[0.12em] text-white  transition hover:bg-brand-deep disabled:opacity-60"
           >
             {loading ? "Comparing..." : "Compare"}
           </button>
@@ -143,11 +145,11 @@ export default function CompareStocksPage() {
 
       {result && (
         <div className="space-y-6">
-          <div className="rounded-2xl border border-border bg-surface-card p-6 shadow-xl">
+          <div className="rounded-xl border border-border bg-surface-card p-6 ">
             <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
               <div>
-                <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-txt-muted">Technical rule comparison</p>
-                <h2 className="mt-2 text-2xl font-extrabold text-txt-primary">{result.preferred_stock} is preferred</h2>
+                <p className="text-xs font-bold uppercase tracking-[0.14em] text-txt-muted">Technical rule comparison</p>
+                <h2 className="mt-2 text-2xl font-semibold text-txt-primary">{result.preferred_stock} is preferred</h2>
                 <p className="mt-2 max-w-3xl text-sm text-txt-secondary">{result.summary}</p>
               </div>
 
@@ -171,14 +173,14 @@ export default function CompareStocksPage() {
               return (
                 <div
                   key={stock.symbol}
-                  className={`rounded-2xl border p-5 shadow-xl ${isPreferred ? "border-brand-primary/40 bg-brand-primary/5" : "border-border bg-surface-card"}`}
+                  className={`rounded-xl border p-5  ${isPreferred ? "border-brand-primary/40 bg-brand-primary/5" : "border-border bg-surface-card"}`}
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <div className="flex items-center gap-2">
-                        <h3 className="text-2xl font-extrabold text-txt-primary">{stock.symbol}</h3>
+                        <h3 className="text-2xl font-semibold text-txt-primary">{stock.symbol}</h3>
                         {isPreferred && (
-                          <span className="rounded-full bg-brand-primary/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.12em] text-brand-bright">
+                          <span className="rounded-full bg-brand-primary/15 px-2 py-0.5 text-xs font-bold uppercase tracking-[0.12em] text-brand-bright">
                             Preferred
                           </span>
                         )}
@@ -194,31 +196,31 @@ export default function CompareStocksPage() {
 
                   <div className="mt-5 flex items-baseline justify-between border-t border-border/50 pt-4">
                     <div>
-                      <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-txt-muted">Current Price</p>
-                      <p className="mt-1 text-3xl font-extrabold text-txt-primary font-numeric">₹{(stock.price ?? 0).toFixed(2)}</p>
+                      <p className="text-xs font-bold uppercase tracking-[0.12em] text-txt-muted">Current Price</p>
+                      <p className="mt-1 text-3xl font-semibold text-txt-primary font-numeric">₹{(stock.price ?? 0).toFixed(2)}</p>
                     </div>
                     <div className="text-right">
-                      <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-txt-muted">Score</p>
-                      <p className="mt-1 text-2xl font-extrabold text-ai-light font-numeric">{stock.score}</p>
+                      <p className="text-xs font-bold uppercase tracking-[0.12em] text-txt-muted">Score</p>
+                      <p className="mt-1 text-2xl font-semibold text-ai-light font-numeric">{stock.score}</p>
                     </div>
                   </div>
 
                   <div className="mt-5 grid gap-3 sm:grid-cols-2">
                     <div className="rounded-xl border border-border bg-surface-elevated p-3">
-                      <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-txt-muted">RSI</p>
-                      <p className="mt-2 text-lg font-extrabold text-txt-primary font-numeric">{(stock.rsi ?? 0).toFixed(1)}</p>
+                      <p className="text-xs font-bold uppercase tracking-[0.12em] text-txt-muted">RSI</p>
+                      <p className="mt-2 text-lg font-semibold text-txt-primary font-numeric">{(stock.rsi ?? 0).toFixed(1)}</p>
                     </div>
                     <div className="rounded-xl border border-border bg-surface-elevated p-3">
-                      <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-txt-muted">5D Momentum</p>
-                      <p className="mt-2 text-lg font-extrabold text-txt-primary font-numeric">{(stock.momentum_5d ?? 0).toFixed(2)}%</p>
+                      <p className="text-xs font-bold uppercase tracking-[0.12em] text-txt-muted">5D Momentum</p>
+                      <p className="mt-2 text-lg font-semibold text-txt-primary font-numeric">{(stock.momentum_5d ?? 0).toFixed(2)}%</p>
                     </div>
                     <div className="rounded-xl border border-border bg-surface-elevated p-3">
-                      <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-txt-muted">SMA 20</p>
-                      <p className="mt-2 text-lg font-extrabold text-txt-primary font-numeric">₹{(stock.sma20 ?? 0).toFixed(2)}</p>
+                      <p className="text-xs font-bold uppercase tracking-[0.12em] text-txt-muted">SMA 20</p>
+                      <p className="mt-2 text-lg font-semibold text-txt-primary font-numeric">₹{(stock.sma20 ?? 0).toFixed(2)}</p>
                     </div>
                     <div className="rounded-xl border border-border bg-surface-elevated p-3">
-                      <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-txt-muted">SMA 50</p>
-                      <p className="mt-2 text-lg font-extrabold text-txt-primary font-numeric">₹{(stock.sma50 ?? 0).toFixed(2)}</p>
+                      <p className="text-xs font-bold uppercase tracking-[0.12em] text-txt-muted">SMA 50</p>
+                      <p className="mt-2 text-lg font-semibold text-txt-primary font-numeric">₹{(stock.sma50 ?? 0).toFixed(2)}</p>
                     </div>
                   </div>
 
@@ -230,15 +232,15 @@ export default function CompareStocksPage() {
             })}
           </div>
 
-          <div className="rounded-2xl border border-border bg-surface-card p-6 shadow-xl">
+          <div className="rounded-xl border border-border bg-surface-card p-6 ">
             <div className="flex items-center gap-2 text-ai-light">
               <BrainCircuit className="h-5 w-5" />
-              <h3 className="text-lg font-extrabold text-txt-primary">Decision Rationale</h3>
+              <h3 className="text-lg font-semibold text-txt-primary">Decision Rationale</h3>
             </div>
             <ul className="mt-4 space-y-3">
               {(result.rationale ?? []).map((point, index) => (
                 <li key={index} className="flex gap-3 rounded-xl border border-border bg-surface-elevated px-4 py-3 text-sm text-txt-secondary">
-                  <span className="mt-0.5 inline-flex h-5 w-5 items-center justify-center rounded-full bg-brand-primary/15 text-[10px] font-bold text-brand-bright">
+                  <span className="mt-0.5 inline-flex h-5 w-5 items-center justify-center rounded-full bg-brand-primary/15 text-xs font-bold text-brand-bright">
                     {index + 1}
                   </span>
                   <span>{point}</span>

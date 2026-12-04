@@ -148,7 +148,7 @@ export function TechnicalSignalCard({ symbol }: { symbol: string }) {
           </div>
           <div className="w-full bg-surface-card h-2.5 rounded-full overflow-hidden border border-border/50">
             <div
-              className="bg-brand-primary h-full rounded-full transition-all duration-500"
+              className="bg-brand-primary h-full rounded-full transition-colors"
               style={{ width: `${prediction.confidence_percent}%` }}
             />
           </div>

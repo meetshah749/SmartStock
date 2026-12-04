@@ -68,7 +68,7 @@ export function Header({ onOpenNavigation }: { onOpenNavigation: () => void }) {
             {open && (
               <div
                 id="account-navigation"
-                className="absolute right-0 top-full z-50 mt-2 w-64 rounded-md border border-border bg-surface-card p-2 shadow-lg"
+                className="absolute right-0 top-full z-50 mt-2 w-64 rounded-md border border-border bg-surface-card p-2 "
               >
                 <div className="mb-1 border-b border-border px-3 py-2">
                   <p className="truncate text-sm font-medium">

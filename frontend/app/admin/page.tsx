@@ -187,15 +187,15 @@ export default function AdminDashboardPage() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
       {/* Header Banner */}
-      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 p-6 rounded-2xl bg-surface-card border border-ai-violet/30 shadow-2xl relative overflow-hidden">
+      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 p-6 rounded-xl bg-surface-card border border-ai-violet/30  relative overflow-hidden">
         <div className="flex items-center gap-4">
-          <div className="w-12 h-12 rounded-xl bg-ai-violet flex items-center justify-center shadow-lg shadow-ai-violet/30 text-white">
+          <div className="w-12 h-12 rounded-xl bg-ai-violet flex items-center justify-center  text-white">
             <ShieldCheck className="w-6 h-6" />
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h1 className="text-2xl font-bold tracking-tight text-txt-primary">Admin Command Center</h1>
-              <span className="text-[10px] uppercase font-bold px-2 py-0.5 rounded bg-ai-violet text-white">SUPERUSER</span>
+              <h1 className="page-heading">Admin Command Center</h1>
+              <span className="text-xs uppercase font-bold px-2 py-0.5 rounded bg-ai-violet text-white">SUPERUSER</span>
             </div>
             <p className="text-xs text-txt-muted mt-0.5">Manage platform users, view system analytics, grant admin powers, and control demo balances.</p>
           </div>
@@ -228,33 +228,33 @@ export default function AdminDashboardPage() {
       {/* Analytics Grid */}
       {analytics && (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          <div className="p-5 rounded-2xl bg-surface-card border border-border flex items-center justify-between">
+          <div className="p-5 rounded-xl bg-surface-card border border-border flex items-center justify-between">
             <div>
               <span className="text-xs font-semibold text-txt-muted uppercase tracking-wider">Total Registered Users</span>
               <div className="text-2xl font-bold font-numeric text-txt-primary mt-1">{analytics.total_users}</div>
-              <span className="text-[11px] text-financial-profit font-semibold">{analytics.active_users} Active ({analytics.admin_users} Admins)</span>
+              <span className="text-xs text-financial-profit font-semibold">{analytics.active_users} Active ({analytics.admin_users} Admins)</span>
             </div>
             <div className="w-10 h-10 rounded-xl bg-brand-primary/10 text-brand-bright flex items-center justify-center">
               <Users className="w-5 h-5" />
             </div>
           </div>
 
-          <div className="p-5 rounded-2xl bg-surface-card border border-border flex items-center justify-between">
+          <div className="p-5 rounded-xl bg-surface-card border border-border flex items-center justify-between">
             <div>
               <span className="text-xs font-semibold text-txt-muted uppercase tracking-wider">Total Virtual Trades Executed</span>
               <div className="text-2xl font-bold font-numeric text-txt-primary mt-1">{analytics.total_orders_executed}</div>
-              <span className="text-[11px] text-txt-muted font-semibold">Orders Executed</span>
+              <span className="text-xs text-txt-muted font-semibold">Orders Executed</span>
             </div>
             <div className="w-10 h-10 rounded-xl bg-ai-violet/10 text-ai-light flex items-center justify-center">
               <TrendingUp className="w-5 h-5" />
             </div>
           </div>
 
-          <div className="p-5 rounded-2xl bg-surface-card border border-border flex items-center justify-between">
+          <div className="p-5 rounded-xl bg-surface-card border border-border flex items-center justify-between">
             <div>
               <span className="text-xs font-semibold text-txt-muted uppercase tracking-wider">Platform Demo Capital Issued</span>
               <div className="text-2xl font-bold font-numeric text-financial-profit mt-1">₹{analytics.total_demo_wallets_issued_rupees.toLocaleString("en-IN")}</div>
-              <span className="text-[11px] text-txt-muted font-semibold">Total Virtual Rupees</span>
+              <span className="text-xs text-txt-muted font-semibold">Total Virtual Rupees</span>
             </div>
             <div className="w-10 h-10 rounded-xl bg-financial-profit/10 text-financial-profit flex items-center justify-center">
               <CreditCard className="w-5 h-5" />
@@ -283,7 +283,7 @@ export default function AdminDashboardPage() {
           </div>
         </div>
 
-        <div className="rounded-2xl bg-surface-card border border-border overflow-hidden">
+        <div className="rounded-xl bg-surface-card border border-border overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="bg-surface-main border-b border-border text-txt-muted font-semibold uppercase tracking-wider">
@@ -306,16 +306,16 @@ export default function AdminDashboardPage() {
                     <tr key={u.id} className="hover:bg-surface-main/50 transition-colors">
                       <td className="px-4 py-3">
                         <div className="font-bold text-txt-primary">{u.full_name}</div>
-                        <div className="text-[11px] text-txt-muted">{u.email}</div>
+                        <div className="text-xs text-txt-muted">{u.email}</div>
                       </td>
 
                       <td className="px-4 py-3">
                         {u.is_admin ? (
-                          <span className="px-2 py-0.5 rounded bg-ai-violet/20 text-ai-light font-bold text-[10px] uppercase border border-ai-violet/30 flex items-center gap-1 w-max">
+                          <span className="px-2 py-0.5 rounded bg-ai-violet/20 text-ai-light font-bold text-xs uppercase border border-ai-violet/30 flex items-center gap-1 w-max">
                             <ShieldCheck className="w-3 h-3" /> Admin
                           </span>
                         ) : (
-                          <span className="px-2 py-0.5 rounded bg-surface-main text-txt-muted font-semibold text-[10px] uppercase border border-border w-max">
+                          <span className="px-2 py-0.5 rounded bg-surface-main text-txt-muted font-semibold text-xs uppercase border border-border w-max">
                             Standard User
                           </span>
                         )}
@@ -323,11 +323,11 @@ export default function AdminDashboardPage() {
 
                       <td className="px-4 py-3">
                         {u.is_active ? (
-                          <span className="px-2 py-0.5 rounded bg-financial-profit/10 text-financial-profit font-semibold text-[10px] uppercase border border-financial-profit/20">
+                          <span className="px-2 py-0.5 rounded bg-financial-profit/10 text-financial-profit font-semibold text-xs uppercase border border-financial-profit/20">
                             Active
                           </span>
                         ) : (
-                          <span className="px-2 py-0.5 rounded bg-financial-loss/10 text-financial-loss font-semibold text-[10px] uppercase border border-financial-loss/20">
+                          <span className="px-2 py-0.5 rounded bg-financial-loss/10 text-financial-loss font-semibold text-xs uppercase border border-financial-loss/20">
                             Banned
                           </span>
                         )}
@@ -337,7 +337,7 @@ export default function AdminDashboardPage() {
                         {u.wallet_balance_rupees === null ? "Unavailable" : `₹${u.wallet_balance_rupees.toLocaleString("en-IN")}`}
                       </td>
 
-                      <td className="px-4 py-3 text-txt-muted text-[11px]">
+                      <td className="px-4 py-3 text-txt-muted text-xs">
                         {new Date(u.created_at).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}
                       </td>
 
@@ -345,14 +345,14 @@ export default function AdminDashboardPage() {
                         <div className="flex items-center justify-end gap-2">
                           <button
                             onClick={() => setSelectedUser(u)}
-                            className="px-2.5 py-1 rounded bg-surface-main border border-border hover:border-brand-primary text-txt-secondary hover:text-txt-primary text-[11px] font-semibold transition-colors flex items-center gap-1"
+                            className="px-2.5 py-1 rounded bg-surface-main border border-border hover:border-brand-primary text-txt-secondary hover:text-txt-primary text-xs font-semibold transition-colors flex items-center gap-1"
                           >
                             <Edit3 className="w-3 h-3 text-brand-bright" /> Wallet
                           </button>
 
                           <button
                             onClick={() => handleToggleAdmin(u)}
-                            className={`px-2.5 py-1 rounded text-[11px] font-semibold border transition-colors flex items-center gap-1 ${
+                            className={`px-2.5 py-1 rounded text-xs font-semibold border transition-colors flex items-center gap-1 ${
                               u.is_admin
                                 ? "bg-ai-violet/10 text-ai-light border-ai-violet/30 hover:bg-ai-violet/20"
                                 : "bg-surface-main text-txt-secondary border-border hover:border-ai-violet"
@@ -363,7 +363,7 @@ export default function AdminDashboardPage() {
 
                           <button
                             onClick={() => handleToggleActive(u)}
-                            className={`px-2 py-1 rounded text-[11px] font-semibold border transition-colors flex items-center gap-1 ${
+                            className={`px-2 py-1 rounded text-xs font-semibold border transition-colors flex items-center gap-1 ${
                               u.is_active
                                 ? "bg-financial-loss/10 text-financial-loss border-financial-loss/30 hover:bg-financial-loss/20"
                                 : "bg-financial-profit/10 text-financial-profit border-financial-profit/30 hover:bg-financial-profit/20"
@@ -390,7 +390,7 @@ export default function AdminDashboardPage() {
           <p className="text-xs text-txt-muted">Real-time log of all virtual trades placed across the entire platform.</p>
         </div>
 
-        <div className="rounded-2xl bg-surface-card border border-border overflow-hidden">
+        <div className="rounded-xl bg-surface-card border border-border overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="bg-surface-main border-b border-border text-txt-muted font-semibold uppercase tracking-wider">
@@ -416,7 +416,7 @@ export default function AdminDashboardPage() {
                       <td className="px-4 py-3 font-bold text-brand-bright">{ord.ticker_symbol}</td>
                       <td className="px-4 py-3">
                         <span
-                          className={`px-2 py-0.5 rounded font-bold text-[10px] ${
+                          className={`px-2 py-0.5 rounded font-bold text-xs ${
                             ord.side === "BUY" ? "bg-financial-profit/20 text-financial-profit" : "bg-financial-loss/20 text-financial-loss"
                           }`}
                         >
@@ -426,11 +426,11 @@ export default function AdminDashboardPage() {
                       <td className="px-4 py-3 font-numeric">{ord.quantity}</td>
                       <td className="px-4 py-3 font-numeric font-bold">₹{ord.price_rupees.toLocaleString("en-IN")}</td>
                       <td className="px-4 py-3">
-                        <span className="px-2 py-0.5 rounded bg-surface-main border border-border text-[10px] uppercase font-semibold text-txt-secondary">
+                        <span className="px-2 py-0.5 rounded bg-surface-main border border-border text-xs uppercase font-semibold text-txt-secondary">
                           {ord.status}
                         </span>
                       </td>
-                      <td className="px-4 py-3 text-txt-muted text-[11px]">
+                      <td className="px-4 py-3 text-txt-muted text-xs">
                         {new Date(ord.created_at).toLocaleString("en-IN")}
                       </td>
                     </tr>
@@ -444,8 +444,8 @@ export default function AdminDashboardPage() {
 
       {/* Wallet Adjustment Modal */}
       {selectedUser && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-md bg-surface-card border border-border rounded-2xl p-6 shadow-2xl space-y-4">
+        <div className="fixed inset-0 z-50 bg-black/70  flex items-center justify-center p-4">
+          <div className="w-full max-w-md bg-surface-card border border-border rounded-xl p-6  space-y-4">
             <div className="flex items-center justify-between border-b border-border pb-3">
               <h3 className="text-base font-bold text-txt-primary">Adjust Demo Wallet Balance</h3>
               <button onClick={() => setSelectedUser(null)} className="text-txt-muted hover:text-txt-primary">✕</button>
@@ -505,7 +505,7 @@ export default function AdminDashboardPage() {
                 <button
                   type="submit"
                   disabled={adjusting}
-                  className="flex-1 py-2 rounded-lg bg-brand-primary text-white font-bold text-xs hover:bg-brand-deep shadow-lg shadow-brand-primary/20"
+                  className="flex-1 py-2 rounded-lg bg-brand-primary text-white font-bold text-xs hover:bg-brand-deep "
                 >
                   {adjusting ? "Updating..." : "Confirm Adjustment"}
                 </button>

@@ -5,6 +5,7 @@ import { useAuth } from "@/lib/auth-context";
 
 import React, { FormEvent, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { Bot, ChevronDown, MessageCircle, RotateCcw, Send, ShieldCheck, Sparkles, TrendingUp, UserRound, X } from "lucide-react";
 
 type RiskProfile = "conservative" | "balanced" | "growth";
@@ -104,6 +105,8 @@ function readableApiError(value: unknown): string {
 
 export function StockAssistant() {
   const { user } = useAuth();
+  const pathname = usePathname();
+  if (["/login", "/register", "/forgot-password", "/reset-password", "/verify-email"].includes(pathname)) return null;
   return <AssistantContent key={user?.id || "guest"} />;
 }
 
@@ -196,7 +199,7 @@ function AssistantContent() {
       {open && (
         <section
           aria-label="SmartStock AI assistant"
-          className="flex h-[min(680px,calc(100dvh-6rem))] w-[min(410px,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-border bg-surface-main shadow-2xl shadow-black/40"
+          className="flex h-[min(680px,calc(100dvh-6rem))] w-[min(410px,calc(100vw-2rem))] flex-col overflow-hidden rounded-xl border border-border bg-surface-main "
         >
           <header className="flex items-center justify-between border-b border-border bg-surface-card px-4 py-3">
             <div className="flex items-center gap-3">
@@ -204,8 +207,8 @@ function AssistantContent() {
                 <Sparkles className="h-5 w-5" />
               </div>
               <div>
-                <h2 className="text-sm font-extrabold text-txt-primary">SmartStock Assistant</h2>
-                <p className="flex items-center gap-1.5 text-[10px] text-txt-muted">
+                <h2 className="text-sm font-semibold text-txt-primary">SmartStock Assistant</h2>
+                <p className="flex items-center gap-1.5 text-xs text-txt-muted">
                   <span className={`h-1.5 w-1.5 rounded-full ${llmConfigured ? "bg-financial-profit" : "bg-financial-warning"}`} />
                   {llmConfigured === null ? "Stock & general questions" : llmConfigured ? "General AI · live stock context" : "Stock help · basic mode"}
                 </p>
@@ -234,12 +237,12 @@ function AssistantContent() {
 
           <div className="border-b border-border bg-surface-card/70 px-4 py-3">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-txt-muted">Risk lens (optional)</span>
+              <span className="text-xs font-bold uppercase tracking-[0.12em] text-txt-muted">Risk lens (optional)</span>
               <select
                 aria-label="Investment time horizon"
                 value={horizon}
                 onChange={(event) => setHorizon(event.target.value as Horizon | "")}
-                className="max-w-[145px] rounded-lg border border-border bg-surface-elevated px-2 py-1.5 text-[10px] font-semibold text-txt-secondary outline-none focus:border-brand-primary"
+                className="max-w-[145px] rounded-lg border border-border bg-surface-elevated px-2 py-1.5 text-xs font-semibold text-txt-secondary outline-none focus:border-brand-primary"
               >
                 <option value="">Time horizon</option>
                 <option value="short">Under 1 year</option>
@@ -254,7 +257,7 @@ function AssistantContent() {
                   type="button"
                   aria-pressed={riskProfile === profile}
                   onClick={() => setRiskProfile((current) => current === profile ? null : profile)}
-                  className={`rounded-lg border px-2 py-1.5 text-[10px] font-bold capitalize transition ${
+                  className={`rounded-lg border px-2 py-1.5 text-xs font-bold capitalize transition ${
                     riskProfile === profile
                       ? "border-ai-violet/50 bg-ai-violet/15 text-ai-light"
                       : "border-border bg-surface-main text-txt-muted hover:text-txt-primary"
@@ -265,7 +268,7 @@ function AssistantContent() {
               ))}
             </div>
             {llmConfigured === false && (
-              <p className="mt-2 rounded-lg border border-financial-warning/25 bg-financial-warning/5 px-2.5 py-2 text-[10px] leading-relaxed text-txt-muted">
+              <p className="mt-2 rounded-lg border border-financial-warning/25 bg-financial-warning/5 px-2.5 py-2 text-xs leading-relaxed text-txt-muted">
                 Broad open-ended answers need a model provider. Add a server-side AI_API_KEY to enable general AI chat; stock explanations and supported market-data lookups still work here.
               </p>
             )}
@@ -280,7 +283,7 @@ function AssistantContent() {
                   {message.role === "assistant" ? <Bot className="h-4 w-4" /> : <UserRound className="h-4 w-4" />}
                 </div>
                 <div className={`max-w-[84%] space-y-2 ${message.role === "user" ? "items-end" : "items-start"}`}>
-                  <div className={`rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed ${
+                  <div className={`rounded-xl px-3.5 py-2.5 text-xs leading-relaxed ${
                     message.role === "assistant"
                       ? "rounded-tl-md border border-border bg-surface-card text-txt-secondary"
                       : "rounded-tr-md bg-brand-primary text-white"
@@ -293,22 +296,22 @@ function AssistantContent() {
                         <div key={stock.symbol} className="rounded-xl border border-border bg-surface-card p-3">
                           <div className="flex items-start justify-between gap-2">
                             <div>
-                              <span className="text-xs font-extrabold text-txt-primary">{stock.symbol}</span>
-                              <p className="mt-0.5 text-[9px] leading-snug text-txt-muted">{stock.company_name}</p>
+                              <span className="text-xs font-semibold text-txt-primary">{stock.symbol}</span>
+                              <p className="mt-0.5 text-xs leading-snug text-txt-muted">{stock.company_name}</p>
                             </div>
-                            <span className={`shrink-0 text-[9px] font-bold ${stock.change_percent >= 0 ? "text-financial-profit" : "text-financial-loss"}`}>
+                            <span className={`shrink-0 text-xs font-bold ${stock.change_percent >= 0 ? "text-financial-profit" : "text-financial-loss"}`}>
                               {stock.change_percent >= 0 ? "+" : ""}{stock.change_percent.toFixed(2)}%
                             </span>
                           </div>
-                          <p className="mt-2 text-base font-extrabold text-txt-primary">
+                          <p className="mt-2 text-base font-semibold text-txt-primary">
                             {stock.currency === "INR" ? "₹" : "$"}{stock.price.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                           </p>
-                          <p className="text-[9px] text-txt-muted">{stock.exchange} · {stock.sector} · {stock.data_status}</p>
-                          {stock.description && <p className="mt-2 line-clamp-3 text-[9px] leading-relaxed text-txt-secondary">{stock.description}</p>}
+                          <p className="text-xs text-txt-muted">{stock.exchange} · {stock.sector} · {stock.data_status}</p>
+                          {stock.description && <p className="mt-2 line-clamp-3 text-xs leading-relaxed text-txt-secondary">{stock.description}</p>}
                           {stock.fundamentals?.metrics && Object.keys(stock.fundamentals.metrics).length > 0 && (
                             <div className="mt-2 rounded-lg border border-border bg-surface-main p-2">
-                              <p className="mb-1 text-[9px] font-extrabold uppercase tracking-wide text-ai-light">Available fundamentals</p>
-                              <div className="grid grid-cols-2 gap-x-2 gap-y-1 text-[9px]">
+                              <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-ai-light">Available fundamentals</p>
+                              <div className="grid grid-cols-2 gap-x-2 gap-y-1 text-xs">
                                 {Object.entries(stock.fundamentals.metrics).map(([key, value]) => {
                                   if (value == null) return null;
                                   const label = key.replaceAll("_", " ");
@@ -330,7 +333,7 @@ function AssistantContent() {
                               {stock.fundamentals.source && <p className="mt-1 text-[8px] text-txt-muted">Provider: {stock.fundamentals.source}</p>}
                             </div>
                           )}
-                          <div className="mt-2 grid grid-cols-2 gap-x-2 gap-y-1 border-t border-border pt-2 text-[9px]">
+                          <div className="mt-2 grid grid-cols-2 gap-x-2 gap-y-1 border-t border-border pt-2 text-xs">
                             <span className="text-txt-muted">1M return</span>
                             <span className="text-right font-semibold text-txt-secondary">{stock.one_month_change_percent == null ? "—" : `${stock.one_month_change_percent > 0 ? "+" : ""}${stock.one_month_change_percent.toFixed(2)}%`}</span>
                             <span className="text-txt-muted">1Y return</span>
@@ -346,7 +349,7 @@ function AssistantContent() {
                             <span className="text-txt-muted">Volume</span>
                             <span className="text-right font-semibold text-txt-secondary">{stock.volume == null ? "—" : stock.volume.toLocaleString("en-IN")}</span>
                           </div>
-                          <Link href={`/stocks/${stock.symbol}`} className="mt-2 inline-flex text-[9px] font-bold text-brand-bright hover:underline">
+                          <Link href={`/stocks/${stock.symbol}`} className="mt-2 inline-flex text-xs font-bold text-brand-bright hover:underline">
                             Open full {stock.symbol} dashboard →
                           </Link>
                           <p className="mt-2 text-[8px] leading-relaxed text-txt-muted">Source: {stock.source}{stock.timestamp ? ` · ${new Date(stock.timestamp).toLocaleString()}` : ""}</p>
@@ -356,13 +359,13 @@ function AssistantContent() {
                   )}
                   {message.comparison && (
                     <div className="w-full rounded-xl border border-brand-primary/25 bg-brand-primary/5 p-3">
-                      <p className="text-[10px] font-extrabold uppercase tracking-wide text-brand-bright">Side-by-side · {message.comparison.period}</p>
-                      <div className="mt-2 grid grid-cols-1 gap-1.5 text-[10px] text-txt-secondary">
+                      <p className="text-xs font-semibold uppercase tracking-wide text-brand-bright">Side-by-side · {message.comparison.period}</p>
+                      <div className="mt-2 grid grid-cols-1 gap-1.5 text-xs text-txt-secondary">
                         <p>Stronger observed 1M return: <strong className="text-txt-primary">{message.comparison.one_month_performance_leader || "Insufficient data"}</strong></p>
                         <p>Stronger observed 1Y return: <strong className="text-txt-primary">{message.comparison.one_year_performance_leader || "Insufficient data"}</strong></p>
                         <p>Lower observed volatility: <strong className="text-txt-primary">{message.comparison.lower_observed_volatility || "Insufficient data"}</strong></p>
                       </div>
-                      <p className="mt-2 text-[9px] leading-relaxed text-txt-muted">{message.comparison.note}</p>
+                      <p className="mt-2 text-xs leading-relaxed text-txt-muted">{message.comparison.note}</p>
                     </div>
                   )}
                 </div>
@@ -371,14 +374,14 @@ function AssistantContent() {
 
             {messages.length === 1 && !loading && (
               <div className="space-y-2 pl-9">
-                <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-txt-muted">Try asking</p>
+                <p className="text-xs font-semibold uppercase tracking-[0.12em] text-txt-muted">Try asking</p>
                 <div className="flex flex-wrap gap-2">
                   {starters.map((starter) => (
                     <button
                       key={starter}
                       type="button"
                       onClick={() => void askAssistant(starter)}
-                      className="rounded-full border border-border bg-surface-card px-2.5 py-1.5 text-[10px] font-medium text-txt-secondary transition hover:border-ai-violet/50 hover:text-ai-light"
+                      className="rounded-full border border-border bg-surface-card px-2.5 py-1.5 text-xs font-medium text-txt-secondary transition hover:border-ai-violet/50 hover:text-ai-light"
                     >
                       {starter}
                     </button>
@@ -388,7 +391,7 @@ function AssistantContent() {
             )}
 
             {loading && (
-              <div className="flex items-center gap-2 pl-9 text-[11px] text-txt-muted">
+              <div className="flex items-center gap-2 pl-9 text-xs text-txt-muted">
                 <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-ai-light" /> Checking available market context…
               </div>
             )}
@@ -421,7 +424,7 @@ function AssistantContent() {
                 <Send className="h-4 w-4" />
               </button>
             </form>
-            <p className="mt-2 flex items-center justify-center gap-1 text-center text-[9px] leading-relaxed text-txt-muted">
+            <p className="mt-2 flex items-center justify-center gap-1 text-center text-xs leading-relaxed text-txt-muted">
               <ShieldCheck className="h-3 w-3 shrink-0" /> Educational only. Not personalized financial advice.
             </p>
           </div>
@@ -433,7 +436,7 @@ function AssistantContent() {
         onClick={() => setOpen((current) => !current)}
         aria-label={open ? "Close SmartStock assistant" : "Open SmartStock assistant"}
         aria-expanded={open}
-        className="group flex h-11 items-center gap-2.5 rounded-full border border-ai-violet/40 bg-brand-primary px-4 text-white shadow-lg transition-colors hover:bg-brand-deep"
+        className="group flex h-11 items-center gap-2.5 rounded-full border border-ai-violet/40 bg-brand-primary px-4 text-white  transition-colors hover:bg-brand-deep"
       >
         {open ? <ChevronDown className="h-5 w-5" /> : <MessageCircle className="h-5 w-5 transition group-hover:scale-110" />}
         <span className="hidden text-xs font-medium sm:inline">Research assistant</span>

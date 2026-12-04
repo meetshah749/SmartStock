@@ -4,8 +4,11 @@ import React, { useEffect, useState } from "react";
 import { useAuth } from "@/lib/auth-context";
 import { API_BASE_URL } from "@/lib/api-config";
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
+import Link from "next/link";
+import { ThemeToggle } from "@/components/theme/ThemeToggle";
+import { PageHeader } from "@/components/ui/Workspace";
 import { ResearchPreferences } from "@/components/market/ResearchPreferences";
-import { User as UserIcon, ShieldCheck, Wallet, Save, CheckCircle2, AlertCircle } from "lucide-react";
+import { User as UserIcon, ShieldCheck, Save, CheckCircle2, AlertCircle } from "lucide-react";
 
 function ProfileContent() {
   const { user, accessToken } = useAuth();
@@ -82,24 +85,24 @@ function ProfileContent() {
 
   return (
     <div className="max-w-4xl mx-auto space-y-8">
-      <ResearchPreferences />
+      <PageHeader title="Settings" description="Manage your profile, workspace preferences and account records." />
       {loadFailed && <button onClick={() => { setError(null); setLoading(true); setAttempt(value => value + 1); }} className="rounded-md border border-border px-3 py-2 text-sm">Retry profile</button>}
       
       {/* Header Banner */}
-      <div className="p-8 rounded-2xl bg-surface-card border border-border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6 shadow-xl">
+      <div className="p-8 rounded-xl bg-surface-card border border-border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6 ">
         <div className="flex min-w-0 items-center gap-4">
-          <div className="w-16 h-16 shrink-0 rounded-2xl bg-brand-primary text-white flex items-center justify-center font-extrabold text-2xl shadow-lg">
+          <div className="w-16 h-16 shrink-0 rounded-xl bg-brand-primary text-white flex items-center justify-center font-semibold text-2xl ">
             {user?.full_name?.[0]?.toUpperCase() || "U"}
           </div>
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-2xl font-extrabold text-txt-primary">{user?.full_name}</h1>
+              <h2 className="section-heading">{user?.full_name}</h2>
               {user?.is_verified ? (
-                <span className="px-2 py-0.5 rounded bg-financial-profit/20 text-financial-profit text-[10px] font-bold flex items-center gap-1">
+                <span className="px-2 py-0.5 rounded bg-financial-profit/20 text-financial-profit text-xs font-bold flex items-center gap-1">
                   <CheckCircle2 className="w-3 h-3" /> VERIFIED
                 </span>
               ) : (
-                <a href="/verify-email" className="px-2 py-0.5 rounded border border-border bg-surface-elevated text-txt-primary text-[10px] font-bold">
+                <a href="/verify-email" className="px-2 py-0.5 rounded border border-border bg-surface-elevated text-txt-primary text-xs font-bold">
                   UNVERIFIED (Verify Now)
                 </a>
               )}
@@ -108,16 +111,7 @@ function ProfileContent() {
           </div>
         </div>
 
-        {/* Demo Wallet Card */}
-        <div className="px-4 py-3 rounded-xl bg-surface-elevated border border-border flex items-center gap-3">
-          <Wallet className="w-6 h-6 text-financial-profit" />
-          <div className="flex flex-col">
-            <span className="text-[10px] font-bold text-txt-muted uppercase">Virtual Demo Wallet</span>
-            <span className="text-lg font-extrabold text-financial-profit font-numeric">
-              ₹{user ? (user.wallet_balance_paise / 100).toFixed(2) : "500.00"}
-            </span>
-          </div>
-        </div>
+        <Link href="/wallet" className="secondary-button">View cash &amp; activity</Link>
       </div>
 
       {message && (
@@ -138,7 +132,7 @@ function ProfileContent() {
       <form onSubmit={handleSave} className="grid grid-cols-1 md:grid-cols-3 gap-6">
         
         {/* Main Details */}
-        <div className="md:col-span-2 p-6 rounded-2xl bg-surface-card border border-border space-y-4">
+        <div className="md:col-span-2 p-6 rounded-xl bg-surface-card border border-border space-y-4">
           <h2 className="text-base font-bold text-txt-primary mb-2 flex items-center gap-2">
             <UserIcon className="w-5 h-5 text-brand-bright" /> Profile Information
           </h2>
@@ -197,7 +191,7 @@ function ProfileContent() {
             <button
               type="submit"
               disabled={saving || loading || loadFailed}
-              className="px-6 py-2.5 rounded-xl bg-brand-primary hover:bg-brand-deep text-white font-bold text-xs flex items-center gap-2 shadow-lg shadow-brand-primary/20 disabled:opacity-50"
+              className="px-6 py-2.5 rounded-xl bg-brand-primary hover:bg-brand-deep text-white font-bold text-xs flex items-center gap-2  disabled:opacity-50"
             >
               <Save className="w-4 h-4" />
               {saving ? "Saving Changes..." : "Save Profile Details"}
@@ -206,7 +200,7 @@ function ProfileContent() {
         </div>
 
         {/* Legal Consent Audit Sidebar */}
-        <div className="p-6 rounded-2xl bg-surface-card border border-border space-y-4">
+        <div className="p-6 rounded-xl bg-surface-card border border-border space-y-4">
           <h2 className="text-base font-bold text-txt-primary flex items-center gap-2">
             <ShieldCheck className="w-5 h-5 text-financial-profit" /> Consent & Audit Status
           </h2>
@@ -234,12 +228,15 @@ function ProfileContent() {
             </div>
           </div>
 
-          <div className="p-3 rounded-lg bg-brand-primary/10 border border-brand-primary/20 text-[11px] text-txt-muted leading-relaxed">
+          <div className="p-3 rounded-lg bg-brand-primary/10 border border-brand-primary/20 text-xs text-txt-muted leading-relaxed">
             These are the consent choices recorded for your account. They do not establish regulatory certification or investment suitability.
           </div>
         </div>
 
       </form>
+      <section className="workspace-panel flex flex-wrap items-center justify-between gap-4 p-5 sm:p-6"><div><h2 className="section-heading">Appearance</h2><p className="mt-1 text-sm text-txt-muted">Choose the light or graphite workspace theme.</p></div><ThemeToggle /></section>
+      <ResearchPreferences />
+      <section className="workspace-panel p-5 sm:p-6"><h2 className="section-heading">Security &amp; notifications</h2><p className="mt-2 text-sm text-txt-secondary">Manage your password through account recovery and review your alert delivery preferences.</p><div className="mt-4 flex flex-wrap gap-3"><Link href="/forgot-password" className="secondary-button">Reset password</Link><Link href="/alerts" className="secondary-button">Notification preferences</Link></div></section>
 
     </div>
   );

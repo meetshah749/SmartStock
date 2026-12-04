@@ -33,7 +33,7 @@ export const navigation = [
     label: "Research",
     items: [
       { href: "/backtesting", label: "Strategy Lab", icon: FlaskConical },
-      { href: "/reports", label: "Reports", icon: FileText },
+      { href: "/reports", label: "News & research", icon: FileText },
     ],
   },
   {

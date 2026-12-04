@@ -9,7 +9,8 @@ User approved Superdesign draft 9a3a0354-5377-485d-a16c-4687e39806cc, version 5,
 - Stage 5 complete: six company research tabs, source-aligned line charts, private statement imports, news sync and evaluated-model context. Type check, lint and build passed. Six affected browser checks passed across both engines; 11 captures have no overflow or page errors. Desktop light and mobile dark screenshots inspected.
 - Stage 6 complete: value-led portfolio summary; holdings, performance, risk and paper-trading tabs; cash-led transaction history. Type check, lint and build passed. Six affected browser checks passed across both engines, including real-proxy trading, fees, retry identity, reservations, cancellation, reset and ledger reconciliation. 19 captures show no overflow or page errors; portfolio desktop light and cash mobile dark inspected.
 - Stage 7 complete: setup-first Strategy Lab, expandable assumptions, readable historical result charts and editorial sourced news alongside reports. Type check, lint and build passed. Both browser completion journeys passed including saved strategies, simulation, report exports, preferences, accessibility and session security. 19 captures show no overflow or page errors; strategy desktop light and reports mobile dark inspected.
-- Stages 8-9 in progress.
+- Stage 8 implemented: minimal authentication forms, organized Settings, appearance control, account links and consistent typography across remaining screens. Type check, lint and production build passed before final small accessibility/test additions.
+- Stage 9 incomplete: user requested testing stop and immediate push. Final acceptance suite and screenshot review were interrupted; no full final QA claim is made. A new design acceptance spec is included but its complete run is unverified.
 
 Backend/data/model/database code and the existing user scrollbar preference remain unchanged.
 

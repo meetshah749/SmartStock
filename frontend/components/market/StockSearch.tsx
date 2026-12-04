@@ -196,7 +196,7 @@ export function StockSearch({
           shortcut && (
             <kbd
               aria-hidden="true"
-              className="pointer-events-none absolute right-2 hidden text-[10px] text-txt-muted sm:block"
+              className="pointer-events-none absolute right-2 hidden text-xs text-txt-muted sm:block"
             >
               ⌘/Ctrl K
             </kbd>
@@ -204,7 +204,7 @@ export function StockSearch({
         )}
       </div>
       {expanded && (
-        <div className="absolute left-0 right-0 top-full z-50 mt-2 overflow-hidden rounded-md border border-border bg-surface-card shadow-xl">
+        <div className="absolute left-0 right-0 top-full z-50 mt-2 overflow-hidden rounded-md border border-border bg-surface-card ">
           <div aria-live="polite" className="sr-only">
             {loading ? "Searching" : error || `${results.length} results`}
           </div>
@@ -268,7 +268,7 @@ export function StockSearch({
                     <span className="block text-xs font-medium">
                       {formatMarketPrice(stock.price, stock.currency)}
                     </span>
-                    <span className="block text-[10px] text-txt-muted">
+                    <span className="block text-xs text-txt-muted">
                       {stock.data_status || "Status unavailable"}
                     </span>
                   </span>
