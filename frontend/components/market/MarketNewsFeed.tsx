@@ -92,7 +92,7 @@ export function MarketNewsFeed({ tickerSymbol }: { tickerSymbol?: string }) {
               key={cat}
               onClick={() => setSelectedCategory(cat)}
               aria-pressed={selectedCategory === cat}
-              className={`px-2.5 py-1 rounded-lg font-semibold uppercase tracking-wider text-[11px] whitespace-nowrap transition-colors ${
+              className={`px-2.5 py-1 rounded-lg font-semibold uppercase tracking-wider text-xs whitespace-nowrap transition-colors ${
                 selectedCategory === cat
                   ? "bg-brand-primary text-white"
                   : "bg-surface-main text-txt-muted hover:text-txt-primary border border-border"
@@ -123,16 +123,16 @@ export function MarketNewsFeed({ tickerSymbol }: { tickerSymbol?: string }) {
             return (
               <div
                 key={article.id}
-                className="p-4 rounded-xl bg-surface-main border border-border hover:border-brand-primary transition-colors flex flex-col justify-between gap-3 group"
+                className="border-b border-border py-5 last:border-b-0 flex flex-col justify-between gap-3 group"
               >
                 <div className="space-y-2">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[10px] uppercase font-extrabold px-2 py-0.5 rounded bg-surface-card border border-border text-brand-bright">
+                    <span className="text-xs font-medium text-txt-secondary">
                       {article.ticker_symbol}
                     </span>
 
                     <span
-                      className={`text-[10px] uppercase font-bold px-2 py-0.5 rounded flex items-center gap-1 ${
+                      className={`text-xs uppercase font-bold px-2 py-0.5 rounded flex items-center gap-1 ${
                         isBullish
                           ? "bg-financial-profit/20 text-financial-profit border border-financial-profit/30"
                           : isBearish
@@ -145,15 +145,15 @@ export function MarketNewsFeed({ tickerSymbol }: { tickerSymbol?: string }) {
                     </span>
                   </div>
 
-                  <h4 className="font-bold text-xs text-txt-primary group-hover:text-brand-bright transition-colors line-clamp-2">
+                  <h3 className="font-semibold text-base text-txt-primary group-hover:text-brand-bright transition-colors ">
                     {article.title}
-                  </h4>
+                  </h3>
 
-                  <p className="text-[11px] text-txt-muted line-clamp-2 leading-relaxed">{article.summary}</p>
-                  <p className="text-[10px] text-txt-muted">{new Date(article.published_at).toLocaleString()} · {article.data_status} · Sentiment {article.sentiment_status || "UNAVAILABLE"}</p>
+                  <p className="text-xs text-txt-muted  leading-relaxed">{article.summary}</p>
+                  <p className="text-xs text-txt-muted">{new Date(article.published_at).toLocaleString()} · {article.data_status} · Sentiment {article.sentiment_status || "UNAVAILABLE"}</p>
                 </div>
 
-                <div className="flex items-center justify-between text-[10px] text-txt-muted pt-2 border-t border-border/40">
+                <div className="flex items-center justify-between text-xs text-txt-muted pt-2 border-t border-border/40">
                   <span className="font-semibold text-txt-secondary">{article.publisher}</span>
                   <a
                     href={article.url}
