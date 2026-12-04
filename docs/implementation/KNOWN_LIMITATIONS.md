@@ -22,3 +22,16 @@ Strategy lab now supports Upstox historical bars with explicit adjustment opt-in
 but live history acceptance still requires credentials. Shared Wilder ATR corrects
 the previous rolling-average ATR; old saved runs retain their earlier methodology.
 Saved strategy reuse/exports and full phase 9 acceptance remain incomplete.
+
+Phase 3–7 batch now supplies import/storage/UI and offline analytics code, but does
+not establish licensed feed coverage, active evaluated models, FinBERT quality or
+browser acceptance. Models were trained/evaluated only on explicit synthetic fixtures
+for pipeline verification. Real artifacts remain unconfigured; FinBERT weights and
+appropriate labelled Indian news were not downloaded/verified. Risk describes a
+constant-current-weight daily-rebalanced historical scenario, not actual account
+performance. Sources require explicit adjustment; Upstox raw daily bars cannot fill
+that gap. Screener bounds its catalog sample; source/sentiment/fundamental breadth
+is incomplete. Alert evaluation needs explicit invocation or a configured external
+worker; SMTP delivery is unverified and in-flight uncertain delivery is not retried
+automatically. New UI has build/type evidence only because the user deferred
+Playwright. Phases 8–11 and remaining internal gaps are still work.

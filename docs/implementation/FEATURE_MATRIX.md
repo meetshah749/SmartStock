@@ -59,3 +59,26 @@ source/interval/status checks and an explicit unverified-adjustment opt-in. Shar
 ATR/Bollinger methodology and saved engine version align with research. Provider
 contracts and two-browser opt-in/responsive checks pass; live acceptance, strategy
 reuse/exports and full Phase 9 verification remain pending.
+
+## Phase 3–7 coding batch (user-directed deferred verification)
+- Research: persisted owned statement/source imports, publication-aware revisions,
+  margins/YoY/period ROE, peer metadata and research UI now exist. Live statement/
+  shareholding source coverage and comprehensive financial research acceptance remain.
+- Predictions: LR/RF/XGBoost, purged chronological partitions, baselines, calibration,
+  registry integrity and optional SHAP code are implemented. All candidates/horizons
+  execute on labelled synthetic fixtures. No real model is activated or verified.
+- News: authorized excerpt imports, URL deduplication, entity associations, normalized
+  headline clusters, optional local FinBERT, evaluation utility and transparent score
+  are implemented. No live news feed or real sentiment quality is established.
+- Screener/comparison: bounded combined quote/technical filters, owned saved screens
+  and 2–6 instrument comparison have APIs/UI. This is not exchange-wide coverage or
+  a fully sourced fundamentals/sentiment screening universe.
+- Alerts: canonical price-crossing rules, baseline suppression, atomic event dedupe,
+  preferences, inbox, bounded delivery and explicit worker/API evaluation exist.
+  No scheduler was installed; broader alert types and SMTP acceptance remain.
+- Risk: cash-inclusive current-weight historical scenario, alignment, volatility,
+  beta/correlation, Sharpe/Sortino, drawdown and historical VaR/CVaR now have API/UI.
+  Adjusted history is required. Actual cash-flow-adjusted account performance is
+  not implemented by this scenario, and live acceptance remains blocked.
+Backend/ML/API/migration/build checks were deferred until code through Phase 7.
+No Playwright was run in this batch; these new UI journeys are not browser-verified.

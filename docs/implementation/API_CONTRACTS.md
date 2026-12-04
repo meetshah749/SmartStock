@@ -47,3 +47,35 @@ Unknown adjustment returns 422 unless explicitly opted in; saved `data` includes
 actual provider/source, price_adjustment, opt-in flag and shared engine_version.
 No provider fallback is used. Upstox ranges include warmup and respect its adapter
 limit. Exchange/suffix mismatch is 422. Existing runs remain readable unchanged.
+
+## Phase 3–7 batch
+All user-owned routes require active authentication; IDs are scoped to the user.
+- POST /research/statements: instrument symbol/exchange, kind (income/balance_sheet/
+  cash_flow), annual/quarterly period, publication time, currency/scale/scope,
+  provider/source_url/version/values and rights_confirmed. Private use only;
+  immutable digest deduplication, maximum 500 snapshots per instrument/account.
+- GET /research/{symbol}/statements: exchange, scope, as_of and include_fixtures.
+  Publication-aware revision selection, decimal amounts, margins, comparable YoY
+  and period return on average equity when both balance-sheet endpoints exist.
+- POST /research/articles: authorized title/excerpt/source/HTTPS URL/publication,
+  instrument associations, fixture classification. No full article mirroring.
+- GET /research/{symbol}/news and /intelligence: owned source records and descriptive
+  score with explicit coverage; fixture records never enter the sourced score.
+- GET /research/{symbol}/prediction?horizon=1|5|20: eligible trusted artifact output
+  or explicit UNAVAILABLE, separate from legacy rule-based signals.
+- GET /research/{symbol}/peers: bounded curated sector peers (public metadata).
+- POST /workspace/screener: combined quote/technical filters; returns bounded
+  coverage, source/status and missing-metric behavior. GET /workspace/compare
+  accepts 2–6 comma-separated symbols and returns common, currency-labelled metrics.
+- GET/POST /workspace/screens, DELETE /workspace/screens/{id}: owned filter saves.
+- GET/POST /workspace/alerts, DELETE /workspace/alerts/{id}: canonical-instrument
+  price crossing rules. POST /workspace/alerts/evaluate establishes baseline before
+  crossing events, requires fresh timestamped quotes and deduplicates atomically.
+- GET/PUT /workspace/preferences: in-app/email flags. GET /workspace/notifications,
+  PATCH /workspace/notifications/{id}/seen, POST /workspace/notifications/deliver:
+  owned notifications, bounded verified-email delivery and recorded unavailable/
+  failure states. Evaluation and delivery require explicit invocation or a worker.
+- GET /portfolio/risk: at most 20 current holdings, cash-inclusive weights and
+  adjusted-history constant-weight scenario. Empty/insufficient/unknown-adjustment
+  states contain no invented risk estimates. Actual cash-flow-adjusted returns
+  are not claimed. Methodology and date/benchmark coverage accompany metrics.

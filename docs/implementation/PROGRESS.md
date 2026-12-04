@@ -176,3 +176,26 @@ Lab draft PR: https://github.com/meetshah749/SmartStock/pull/9. Latest implement
 commit d100f6c. Merge dependency chain is #7 -> #5 -> #6 -> #8 -> #9; no automatic merges.
 All changes are pushed; remaining internal features and external blockers remain
 explicitly unfinished. Final integrity browser recheck passed 4/4 in both browsers.
+
+## User-directed batching through Phase 7
+User requests no Playwright before Phase 7 and defers broad tests until coding
+through Phase 7. Follow specs/PHASES_3_TO_7.md. New work remains unverified until
+the deferred gate; source availability and model evaluation are separate blockers.
+
+## Phase 3–7 batch delivered for review
+Branch modernization/phases-3-7, stacked on provider-aware-backtesting (PR #9).
+Implemented owned statement/news persistence and imports, sourced research UI,
+offline causal evaluated-model pipeline/registry, optional local FinBERT and pure
+evaluation utility, descriptive score, bounded screener/saved screens/comparison,
+price alerts/inbox/preferences/worker and adjusted-history portfolio risk scenario.
+One additive revision d5a7f1420b44 creates the new research/workspace tables.
+No existing development database was migrated/reset by the agent.
+
+Per user direction, no Playwright was run; automatic CI browser jobs are now opt-in.
+After coding through Phase 7: combined backend+ML 133 passed (one existing warning);
+final 12 focused edge-case checks passed, including a new nonempty risk test and
+disposable SQLite upgrade/downgrade/schema alignment. Build/type-check/Ruff/format
+pass; lint 0 errors/14 warnings. Synthetic training exercised all candidates/horizons
+without serving fixture models. No real model, live news/FinBERT quality or browser
+acceptance is claimed. Full phase completion still requires outstanding internal
+gaps and external data acceptance; see FEATURE_MATRIX and KNOWN_LIMITATIONS.

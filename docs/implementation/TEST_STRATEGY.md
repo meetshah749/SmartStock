@@ -120,3 +120,25 @@ ambiguous alert selector due to Next's route announcer; scoped it to main and bo
 browsers passed. Production build/type-check/Ruff/format passed. Existing warnings
 remain. This targeted evidence follows the prior 100-backend/38-browser regression;
 it is not a claim of a new complete 102-backend/40-browser run.
+
+## User-directed Phase 3–7 batch gate
+No Playwright was run. CI browser steps now require explicit workflow_dispatch
+run_browser=true instead of running automatically on PRs. Coding through Phase 7
+preceded the next broad checks, as requested by the user.
+- Combined backend/ML: 133 passed, one existing Starlette/httpx warning, 266.35s.
+  Command from backend: `python -m pytest tests ../ml/tests --import-mode=importlib -q`.
+- Final edge-case corrections and one added risk test: 12 focused tests passed,
+  35.89s, covering imports, ownership, alert races, risk, synthetic model training,
+  sentiment evaluation and migration round-trip/schema alignment.
+- Production build and TypeScript passed; lint 0 errors/14 existing warnings;
+  Ruff and formatting passed (120 files in checked scope).
+- Synthetic training executed LR, RF, XGBoost and both baselines at 1/5/20 horizons;
+  manifest serialization/fixture-serving rejection and temporal purging verified.
+  These results establish pipeline behavior, never real predictive performance.
+- Migration check initially flagged the deliberately unmanaged preservation sentinel;
+  the test now removes only its own disposable sentinel after verifying preservation,
+  then runs Alembic schema check successfully. No user DB migration/reset occurred.
+- A combined-run module basename collision was resolved using importlib collection;
+  root pytest settings now preserve this mode and explicit async fixture scope.
+No claim of a new full 134-test run is made after the final added test. UI browser/
+visual acceptance and live provider/model/SMTP acceptance remain unverified.

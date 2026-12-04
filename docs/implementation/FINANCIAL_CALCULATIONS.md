@@ -37,3 +37,16 @@ runs retain their original metrics. Indian simulation boundaries use Asia/Kolkat
 midnight. Upstox daily history with unverified corporate actions requires explicit
 exploratory opt-in; its price returns must not be described as adjusted investment
 returns. Yahoo reports provider auto-adjustment, not independent action verification.
+
+Phase 7 scenario: current integer-paise position values plus actual cash determine
+weights. Historical adjusted-price returns use complete consecutive session pairs
+from the union calendar; missing sessions are not bridged or forward-filled.
+Weights are held constant via assumed daily rebalancing, cash earns zero and costs/
+cash flows are excluded. This is not actual portfolio performance. At least 30
+complete daily observations are required. Sample standard deviation/covariance,
+252 sessions/year and 0% risk-free/Sortino target are explicit. Near-zero variance
+ratios are unavailable. Historical 95% one-session VaR/CVaR use the worst ceil(5%*N)
+losses, floored at zero; CVaR is that tail's mean. Benchmark beta/correlation use
+exactly matching one-session intervals; unavailable benchmark leaves these null.
+Period ROE uses matching opening/closing equity snapshots and the income period's
+net income, without annualizing a quarter or substituting ending equity alone.

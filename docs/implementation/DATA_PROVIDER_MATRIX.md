@@ -49,3 +49,12 @@ Backtesting now accepts selected Upstox daily history as well as Yahoo. Unknown
 corporate-action adjustment blocks by default; a user may explicitly permit an
 exploratory price-only simulation, disclosed in the UI and saved result. This
 opt-in does not establish adjustment quality, data entitlements or live acceptance.
+
+The Phase 3–7 batch adds private user-authorized statement/news imports with source
+URLs, publication times, rights confirmation and fixture classification. These are
+not provider activation or independent verification of imported facts. FinBERT is
+optional local-only and disabled for public/production use; its model card currently
+labels CC BY-NC-SA 4.0 (see MODEL_SELECTION.md). Real news evaluation is pending.
+Prediction and risk pipelines require explicitly adjusted daily data. Upstox's
+unverified action adjustment is not silently accepted for these analytics. Fixture
+models cannot be served; fixture/stale quotes cannot establish alert/risk results.
