@@ -78,3 +78,13 @@ a disposable backend. See UPSTOX_SETUP.md for reproducing it and configuring a t
 Phase 2 remains open pending full provider contract and browser acceptance,
 market discovery UI and authenticated Upstox verification. Exchange-wide and
 licensed event feeds remain unavailable. Phases 3 through 11 remain pending.
+ 
+## Follow-up acceptance and configuration
+
+On 4 December 2026 the market discovery UI was connected and the production
+build passed. Fourteen Chromium browser regressions passed, including real
+fixture-API registration and simulated buy/sell reconciliation. Six focused
+Upstox contract/validation tests passed. REQUIRED_CONFIGURATION.md lists remaining
+external access. The complete eleven-phase rollout remains in progress. Provider
+credentials and Indian statement/news/event coverage remain necessary for external
+acceptance. Draft PR #5 contains the Phase 2 work.
