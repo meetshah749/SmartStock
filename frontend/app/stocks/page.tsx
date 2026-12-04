@@ -142,12 +142,12 @@ export default function ExploreStocksPage() {
         ) : (
           <div>
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs text-txt-muted">
-            <p role="status">{user ? sync.status : "Browse companies below. Sign in to connect your quote feed."}</p>
-            {!user && <Link href="/login" className="font-medium text-brand-bright hover:underline">Sign in for quotes</Link>}
+            <p role="status">{user || sync.updatedAt ? sync.status : "Loading quote snapshots for visible companies..."}</p>
+            {!user && <Link href="/login" className="font-medium text-brand-bright hover:underline">Sign in for live feed</Link>}
           </div>
           {error && <p role="alert" className="mb-4 text-sm text-txt-muted">{error} <button onClick={() => void retry()}>Retry directory</button></p>}
           <div ref={grid} className="workspace-panel table-scroll p-4 sm:px-5" role="region" aria-label="Company directory" tabIndex={0}><table className="w-full text-left"><thead><tr className="border-b border-border"><th className="pb-3">Company</th><th className="hidden pb-3 lg:table-cell">Sector / exchange</th><th className="pb-3 text-right">Last price</th><th className="pb-3 text-right">Day change</th><th className="hidden pb-3 text-right md:table-cell">Quote status</th></tr></thead><tbody>
-            {filteredStocks.map(s => <StockCard key={s.instrument_id} s={s} stale={!!s.timestamp && (sync.status !== "Live" || !sync.checkedAt || sync.checkedAt - Date.parse(s.timestamp) > 60000)} />)}
+            {filteredStocks.map(s => <StockCard key={s.instrument_id} s={s} stale={!!s.timestamp && /Stale|Offline|unavailable|Reconnecting/.test(sync.status)} />)}
           </tbody></table></div>
           <div ref={sentinel} className="py-5 text-center text-xs text-txt-muted">
             {nextCursor && <button disabled={pending} onClick={() => void loadNext()}>{pending ? "Loading more companies..." : "Load more companies"}</button>}

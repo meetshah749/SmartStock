@@ -184,7 +184,14 @@ function startSync(symbols: string[]) {
       // A dead connection must expire even if the browser never raises onerror.
       const response = await fetch(`/api/v1/market/events?${params()}`, { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(70000)]) });
       if (response.status === 401 || response.status === 403) {
-        setHealth("Quotes restricted · sign in as configured feed owner");
+        // Read-only snapshots are available on a private localhost development
+        // instance; owner authentication still controls the streaming feed.
+        const preview = await fetch(`/api/v1/market/snapshots?${new URLSearchParams({ symbols: symbols.slice(0, 20).join(",") })}`, { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(25000)]) });
+        if (preview.ok) {
+          const payload = await preview.json();
+          accept(payload);
+          setHealth(payload.provider_unavailable ? "Snapshot unavailable · cached data" : "Snapshot · private preview");
+        } else setHealth("Quotes restricted · sign in as configured feed owner");
         timer = setTimeout(() => void attempt(), 60000); return;
       }
       if (!response.ok || !response.body || !response.headers.get("content-type")?.includes("text/event-stream")) throw new Error("Stream unavailable");

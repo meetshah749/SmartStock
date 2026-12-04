@@ -60,6 +60,26 @@ def sync_symbols(value):
     return symbols
 
 
+@router.get("/snapshots")
+async def local_quote_snapshots(request: Request, symbols: str = Query("", max_length=500)):
+    """Bounded quote preview for a localhost private development instance.
+
+    Streaming remains owner authenticated. Public/production instances cannot
+    expose the configured personal provider through this preview endpoint.
+    """
+    if settings.ENVIRONMENT != "development" or settings.MARKET_DATA_USAGE != "private" or not request.client or request.client.host not in {"127.0.0.1", "::1"}:
+        raise HTTPException(403, "Quote previews are only available in private localhost development.")
+    selected = sync_symbols(symbols)
+    if not 1 <= len(selected) <= 20:
+        raise HTTPException(422, "Preview one to twenty visible companies.")
+    provider = get_market_provider()
+    if isinstance(provider, UpstoxProvider):
+        provider.ensure_access()
+    hub = get_market_hub(provider)
+    await hub.refresh(selected)
+    return hub.changes(selected, "", 0)
+
+
 @router.get("/changes")
 async def market_changes(
     symbols: str = Query("", max_length=2000),
