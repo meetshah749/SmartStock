@@ -7,9 +7,16 @@ from app.core.security import get_current_active_user
 from app.database.session import get_async_db
 from app.models.users import User
 from app.schemas.trading import HoldingOut, PortfolioSummaryOut
-from app.services import portfolio_service
+from app.services import portfolio_risk_service, portfolio_service
 
 router = APIRouter(prefix="/portfolio", tags=["Portfolio & Holdings"])
+
+
+@router.get("/risk")
+async def risk(
+    current_user: User = Depends(get_current_active_user), db: AsyncSession = Depends(get_async_db)
+):
+    return await portfolio_risk_service.risk(db, current_user)
 
 
 @router.get("", response_model=PortfolioSummaryOut)

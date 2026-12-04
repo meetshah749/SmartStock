@@ -81,6 +81,11 @@ class Settings(BaseSettings):
     UPSTOX_ACCESS_TOKEN: str = Field(default="", repr=False)
     # Application user UUID allowed to consume personal streaming. Never a broker ID.
     UPSTOX_PERSONAL_USER_ID: str = ""
+    PREDICTION_ARTIFACT_DIR: str = ""
+    PREDICTION_MAX_AGE_DAYS: int = Field(default=30, ge=1, le=365)
+    FINBERT_MODEL_PATH: str = ""
+    FINBERT_REVISION: str = ""
+    FINBERT_PRIVATE_USE_APPROVED: bool = False
     TRUEDATA_USERNAME: str = ""
     TRUEDATA_PASSWORD: str = ""
     TRUEDATA_URL: str = "https://history.truedata.in"

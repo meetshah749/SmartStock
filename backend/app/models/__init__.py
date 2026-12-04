@@ -10,6 +10,15 @@ from app.models.legacy_market import (
     StockPrice,
 )
 from app.models.legacy_roles import Role, UserRole
+from app.models.research import (
+    ArticleInstrument,
+    NewsArticle,
+    Notification,
+    NotificationPreference,
+    PriceAlert,
+    SavedScreen,
+    StatementSnapshot,
+)
 from app.models.trading import (
     Holding,
     Order,
@@ -22,6 +31,13 @@ from app.models.wallets import Wallet, WalletLedger
 from app.models.watchlists import Instrument, Watchlist, WatchlistItem
 
 __all__ = [
+    "StatementSnapshot",
+    "NewsArticle",
+    "ArticleInstrument",
+    "SavedScreen",
+    "PriceAlert",
+    "NotificationPreference",
+    "Notification",
     "AuthRateBucket",
     "Instrument",
     "Watchlist",

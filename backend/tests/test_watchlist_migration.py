@@ -24,7 +24,7 @@ def test_watchlist_upgrade_preserves_existing_rows_and_can_round_trip(tmp_path):
             text=True,
             timeout=60,
         )
-        assert result.returncode == 0, result.stderr
+        assert result.returncode == 0, result.stdout + result.stderr
 
     migrate("upgrade", "fd4253453fb4")
     with sqlite3.connect(database) as connection:
@@ -44,6 +44,15 @@ def test_watchlist_upgrade_preserves_existing_rows_and_can_round_trip(tmp_path):
             "order_intents",
             "auth_rate_buckets",
         } <= tables
+        assert {
+            "statement_snapshots",
+            "research_articles",
+            "article_instruments",
+            "saved_screens",
+            "price_alerts",
+            "notification_preferences",
+            "notifications",
+        } <= tables
         assert connection.execute("SELECT value FROM acceptance_sentinel").fetchone() == (
             "preserved",
         )
@@ -57,3 +66,9 @@ def test_watchlist_upgrade_preserves_existing_rows_and_can_round_trip(tmp_path):
         assert connection.execute("SELECT value FROM acceptance_sentinel").fetchone() == (
             "preserved",
         )
+
+    # The preservation sentinel is intentionally outside ORM metadata. Remove only
+    # this disposable test table after its checks, then compare application schema.
+    with sqlite3.connect(database) as connection:
+        connection.execute("DROP TABLE acceptance_sentinel")
+    migrate("check")
