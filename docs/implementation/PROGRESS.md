@@ -1,3 +1,7 @@
+## Overview and shared UI redesign
+
+Implemented on design/professional-overview: responsive overview, source-backed interactive price chart, owned virtual cash and shared navigation/theme refinements. Final browser suite: 50 passed across Chromium/Firefox; production build, type check and lint passed. See OVERVIEW_REDESIGN.md for evidence and the manual preview command. Original session on 3100/8011 preserved; starting a parallel preview was policy-blocked.
+
 # Durable implementation progress
 
 ## Approved development database upgrade completed

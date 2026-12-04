@@ -244,7 +244,7 @@ function BacktestingContent() {
 
         <div className="flex flex-col gap-3 border-t border-border pt-5 sm:flex-row sm:items-center sm:justify-between">
           <p className="max-w-2xl text-[10px] leading-relaxed text-txt-muted"><Clock3 className="mr-1 inline h-3 w-3" /> Simulation assumptions only—not broker charges. Signal uses completed bar; order executes next bar open with slippage. Buy &amp; Hold enters first open. Positions liquidate at final close.</p>
-          <button disabled={running} className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand-primary px-6 py-3 text-xs font-extrabold text-white shadow-lg shadow-brand-primary/20 hover:bg-brand-bright disabled:cursor-wait disabled:opacity-60">{running ? <><Loader2 className="h-4 w-4 animate-spin" /> Running historical simulation…</> : <><Play className="h-4 w-4" /> Run Backtest</>}</button>
+          <button disabled={running} className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand-primary px-6 py-3 text-xs font-extrabold text-white shadow-lg shadow-brand-primary/20 hover:bg-brand-deep disabled:cursor-wait disabled:opacity-60">{running ? <><Loader2 className="h-4 w-4 animate-spin" /> Running historical simulation…</> : <><Play className="h-4 w-4" /> Run Backtest</>}</button>
         </div>
       </form>
 

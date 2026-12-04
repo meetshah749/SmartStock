@@ -1,3 +1,6 @@
+LATEST UI CHECKPOINT ? 4 December 2026
+Overview/shared UI redesign implemented on design/professional-overview. Final 50 browser cases passed; production build/type/lint passed. See OVERVIEW_REDESIGN.md. Preserve original manual supervisor and ports3100/8011. Updated preview3101 startup was policy-blocked; documented manual command uses the already-tested acceptance build and existing backend. Check actual GitHub merge/main state before continuing.
+
 CURRENT CHECKPOINT — 4 December 2026
 Continue SmartStock AI in D:\SmartStock. Preserve user data and secrets.
 

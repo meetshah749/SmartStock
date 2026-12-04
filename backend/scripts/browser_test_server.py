@@ -9,6 +9,7 @@ from pathlib import Path
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--port", type=int, default=8011)
     parser.add_argument(
         "--configured-research",
         action="store_true",
@@ -58,7 +59,7 @@ def main():
                     os.environ[key] = configured[key]
         import uvicorn
 
-        uvicorn.run("app.main:app", host="127.0.0.1", port=8011, log_level="warning")
+        uvicorn.run("app.main:app", host="127.0.0.1", port=args.port, log_level="warning")
 
 
 if __name__ == "__main__":

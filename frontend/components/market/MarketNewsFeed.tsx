@@ -59,7 +59,7 @@ export function MarketNewsFeed({ tickerSymbol }: { tickerSymbol?: string }) {
       : articles.filter((a) => a.category.toUpperCase() === selectedCategory);
 
   return (
-    <div className="p-4 sm:p-5 rounded-md bg-surface-card border border-border space-y-5">
+    <div className="workspace-panel p-5 sm:p-6 space-y-5">
       {/* Header */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
@@ -67,10 +67,10 @@ export function MarketNewsFeed({ tickerSymbol }: { tickerSymbol?: string }) {
             <Newspaper className="w-5 h-5" />
           </div>
           <div>
-            <h2 className="font-semibold text-base text-txt-primary">
+            <h2 className="workspace-heading">
               {tickerSymbol ? `${tickerSymbol} Market News & Sentiment` : "News intelligence"}
             </h2>
-            <p className="text-xs text-txt-muted">Your authorized source imports. No live news feed is configured. Missing sentiment is unavailable.</p>
+            <p className="text-xs text-txt-muted">Your authorized source imports. Sync company news from its research page.</p>
           </div>
         </div>
 
@@ -115,7 +115,7 @@ export function MarketNewsFeed({ tickerSymbol }: { tickerSymbol?: string }) {
       ) : filteredArticles.length === 0 ? (
         <div className="py-8 text-center text-xs text-txt-muted">{accessToken ? "No news articles found for this category." : "Sign in to view your authorized news imports."}</div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 gap-3">
           {filteredArticles.map((article) => {
             const isBullish = article.sentiment === "BULLISH";
             const isBearish = article.sentiment === "BEARISH";
@@ -123,7 +123,7 @@ export function MarketNewsFeed({ tickerSymbol }: { tickerSymbol?: string }) {
             return (
               <div
                 key={article.id}
-                className="p-4 rounded-xl bg-surface-main/80 border border-border/70 hover:border-brand-primary transition-all flex flex-col justify-between gap-3 group"
+                className="p-4 rounded-xl bg-surface-main border border-border hover:border-brand-primary transition-colors flex flex-col justify-between gap-3 group"
               >
                 <div className="space-y-2">
                   <div className="flex items-center justify-between gap-2">

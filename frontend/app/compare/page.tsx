@@ -128,7 +128,7 @@ export default function CompareStocksPage() {
           <button
             type="submit"
             disabled={loading}
-            className="rounded-xl bg-brand-primary px-5 py-3 text-xs font-bold uppercase tracking-[0.12em] text-white shadow-lg shadow-brand-primary/20 transition hover:bg-brand-bright disabled:opacity-60"
+            className="rounded-xl bg-brand-primary px-5 py-3 text-xs font-bold uppercase tracking-[0.12em] text-white shadow-lg shadow-brand-primary/20 transition hover:bg-brand-deep disabled:opacity-60"
           >
             {loading ? "Comparing..." : "Compare"}
           </button>
