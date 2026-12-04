@@ -3,7 +3,7 @@
 import { API_BASE_URL } from "@/lib/api-config";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Activity, TrendingUp, TrendingDown, Minus, Info, AlertTriangle, ShieldAlert, Target, RefreshCw } from "lucide-react";
+import { TrendingUp, TrendingDown, Minus, RefreshCw } from "lucide-react";
 
 interface FeatureAttribution {
   name: string;
@@ -35,7 +35,7 @@ interface AIPredictionPayload {
   generated_at: string;
 }
 
-export function TechnicalSignalCard({ symbol }: { symbol: string }) {
+export function TechnicalSignalCard({ symbol, currency = "INR" }: { symbol: string; currency?: string }) {
   const [prediction, setPrediction] = useState<AIPredictionPayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -68,7 +68,7 @@ export function TechnicalSignalCard({ symbol }: { symbol: string }) {
   if (error || !prediction) {
     return (
       <div className="p-4 rounded-xl bg-surface-card border border-border text-xs text-txt-muted text-center">
-        <span>Technical signal unavailable for {symbol}.</span>
+        <span>Technical signal unavailable for {symbol}.</span><button onClick={fetchPrediction} className="secondary-button ml-3">Try again</button>
       </div>
     );
   }
@@ -85,139 +85,31 @@ export function TechnicalSignalCard({ symbol }: { symbol: string }) {
 
   const pctDiff = (((targetPrice - prediction.current_price) / prediction.current_price) * 100).toFixed(2);
 
-  return (
-    <div className="p-6 rounded-xl bg-surface-card border border-border space-y-6">
-
-      {/* Card Header Identity */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-ai-violet/20 border border-ai-violet/40 flex items-center justify-center text-ai-light">
-            <Activity className="w-5 h-5" />
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <h3 className="font-bold text-base text-txt-primary">Technical signals</h3>
-              <span className="text-xs font-semibold uppercase px-2 py-0.5 rounded bg-ai-violet/20 text-ai-light border border-ai-violet/30">
-                TECHNICAL RULES
-              </span>
-            </div>
-            <p className="text-xs text-txt-muted">Rule-based indicators and illustrative scenarios; not a trained ML forecast</p>
-          </div>
-        </div>
-
-        <button
-          onClick={fetchPrediction}
-          className="p-2 rounded-lg bg-surface-main border border-border hover:border-brand-primary text-txt-muted hover:text-txt-primary transition-colors"
-          title="Recalculate Technical Signal"
-        >
-          <RefreshCw className="w-3.5 h-3.5" />
-        </button>
-      </div>
-
-      {/* Signal Badge & Confidence Meter Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {/* Signal Direction Badge */}
-        <div
-          className={`p-4 rounded-xl border flex flex-col justify-between gap-2 ${
-            isBullish
-              ? "bg-financial-profit/10 border-financial-profit/30 text-financial-profit"
-              : isBearish
-              ? "bg-financial-loss/10 border-financial-loss/30 text-financial-loss"
-              : "bg-surface-main border-border text-txt-secondary"
-          }`}
-        >
-          <span className="text-xs font-bold uppercase tracking-wider ">Technical direction</span>
-          <div className="flex items-center gap-2 text-xl font-semibold">
-            {isBullish ? (
-              <TrendingUp className="w-6 h-6" />
-            ) : isBearish ? (
-              <TrendingDown className="w-6 h-6" />
-            ) : (
-              <Minus className="w-6 h-6" />
-            )}
-            <span>{prediction.signal}</span>
-          </div>
-          <span className="text-xs ">Based on multi-factor technical indicators</span>
-        </div>
-
-        {/* Rule Strength Meter */}
-        <div className="p-4 rounded-xl bg-surface-main border border-border flex flex-col justify-between gap-2">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-txt-muted">Rule Strength</span>
-            <span className="text-xs font-bold text-brand-bright">{prediction.confidence_percent}%</span>
-          </div>
-          <div className="w-full bg-surface-card h-2.5 rounded-full overflow-hidden border border-border/50">
-            <div
-              className="bg-brand-primary h-full rounded-full transition-colors"
-              style={{ width: `${prediction.confidence_percent}%` }}
-            />
-          </div>
-          <span className="text-xs text-txt-muted">Rule strength; not a calibrated probability</span>
-        </div>
-
-        {/* Price Target Projection */}
-        <div className="p-4 rounded-xl bg-surface-main border border-border flex flex-col justify-between gap-2 font-numeric">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-txt-muted">Scenario horizon</span>
-            <div className="flex gap-1 text-xs font-bold">
-              {(["1d", "5d", "30d"] as const).map((h) => (
-                <button
-                  key={h}
-                  onClick={() => setSelectedHorizon(h)}
-                  className={`px-1.5 py-0.5 rounded uppercase transition-colors ${
-                    selectedHorizon === h ? "bg-brand-primary text-white" : "bg-surface-card text-txt-muted hover:text-txt-primary"
-                  }`}
-                >
-                  {h}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="flex items-baseline gap-2">
-            <span className="text-xl font-semibold text-txt-primary">₹{targetPrice.toLocaleString("en-IN")}</span>
-            <span className={`text-xs font-bold ${Number(pctDiff) >= 0 ? "text-financial-profit" : "text-financial-loss"}`}>
-              {Number(pctDiff) >= 0 ? "+" : ""}{pctDiff}%
-            </span>
-          </div>
-          <span className="text-xs text-txt-muted">Illustrative technical scenario</span>
-        </div>
-      </div>
-
-      {/* Explainable AI (XAI) Feature Importance Attributions */}
-      <div className="space-y-3">
-        <h4 className="text-xs font-bold text-txt-primary uppercase tracking-wider flex items-center gap-1.5">
-          <Target className="w-4 h-4 text-ai-violet" /> Key Technical Drivers & Feature Importance
-        </h4>
-
-        <div className="space-y-2">
-          {prediction.feature_attributions.map((factor, idx) => (
-            <div key={idx} className="p-3 rounded-xl bg-surface-main/80 border border-border/60 flex flex-col gap-1">
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-bold text-txt-primary">{factor.name}</span>
-                <span
-                  className={`font-mono font-bold px-1.5 py-0.5 rounded text-xs ${
-                    factor.direction === "BULLISH"
-                      ? "bg-financial-profit/20 text-financial-profit"
-                      : factor.direction === "BEARISH"
-                      ? "bg-financial-loss/20 text-financial-loss"
-                      : "bg-surface-card text-txt-muted"
-                  }`}
-                >
-                  {factor.impact}
-                </span>
-              </div>
-              <p className="text-xs text-txt-muted">{factor.description}</p>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Regulatory Legal Disclaimer */}
-      <div className="p-3 rounded-xl bg-financial-warning/10 border border-financial-warning/30 text-financial-warning text-xs flex items-start gap-2">
-        <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
-        <span>{prediction.disclaimer}</span>
-      </div>
+  const money = (value: number) => value.toLocaleString("en-IN", { style: "currency", currency, maximumFractionDigits: 2 });
+  return <section className="workspace-panel space-y-5 p-5 sm:p-6" aria-label="Technical rule analysis">
+    <header className="flex items-start justify-between gap-4">
+      <div><h2 className="section-heading">Rule-based analysis</h2><p className="mt-1 text-sm text-txt-secondary">A technical interpretation of historical prices. This is separate from the evaluated model in AI insights.</p></div>
+      <button onClick={fetchPrediction} className="icon-button" title="Recalculate Technical Signal" aria-label="Recalculate Technical Signal"><RefreshCw className="h-4 w-4" /></button>
+    </header>
+    <div className="flex flex-wrap items-center gap-x-10 gap-y-4 border-y border-border py-5">
+      <div><p className="text-xs text-txt-muted">Technical direction</p><p className={`mt-1 flex items-center gap-2 text-xl font-semibold ${isBullish ? "text-financial-profit" : isBearish ? "text-financial-loss" : "text-txt-secondary"}`}>{isBullish ? <TrendingUp className="h-5 w-5" /> : isBearish ? <TrendingDown className="h-5 w-5" /> : <Minus className="h-5 w-5" />}{prediction.signal}</p></div>
+      <div><p className="text-xs text-txt-muted">Rule score</p><p className="mt-1 font-numeric text-xl">{prediction.score > 0 ? "+" : ""}{prediction.score}<span className="ml-2 text-xs text-txt-muted">points</span></p></div>
+      <p className="max-w-lg text-xs text-txt-muted">Uses 3M of daily history. Its RSI uses a simple 14-session average, so it can differ from the Wilder RSI above. Rule scores are not probabilities of future returns.</p>
     </div>
-  );
+    <div><h3 className="text-sm font-semibold">What drives this signal</h3>
+      <div className="mt-2 divide-y divide-border">{prediction.feature_attributions.map((factor, index) => <article key={index} className="py-4">
+        <div className="flex flex-wrap items-center justify-between gap-2"><h4 className="text-sm font-medium">{factor.name}</h4><span className={`font-numeric text-sm ${factor.direction === "BULLISH" ? "text-financial-profit" : factor.direction === "BEARISH" ? "text-financial-loss" : "text-txt-muted"}`}>{factor.impact.replace("%", "")} pts</span></div>
+        <p className="mt-1 text-sm text-txt-secondary">{index === 0 ? `Rule RSI (simple average): ${prediction.technical_indicators.rsi_14.toFixed(1)}. ${factor.direction === "BULLISH" ? "Below the rule threshold of 35; this does not establish that a rebound will occur." : factor.direction === "BEARISH" ? "Above the rule threshold of 68; this does not establish that a decline will occur." : "Within the rule engine's neutral range."}` : factor.name.includes("Momentum") ? `Five-session price change: ${prediction.technical_indicators.momentum_5d_percent.toFixed(2)}%. Price movement alone does not identify who is buying or selling.` : factor.description}</p>
+      </article>)}</div>
+    </div>
+    <details className="border-t border-border pt-4">
+      <summary className="cursor-pointer text-sm font-medium">Illustrative price scenarios</summary>
+      <div className="mt-4 space-y-4">
+        <p className="text-sm text-txt-secondary">Fixed offsets from the latest historical close, not forecasts or price targets validated against future returns.</p>
+        <div className="flex flex-wrap items-center justify-between gap-4"><div role="group" aria-label="Illustrative scenario horizon" className="flex flex-wrap gap-2">{(["1d", "5d", "30d"] as const).map(h => <button key={h} aria-pressed={selectedHorizon === h} onClick={() => setSelectedHorizon(h)} className={selectedHorizon === h ? "workspace-button" : "secondary-button"}>{h.toUpperCase()}</button>)}</div><p className="flex flex-wrap items-baseline gap-3"><span className="font-numeric text-2xl font-semibold">{money(targetPrice)}</span><span className="text-sm text-txt-secondary">{Number(pctDiff) >= 0 ? "+" : ""}{pctDiff}% illustrative offset</span></p></div>
+        <p className="text-xs text-txt-muted">Historical reference close: {money(prediction.current_price)}.</p>
+      </div>
+    </details>
+    <p className="border-t border-border pt-4 text-xs text-txt-muted">Calculated {new Date(prediction.generated_at).toLocaleString("en-IN", {timeZone:"Asia/Kolkata"})} IST. {prediction.disclaimer}</p>
+  </section>;
 }

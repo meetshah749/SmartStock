@@ -193,31 +193,32 @@ export default function StockDetailPage() {
           </div>
 
           </div>},
-          {id: "technicals", label: "Technicals", content: <div className="grid gap-6 xl:grid-cols-2">
-          {/* Indicators Overview Card */}
+          {id: "technicals", label: "Technicals", content: <div className="space-y-6">
+          {/* One-month indicator snapshot */}
           <div className="p-6 rounded-xl bg-surface-card border border-border space-y-4">
             <h3 className="text-base font-bold text-txt-primary flex items-center gap-2">
-              <Activity className="w-5 h-5 text-ai-violet" /> Technical Indicator Summary
+              <Activity className="w-5 h-5 text-ai-violet" /> Technical indicators
             </h3>
+            <p className="text-xs text-txt-muted">Daily bars over 1M. Wilder RSI (14), MACD (12, 26, 9) and simple moving average. Insufficient warmup stays unavailable.</p>
 
-            <div className="space-y-3 font-numeric text-xs">
-              <div className="p-3 rounded-xl bg-surface-elevated border border-border flex items-center justify-between">
-                <span className="text-txt-secondary font-semibold">RSI (14 Period)</span>
-                <span className="font-semibold text-ai-light">
+            <div className="grid gap-4 font-numeric text-sm md:grid-cols-3">
+              <div className="space-y-2 border-b border-border pb-3 md:border-b-0 md:border-r md:pr-4 last:border-0">
+                <span className="text-txt-secondary font-semibold">RSI (14) · Wilder</span>
+                <span className="block font-semibold text-txt-primary">
                   {typeof indicators?.latest?.rsi === "number" && Number.isFinite(indicators.latest.rsi) ? `${indicators.latest.rsi} (${indicators.latest.rsi_status || "Status unavailable"})` : "Unavailable"}
                 </span>
               </div>
 
-              <div className="p-3 rounded-xl bg-surface-elevated border border-border flex items-center justify-between">
-                <span className="text-txt-secondary font-semibold">MACD Momentum</span>
-                <span className={`font-semibold ${indicators?.latest?.macd_status === "BULLISH" ? "text-financial-profit" : indicators?.latest?.macd_status === "BEARISH" ? "text-financial-loss" : "text-txt-muted"}`}>
+              <div className="space-y-2 border-b border-border pb-3 md:border-b-0 md:border-r md:pr-4 last:border-0">
+                <span className="text-txt-secondary font-semibold">MACD momentum</span>
+                <span className={`block font-semibold ${indicators?.latest?.macd_status === "BULLISH" ? "text-financial-profit" : indicators?.latest?.macd_status === "BEARISH" ? "text-financial-loss" : "text-txt-muted"}`}>
                   {indicators?.latest?.macd_status || "Unavailable"}
                 </span>
               </div>
 
-              <div className="p-3 rounded-xl bg-surface-elevated border border-border flex items-center justify-between">
-                <span className="text-txt-secondary font-semibold">20-Period SMA</span>
-                <span className="font-semibold text-brand-bright">
+              <div className="space-y-2 border-b border-border pb-3 md:border-b-0 md:border-r md:pr-4 last:border-0">
+                <span className="text-txt-secondary font-semibold">20-session SMA</span>
+                <span className="block font-semibold text-txt-primary">
                   {typeof indicators?.latest?.sma20 === "number" && Number.isFinite(indicators.latest.sma20) ? `${details.currency === "INR" ? "₹" : "$"}${indicators.latest.sma20}` : "Unavailable"}
                 </span>
               </div>
@@ -225,7 +226,7 @@ export default function StockDetailPage() {
           </div>
 
 
-            <TechnicalSignalCard symbol={details.symbol} />
+            <TechnicalSignalCard symbol={details.symbol} currency={details.currency} />
           </div>},
           {id: "fundamentals", label: "Fundamentals", content: panels.fundamentals},
           {id: "statements", label: "Statements", content: panels.statements},
