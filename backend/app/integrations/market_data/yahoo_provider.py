@@ -283,6 +283,7 @@ class YahooFinanceProvider(BaseMarketDataProvider):
                         "volume": int(row.get("Volume", 0) or 0),
                         "data_status": "HISTORICAL",
                         "adjustment_status": "PROVIDER_AUTO_ADJUSTED",
+                        "bar_interval": "1d" if start is not None and end is not None else interval,
                         "provider_instrument_key": yf_symbol,
                         "retrieved_at": datetime.now(timezone.utc).isoformat(),
                         "source": "Yahoo Finance",

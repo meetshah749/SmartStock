@@ -105,3 +105,30 @@ acceptance. Draft PR #5 contains the Phase 2 work.
   14 passed. Build/type-check passed; lint 0 errors/14 warnings. Full browser rerun
   passed: 28/28 Chromium + Firefox. Phase 2 live/source coverage remains open;
   Phase 3 independent research work is beginning and phases 4–11 remain pending.
+
+## Phase 3 research implementation checkpoint
+Branch modernization/phase-3-research is stacked on Phase 2 commit d426c83,
+which was pushed to PR #5. Phase 1 was merged into the audit branch, and the
+current main does not yet contain Phase 1; preserve the stacked bases.
+
+Implemented shared-engine Bollinger20, Wilder ATR14 and explicitly intraday session
+VWAP; removed invented warmup RSI/MACD values and corrected flat-price RSI to 50.
+Provider bars now carry interval metadata; API returns timestamps/provenance and
+charts align indicator values by timestamp. Added research retry, cancellation,
+timeout and null-session-change handling. Ten ML tests and 19 focused backend
+provider/research regressions passed; production build/type-check and 32 browser
+tests passed. Subsequent full backend run: 87 passed, one existing deprecation
+warning; expanded Upstox retry/history contracts: 12 passed. Final production
+build and Ruff passed; lint 0 errors/14 warnings. Research screenshots at 390,
+768 and 1440px in both themes were opened and inspected. The captures exposed
+a hidden Recharts tooltip causing mobile overflow; containing it within the chart
+fixed the regression. Both browsers passed the stricter screenshot/alignment test.
+Phase 3 is partial; statements, financial periods and peer research remain pending.
+
+Research draft PR: https://github.com/meetshah749/SmartStock/pull/6 (base Phase 2).
+Added pure publication-aware statement normalization: decimal scale, comparable
+fiscal periods, margins, YoY, average-equity ROE, immutable snapshots and historical
+restatement selection. Twenty ML tests pass with explicit fixtures. No statement
+feed/API/persistence or licensed source is activated; those remain pending.
+Final complete backend suite: 93 passed, one existing deprecation warning.
+Current checkpoint is partial delivery, not completion of all eleven phases.

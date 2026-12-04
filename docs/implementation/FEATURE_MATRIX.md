@@ -40,3 +40,9 @@ Firefox verify persistence and full CRUD through the actual Next proxy. Watchlis
 are verified for this private fixture-backed scope; live quote enrichment is not
 claimed. Discovery remains partial: eight-stock sample only, unsupported feeds
 disclosed. Upstox fixtures do not establish live acceptance.
+
+Phase 3 partial progress: SMA/EMA/RSI/MACD retained; Bollinger20/ATR14/session VWAP
+added with explicit methodology, warmup nulls and timestamp alignment. The research
+chart shows the metrics and unavailable daily VWAP. Independent calculation tests
+and two-browser alignment/error/retry tests pass. Financial statements, shareholding
+and peer research remain incomplete; do not mark the research phase complete.

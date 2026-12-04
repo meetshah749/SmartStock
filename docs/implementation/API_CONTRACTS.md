@@ -19,3 +19,10 @@ Implemented Phase 2 routes (all under `/api/v1`):
 
 Browser acceptance uses the real fixed-upstream Next proxy, including bearer
 headers, POST/PATCH/DELETE and empty 204 responses. Fixtures establish no live rights.
+
+Research indicators: `GET /stocks/{symbol}/indicators?timeframe=...` preserves
+existing arrays and adds `bollinger20` (upper/middle/lower), `atr14`, `session_vwap`,
+methodology and latest summaries. Warmup/missing values are null, status UNAVAILABLE.
+Top-level timestamps align arrays to price bars, with source/status/adjustment metadata.
+Daily or unspecified bar intervals never qualify for session VWAP. Invalid closes
+return safe 503 rather than non-finite JSON or invented values.

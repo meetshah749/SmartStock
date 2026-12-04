@@ -79,3 +79,22 @@ file and runs upgrade to pre-watchlist revision, upgrade head, downgrade and upg
 again with a preserved sentinel. This is SQLite evidence, not PostgreSQL acceptance.
 Production build and type-check passed; lint: 0 errors, 14 existing warnings.
 Full browser regression rerun: 28 passed (Chromium + Firefox, 1.4 minutes).
+
+## Phase 3 research acceptance — 4 December 2026
+Ten ML tests passed, including hand-computed Bollinger/ATR/VWAP, flat RSI, warmup
+and invalid-period checks. Focused research/provider regression: 19 passed. Full
+backend regression: 87 passed, one existing warning; subsequent expanded Upstox
+contracts: 12 passed. Build/type-check/Ruff passed; lint 0 errors, 14 warnings.
+Full browser suite: 32 passed. Subsequent stricter research captures/alignment test:
+2 passed (Chromium/Firefox), six viewport/theme captures per browser. Opened and
+inspected all six Chromium research screenshots at 390/768/1440px light/dark.
+Hidden Recharts tooltip overflow after resizing was reproduced in both browsers,
+fixed by chart containment and reverified with document-width assertions.
+These are labelled one-bar visual fixtures, not evidence of financial data coverage
+or complete Phase 3 acceptance. Existing Firefox axe limitation still applies.
+
+Final backend run after expanded provider contracts: **93 passed**, one existing
+Starlette/httpx deprecation warning (157.06s). Shared ML suite after statement
+normalization: **20 passed**. Statement tests cover decimal scale, independent
+margins/ROE/growth, incompatible periods/scopes/currencies, immutable records,
+publication cutoffs, future restatements and conflicting equal-time revisions.

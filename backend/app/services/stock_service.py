@@ -127,11 +127,23 @@ async def get_stock_indicators(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Historical data for '{symbol}' not available",
         )
-    indicators = compute_indicators_series(history)
+    intraday = all(
+        row.get("bar_interval") in {"1m", "5m", "15m", "30m", "60m", "1h"} for row in history
+    )
+    try:
+        indicators = compute_indicators_series(history, intraday=intraday)
+    except (ValueError, KeyError, TypeError):
+        raise HTTPException(
+            status_code=503, detail="Valid historical bars are unavailable for indicators"
+        ) from None
     return {
         "symbol": normalize_symbol(symbol),
         "timeframe": timeframe,
         "indicators": indicators,
+        "timestamps": [row["timestamp"] for row in history],
+        "source": history[-1].get("source"),
+        "data_status": history[-1].get("data_status", "HISTORICAL"),
+        "adjustment_status": history[-1].get("adjustment_status", "UNVERIFIED"),
     }
 
 
