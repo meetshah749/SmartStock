@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { DataState } from "@/components/ui/DataState";
-import { fetchMarketArray, formatMarketPrice } from "@/lib/market-client";
+import { fetchMarketArray } from "@/lib/market-client";
 
 interface IndexData {
   symbol: string;
@@ -27,7 +27,7 @@ function validIndex(value: unknown): value is IndexData {
       (typeof row.change_percent === "number" && Number.isFinite(row.change_percent)))
   );
 }
-export function MarketIndicesBar() {
+export function MarketIndicesBar({ compact = false }: { compact?: boolean }) {
   const [state, setState] = useState<{
     loading: boolean;
     error: string;
@@ -78,7 +78,7 @@ export function MarketIndicesBar() {
         onRetry={retry}
       />
     );
-  return (
+  return <div className="space-y-2">
     <section
       aria-label="Market indices"
       className="market-index-grid"
@@ -91,15 +91,15 @@ export function MarketIndicesBar() {
             </p>
             <p className="mt-1 flex items-center gap-3 font-numeric">
               <span className="text-xl font-semibold tracking-tight">
-                {formatMarketPrice(index.price, index.currency)}
+                {index.price.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </span>
-              <span
+              <span title={index.change_percent === null ? "The provider did not supply session change" : "Session change"}
                 className={`text-xs ${index.change_percent === null ? "text-txt-muted" : index.change_percent >= 0 ? "text-financial-profit" : "text-financial-loss"}`}
               >
-                {index.change_percent === null ? "Change unavailable" : `${index.change_percent > 0 ? "+" : ""}${index.change_percent.toFixed(2)}%`}
+                {index.change_percent === null ? "—" : `${index.change_percent > 0 ? "+" : ""}${index.change_percent.toFixed(2)}%`}
               </span>
             </p>
-            <p className="mt-1 text-xs text-txt-muted">
+            <p className={`mt-1 text-xs text-txt-muted ${compact ? "hidden" : ""}`}>
               {index.data_status}
               {index.source ? ` · ${index.source}` : ""}
               {index.timestamp && !Number.isNaN(Date.parse(index.timestamp))
@@ -110,5 +110,6 @@ export function MarketIndicesBar() {
         ))}
       </div>
     </section>
-  );
+    {compact && <p className="text-xs text-txt-muted">Index levels in points · {state.indices[0].source || "Provider"} snapshot{state.indices[0].timestamp && !Number.isNaN(Date.parse(state.indices[0].timestamp)) ? ` · ${new Date(state.indices[0].timestamp).toLocaleString("en-IN", {timeZone:"Asia/Kolkata", day:"2-digit", month:"short", hour:"2-digit", minute:"2-digit"})} IST` : ""}. A dash means session change is unavailable.</p>}
+  </div>;
 }
