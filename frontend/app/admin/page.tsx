@@ -2,7 +2,7 @@
 
 import { API_BASE_URL } from "@/lib/api-config";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   ShieldCheck,
@@ -72,18 +72,7 @@ export default function AdminDashboardPage() {
   const [adjusting, setAdjusting] = useState(false);
   const [actionMsg, setActionMsg] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
-  useEffect(() => {
-    if (!loading && (!user || !user.is_admin)) {
-      router.push("/");
-      return;
-    }
-
-    if (user && user.is_admin && accessToken) {
-      loadAdminData();
-    }
-  }, [user, loading, accessToken]);
-
-  async function loadAdminData() {
+  const loadAdminData = useCallback(async () => {
     setFetching(true);
     setActionMsg(null);
     try {
@@ -103,7 +92,20 @@ export default function AdminDashboardPage() {
     } finally {
       setFetching(false);
     }
-  };
+  }, [accessToken]);
+
+  useEffect(() => {
+    if (!loading && (!user || !user.is_admin)) {
+      router.push("/");
+      return;
+    }
+
+    if (user && user.is_admin && accessToken) {
+      void Promise.resolve().then(loadAdminData);
+    }
+  }, [user, loading, accessToken, loadAdminData, router]);
+
+
 
   const handleToggleActive = async (targetUser: AdminUser) => {
     try {

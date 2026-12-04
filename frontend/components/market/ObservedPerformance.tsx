@@ -1,0 +1,10 @@
+"use client";
+import { useState } from "react";
+import { useAuth } from "@/lib/auth-context";
+import { researchRequest } from "@/lib/research-api";
+
+export function ObservedPerformance() {
+  const { accessToken } = useAuth(); const [data, setData] = useState<{ status: string; notice: string; source_statuses?: string[]; metrics: { observed_pnl_paise: number; net_external_flow_paise: number; time_weighted_return_percent: number | null } | null } | null>(null); const [error, setError] = useState(""); const [busy, setBusy] = useState(false);
+  async function load() { if (!accessToken) return; setBusy(true); setError(""); try { setData(await researchRequest("/portfolio/performance", accessToken)); } catch (cause) { setError(String(cause)); } finally { setBusy(false); } }
+  return <section className="space-y-4 rounded-md border border-border p-5"><h2 className="text-lg font-semibold">Observed account performance</h2><p className="text-xs text-txt-muted">Uses your saved virtual-account equity observations and recorded external cash flows. Save observations in the order book. This is separate from the historical risk scenario.</p><button disabled={busy} onClick={load} className="rounded-md border border-border px-3 py-2 text-sm">{busy ? "Reconciling observations..." : "Calculate observed performance"}</button>{error && <p role="alert">{error}</p>}{data && <><p role="status" className="text-xs text-txt-muted">{data.status} · {data.notice} · {data.source_statuses?.join(", ")}</p>{data.metrics && <dl className="grid gap-4 sm:grid-cols-3"><div><dt className="text-xs">Flow-adjusted observed P&amp;L</dt><dd>INR {(data.metrics.observed_pnl_paise / 100).toFixed(2)}</dd></div><div><dt className="text-xs">Net external flows</dt><dd>INR {(data.metrics.net_external_flow_paise / 100).toFixed(2)}</dd></div><div><dt className="text-xs">Time-weighted return</dt><dd>{data.metrics.time_weighted_return_percent == null ? "Unavailable: missing flow boundaries" : `${data.metrics.time_weighted_return_percent.toFixed(4)}%`}</dd></div></dl>}</>}</section>;
+}

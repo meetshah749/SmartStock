@@ -19,7 +19,7 @@ function ResetPasswordForm() {
 
   useEffect(() => {
     const t = searchParams.get("token");
-    if (t) setToken(t);
+    if (t) queueMicrotask(() => setToken(t));
   }, [searchParams]);
 
   const handleSubmit = async (e: React.FormEvent) => {

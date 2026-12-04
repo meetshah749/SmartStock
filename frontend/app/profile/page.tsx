@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import { useAuth } from "@/lib/auth-context";
 import { API_BASE_URL } from "@/lib/api-config";
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
+import { ResearchPreferences } from "@/components/market/ResearchPreferences";
 import { User as UserIcon, ShieldCheck, Wallet, Save, CheckCircle2, AlertCircle } from "lucide-react";
 
 function ProfileContent() {
@@ -18,29 +19,33 @@ function ProfileContent() {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [consents, setConsents] = useState<Record<string, boolean | null>>({});
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     if (!accessToken) {
-      setLoading(false);
+      queueMicrotask(() => setLoading(false));
       return;
     }
 
-    fetch(`${API_BASE_URL}/api/v1/users/me/profile`, {
+    Promise.all([fetch(`${API_BASE_URL}/api/v1/users/me/profile`, {
       headers: { Authorization: `Bearer ${accessToken}` },
     })
       .then((res) => {
         if (res.ok) return res.json();
         throw new Error("Failed to load profile");
       })
-      .then((data) => {
+      , fetch(`${API_BASE_URL}/api/v1/users/me/consents`).then(response => { if (!response.ok) throw new Error("Consent records unavailable"); return response.json(); })]).then(([data, records]) => {
+        setConsents(records); setLoadFailed(false);
         if (data.phone_number) setPhoneNumber(data.phone_number);
         if (data.experience_level) setExperienceLevel(data.experience_level);
         if (data.preferred_market) setPreferredMarket(data.preferred_market);
         if (data.bio) setBio(data.bio);
       })
-      .catch(() => {})
+      .catch(() => { setLoadFailed(true); setError("Profile or consent records could not be loaded. Retry before saving."); })
       .finally(() => setLoading(false));
-  }, [accessToken]);
+  }, [accessToken, attempt]);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -77,27 +82,29 @@ function ProfileContent() {
 
   return (
     <div className="max-w-4xl mx-auto space-y-8">
+      <ResearchPreferences />
+      {loadFailed && <button onClick={() => { setError(null); setLoading(true); setAttempt(value => value + 1); }} className="rounded-md border border-border px-3 py-2 text-sm">Retry profile</button>}
       
       {/* Header Banner */}
       <div className="p-8 rounded-2xl bg-surface-card border border-border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6 shadow-xl">
-        <div className="flex items-center gap-4">
-          <div className="w-16 h-16 rounded-2xl bg-brand-primary text-white flex items-center justify-center font-extrabold text-2xl shadow-lg">
+        <div className="flex min-w-0 items-center gap-4">
+          <div className="w-16 h-16 shrink-0 rounded-2xl bg-brand-primary text-white flex items-center justify-center font-extrabold text-2xl shadow-lg">
             {user?.full_name?.[0]?.toUpperCase() || "U"}
           </div>
           <div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-2xl font-extrabold text-txt-primary">{user?.full_name}</h1>
               {user?.is_verified ? (
                 <span className="px-2 py-0.5 rounded bg-financial-profit/20 text-financial-profit text-[10px] font-bold flex items-center gap-1">
                   <CheckCircle2 className="w-3 h-3" /> VERIFIED
                 </span>
               ) : (
-                <a href="/verify-email" className="px-2 py-0.5 rounded bg-financial-warning/20 text-financial-warning text-[10px] font-bold">
+                <a href="/verify-email" className="px-2 py-0.5 rounded border border-border bg-surface-elevated text-txt-primary text-[10px] font-bold">
                   UNVERIFIED (Verify Now)
                 </a>
               )}
             </div>
-            <p className="text-xs text-txt-muted font-mono">{user?.email}</p>
+            <p className="break-all text-xs text-txt-muted font-mono">{user?.email}</p>
           </div>
         </div>
 
@@ -189,7 +196,7 @@ function ProfileContent() {
           <div className="pt-2">
             <button
               type="submit"
-              disabled={saving}
+              disabled={saving || loading || loadFailed}
               className="px-6 py-2.5 rounded-xl bg-brand-primary hover:bg-brand-bright text-white font-bold text-xs flex items-center gap-2 shadow-lg shadow-brand-primary/20 disabled:opacity-50"
             >
               <Save className="w-4 h-4" />
@@ -208,27 +215,27 @@ function ProfileContent() {
             <div className="p-3 rounded-lg bg-surface-elevated border border-border flex items-center justify-between">
               <span className="text-txt-secondary">Terms of Service</span>
               <span className="font-bold text-financial-profit flex items-center gap-1">
-                <CheckCircle2 className="w-3.5 h-3.5" /> Accepted
+                {consents.terms_of_service === true ? "Recorded acceptance" : consents.terms_of_service === false ? "Not accepted" : "Unavailable"}
               </span>
             </div>
 
             <div className="p-3 rounded-lg bg-surface-elevated border border-border flex items-center justify-between">
               <span className="text-txt-secondary">Privacy Policy</span>
               <span className="font-bold text-financial-profit flex items-center gap-1">
-                <CheckCircle2 className="w-3.5 h-3.5" /> Accepted
+                {consents.privacy_policy === true ? "Recorded acceptance" : consents.privacy_policy === false ? "Not accepted" : "Unavailable"}
               </span>
             </div>
 
             <div className="p-3 rounded-lg bg-surface-elevated border border-border flex items-center justify-between">
               <span className="text-txt-secondary">Risk Disclaimer</span>
               <span className="font-bold text-financial-profit flex items-center gap-1">
-                <CheckCircle2 className="w-3.5 h-3.5" /> Acknowledged
+                {consents.risk_disclaimer === true ? "Recorded acknowledgement" : consents.risk_disclaimer === false ? "Not accepted" : "Unavailable"}
               </span>
             </div>
           </div>
 
           <div className="p-3 rounded-lg bg-brand-primary/10 border border-brand-primary/20 text-[11px] text-txt-muted leading-relaxed">
-            Legal consent audit logs capture registration IP and timestamp verification to satisfy financial intelligence compliance standards.
+            These are the consent choices recorded for your account. They do not establish regulatory certification or investment suitability.
           </div>
         </div>
 

@@ -35,6 +35,9 @@ const user = {
 async function fixtureApi(page: Page) {
   await page.route("**/api/v1/**", async (route) => {
     const path = new URL(route.request().url()).pathname;
+    if (path.endsWith("/auth/me") && !(route.request().headers()["cookie"] || "").includes("smartstock_test_session=1")) { await route.fulfill({ status: 401, json: { detail: "Explicit logged-out fixture" } }); return; }
+    if (path.endsWith("/documents/preferences")) { await route.fulfill({ json: { home_view: "overview", news_sort: "newest", statement_scope: "consolidated", default_horizon: 5 } }); return; }
+
     if (path.endsWith("/orders/fees")) {
       await route.fulfill({ json: { version: 0, flat_paise: 0, basis_points: 0, methodology: "Explicit free test simulation" } });
       return;
@@ -42,7 +45,7 @@ async function fixtureApi(page: Page) {
     // New sourced-workspace routes need their actual envelopes. Returning [] for
     // an object contract crashes the authenticated research component.
     if (path.startsWith("/api/v1/research/")) {
-      const data = path.endsWith("/statements") ? { statements: [] }
+      const data = path.endsWith("/shareholding") ? { snapshots: [] } : path.endsWith("/statements") ? { statements: [] }
         : path.endsWith("/news") ? { articles: [] }
         : path.endsWith("/peers") ? { symbols: [] }
         : path.endsWith("/intelligence") ? { score: null, coverage: 0, status: "UNAVAILABLE", methodology: "Explicit test fixture: no sourced inputs." }
@@ -131,7 +134,7 @@ test("overview exposes the three existing tasks and provider provenance", async 
     page.getByRole("region", { name: "Market indices" }),
   ).toContainText("SIMULATED TEST DATA");
   await expect(
-    page.getByText("Demonstration articles and sample sentiment.", {
+    page.getByText("Your authorized source imports.", {
       exact: false,
     }),
   ).toBeVisible();
@@ -234,11 +237,12 @@ test("a delayed earlier search cannot replace newer results", async ({
 test("indices and news recover from provider failure without endless loading", async ({
   page,
 }) => {
+  await page.addInitScript(() => { document.cookie = "smartstock_test_session=1;path=/;SameSite=Strict"; });
   let healthy = false;
   await page.route("**/stocks/indices", (route) =>
     route.fulfill(healthy ? { json: [index] } : { status: 503, json: {} }),
   );
-  await page.route("**/api/v1/news", (route) =>
+  await page.route("**/api/v1/documents/news", (route) =>
     route.fulfill(healthy ? { json: [] } : { status: 503, json: {} }),
   );
   await page.goto("/");
@@ -336,7 +340,7 @@ test("account controls enforce admin visibility and preserve protected entry", a
   page,
 }) => {
   await page.addInitScript((value) => {
-    localStorage.setItem("smartstock_access_token", "simulated-test-token");
+    document.cookie = "smartstock_test_session=1;path=/;SameSite=Strict";
     localStorage.setItem("smartstock_user", JSON.stringify(value));
   }, user);
   await page.goto("/");
@@ -364,7 +368,7 @@ for (const width of [390, 768]) {
     const errors: string[] = [];
     page.on("pageerror", error => errors.push(error.message));
     await page.addInitScript(value => {
-      localStorage.setItem("smartstock_access_token", "simulated-test-token");
+      document.cookie = "smartstock_test_session=1;path=/;SameSite=Strict";
       localStorage.setItem("smartstock_user", JSON.stringify(value));
     }, user);
     for (const route of ["/stocks", "/stocks/TCS", "/compare", "/portfolio", "/wallet", "/backtesting", "/profile"]) {
@@ -393,7 +397,7 @@ test("research and portfolio show unavailable states rather than fabricated metr
   await expect(page.getByText("Price history unavailable", { exact: true })).toBeVisible();
   await expect(page.getByText("DELAYED (15M)", { exact: false })).toBeHidden();
   await page.addInitScript(value => {
-    localStorage.setItem("smartstock_access_token", "simulated-test-token");
+    document.cookie = "smartstock_test_session=1;path=/;SameSite=Strict";
     localStorage.setItem("smartstock_user", JSON.stringify(value));
   }, user);
   await page.route("**/api/v1/portfolio", route => route.fulfill({ status: 503, json: {} }));
@@ -453,7 +457,7 @@ test("research accepts a valid price without previous close and retries provider
 
 test("wallet failure and holdings failure never become invented balances or empty holdings", async ({ page }) => {
   await page.addInitScript(value => {
-    localStorage.setItem("smartstock_access_token", "simulated-test-token");
+    document.cookie = "smartstock_test_session=1;path=/;SameSite=Strict";
     localStorage.setItem("smartstock_user", JSON.stringify(value));
   }, user);
   await page.route("**/api/v1/wallet/balance", route => route.fulfill({ status: 503, json: { detail: "Explicit fixture failure" } }));
@@ -468,7 +472,7 @@ test("wallet failure and holdings failure never become invented balances or empt
 
 test("an ambiguous order retry keeps its idempotency key", async ({ page }) => {
   await page.addInitScript(value => {
-    localStorage.setItem("smartstock_access_token", "simulated-test-token");
+    document.cookie = "smartstock_test_session=1;path=/;SameSite=Strict";
     localStorage.setItem("smartstock_user", JSON.stringify(value));
   }, user);
   const keys: string[] = [];
@@ -491,7 +495,7 @@ test("an ambiguous order retry keeps its idempotency key", async ({ page }) => {
 
 test("backtesting requires an explicit opt-in for unverified price adjustment", async ({ page }, testInfo) => {
   await page.addInitScript(value => {
-    localStorage.setItem("smartstock_access_token", "simulated-test-token");
+    document.cookie = "smartstock_test_session=1;path=/;SameSite=Strict";
     localStorage.setItem("smartstock_user", JSON.stringify(value));
   }, user);
   const requests: boolean[] = [];

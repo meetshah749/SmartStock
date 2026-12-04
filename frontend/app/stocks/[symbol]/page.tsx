@@ -61,9 +61,7 @@ export default function StockDetailPage() {
   useEffect(() => {
     const controller = new AbortController();
     const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(25000)]);
-    setLoading(true);
-    setDetails(null);
-    setIndicators(null);
+    queueMicrotask(() => { if (!controller.signal.aborted) { setLoading(true); setDetails(null); setIndicators(null); } });
     fetch(`${API_BASE_URL}/api/v1/stocks/${encodeURIComponent(symbol)}`, { signal })
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => { if (!controller.signal.aborted) setDetails(data && typeof data === "object" && data.quote && Number.isFinite(data.quote.price) && typeof data.symbol === "string" ? data : null); })

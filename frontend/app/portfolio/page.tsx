@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import {
   TrendingUp,
@@ -20,8 +20,12 @@ import { TradeModal } from "@/components/trading/TradeModal";
 import { DataState } from "@/components/ui/DataState";
 import { PortfolioRisk } from "@/components/market/PortfolioRisk";
 import { VirtualOrderBook } from "@/components/trading/VirtualOrderBook";
+import { ObservedPerformance } from "@/components/market/ObservedPerformance";
+import { LegacyHoldingIdentity } from "@/components/trading/LegacyHoldingIdentity";
+import { PaperReset } from "@/components/trading/PaperReset";
 
 interface HoldingItem {
+  identity_status?: string;
   id: string;
   symbol: string;
   company_name: string;
@@ -63,7 +67,7 @@ function PortfolioContent() {
     orderType: "buy" | "sell";
   } | null>(null);
 
-  const fetchData = () => {
+  const fetchData = useCallback(() => {
     if (!accessToken) return;
     setLoading(true);
 
@@ -82,11 +86,11 @@ function PortfolioContent() {
       })
       .catch(() => { setSummary(null); setHoldings([]); })
       .finally(() => setLoading(false));
-  };
+  }, [accessToken]);
 
   useEffect(() => {
-    fetchData();
-  }, [accessToken]);
+    void Promise.resolve().then(fetchData);
+  }, [fetchData]);
 
   const pieData = holdings.map((h) => ({
     name: h.symbol,
@@ -329,7 +333,10 @@ function PortfolioContent() {
 
       {/* Trade Modal Trigger */}
       <PortfolioRisk />
+      <ObservedPerformance />
+      <LegacyHoldingIdentity holdings={holdings} onResolved={fetchData} />
       <VirtualOrderBook onFilled={fetchData} />
+      <PaperReset onReset={fetchData} />
 
       {activeTrade && (
         <TradeModal

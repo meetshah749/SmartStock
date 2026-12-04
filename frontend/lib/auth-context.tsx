@@ -1,7 +1,5 @@
 "use client";
-
-import React, { createContext, useContext, useEffect, useState } from "react";
-import { API_BASE_URL } from "@/lib/api-config";
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 
 export interface User {
   id: string;
@@ -17,239 +15,65 @@ export interface User {
 
 interface AuthContextType {
   user: User | null;
+  /** Non-secret session indicator for existing request helpers. The proxy supplies the JWT. */
   accessToken: string | null;
   loading: boolean;
-  login: (email: string, pass: string) => Promise<void>;
-  registerUser: (data: any) => Promise<void>;
+  login: (email: string, password: string) => Promise<void>;
+  registerUser: (data: Record<string, unknown>) => Promise<void>;
   logout: () => Promise<void>;
   refreshSession: () => Promise<void>;
 }
-
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
+
+async function currentSession(signal?: AbortSignal): Promise<User | null> {
+  const response = await fetch("/api/v1/auth/me", { cache: "no-store", signal });
+  if (response.ok) return response.json();
+  if (response.status === 401 && response.headers.get("X-Session-Refresh-Available") === "1") {
+    const refreshed = await fetch("/api/v1/auth/refresh", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}", signal });
+    if (refreshed.ok) return (await refreshed.json()).user;
+  }
+  if (response.status !== 401) throw new Error("Your session could not be verified. Retry when the API is available.");
+  return null;
+}
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
-  const [accessToken, setAccessToken] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-
-  // Restore session from server using /api/v1/auth/me on mount
+  const [sessionError, setSessionError] = useState("");
+  const epoch = useRef(0);
   useEffect(() => {
-    let isMounted = true;
-
-    async function restoreSession() {
-      const storedToken = localStorage.getItem("smartstock_access_token");
-      const storedUser = localStorage.getItem("smartstock_user");
-      const storedRefresh = localStorage.getItem("smartstock_refresh_token");
-
-      if (!storedToken) {
-        if (isMounted) setLoading(false);
-        return;
-      }
-
-      // Optimistically restore cached state
-      if (storedUser) {
-        try {
-          setUser(JSON.parse(storedUser));
-          setAccessToken(storedToken);
-        } catch {
-          // ignore corrupted json
-        }
-      }
-
-      try {
-        // Validate with server via /api/v1/auth/me
-        const res = await fetch(`${API_BASE_URL}/api/v1/auth/me`, {
-          headers: {
-            Authorization: `Bearer ${storedToken}`,
-          },
-        });
-
-        if (res.ok) {
-          const freshUser = await res.json();
-          if (isMounted) {
-            setUser(freshUser);
-            setAccessToken(storedToken);
-            localStorage.setItem("smartstock_user", JSON.stringify(freshUser));
-          }
-        } else if (res.status === 401 && storedRefresh) {
-          // Token expired, attempt refresh
-          const refreshRes = await fetch(`${API_BASE_URL}/api/v1/auth/refresh`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ refresh_token: storedRefresh }),
-          });
-
-          if (refreshRes.ok) {
-            const data = await refreshRes.json();
-            if (isMounted) {
-              setAccessToken(data.access_token);
-              setUser(data.user);
-              localStorage.setItem("smartstock_access_token", data.access_token);
-              localStorage.setItem("smartstock_refresh_token", data.refresh_token);
-              localStorage.setItem("smartstock_user", JSON.stringify(data.user));
-            }
-          } else {
-            // Refresh token invalid or revoked -> clear session
-            if (isMounted) {
-              setUser(null);
-              setAccessToken(null);
-              localStorage.removeItem("smartstock_access_token");
-              localStorage.removeItem("smartstock_refresh_token");
-              localStorage.removeItem("smartstock_user");
-            }
-          }
-        } else if (res.status === 401) {
-          if (isMounted) {
-            setUser(null);
-            setAccessToken(null);
-            localStorage.removeItem("smartstock_access_token");
-            localStorage.removeItem("smartstock_refresh_token");
-            localStorage.removeItem("smartstock_user");
-          }
-        }
-      } catch {
-        // Network error during server validation: keep optimistic cached user
-      } finally {
-        if (isMounted) {
-          setLoading(false);
-        }
-      }
-    }
-
-    restoreSession();
-
-    return () => {
-      isMounted = false;
-    };
+    const controller = new AbortController(); const generation = epoch.current;
+    // One-way security migration: old persistent browser tokens are discarded.
+    for (const key of ["smartstock_access_token", "smartstock_refresh_token", "smartstock_user"]) localStorage.removeItem(key);
+    void currentSession(controller.signal).then(value => { if (!controller.signal.aborted && generation === epoch.current) setUser(value); }).catch(() => { if (!controller.signal.aborted) setSessionError("Your session could not be verified. Retry when the API is available."); }).finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    return () => controller.abort();
   }, []);
-
-  const login = async (email: string, pass: string) => {
-    const res = await fetch(`${API_BASE_URL}/api/v1/auth/login`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email: email.trim().toLowerCase(), password: pass }),
-    });
-
-    if (!res.ok) {
-      const err = await res.json();
-      throw new Error(err.detail || "Login failed");
-    }
-
-    const data = await res.json();
-    setAccessToken(data.access_token);
-    setUser(data.user);
-    localStorage.setItem("smartstock_access_token", data.access_token);
-    localStorage.setItem("smartstock_refresh_token", data.refresh_token);
-    localStorage.setItem("smartstock_user", JSON.stringify(data.user));
+  const authenticate = async (path: string, payload: Record<string, unknown>) => {
+    const generation = ++epoch.current;
+    const response = await fetch(`/api/v1/auth/${path}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload), signal: AbortSignal.timeout(30000) });
+    const data = await response.json();
+    if (!response.ok) throw new Error(typeof data.detail === "string" ? data.detail : "Authentication failed");
+    setSessionError("");
+    if (generation === epoch.current) setUser(data.user);
   };
-
-  const registerUser = async (payload: any) => {
-    const normalizedPayload = {
-      ...payload,
-      email: payload.email ? payload.email.trim().toLowerCase() : payload.email,
-    };
-
-    const res = await fetch(`${API_BASE_URL}/api/v1/auth/register`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(normalizedPayload),
-    });
-
-    if (!res.ok) {
-      const err = await res.json();
-      throw new Error(err.detail || "Registration failed");
-    }
-
-    const data = await res.json();
-    setAccessToken(data.access_token);
-    setUser(data.user);
-    localStorage.setItem("smartstock_access_token", data.access_token);
-    localStorage.setItem("smartstock_refresh_token", data.refresh_token);
-    localStorage.setItem("smartstock_user", JSON.stringify(data.user));
-  };
-
+  const login = async (email: string, password: string) => authenticate("login", { email: email.trim().toLowerCase(), password });
+  const registerUser = async (payload: Record<string, unknown>) => authenticate("register", { ...payload, email: typeof payload.email === "string" ? payload.email.trim().toLowerCase() : payload.email });
   const logout = async () => {
-    const refreshToken = localStorage.getItem("smartstock_refresh_token");
-    if (refreshToken) {
-      try {
-        await fetch(`${API_BASE_URL}/api/v1/auth/logout`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ refresh_token: refreshToken }),
-        });
-      } catch {
-        // Silent catch for logout network errors
-      }
-    }
-    setUser(null);
-    setAccessToken(null);
-    localStorage.removeItem("smartstock_access_token");
-    localStorage.removeItem("smartstock_refresh_token");
-    localStorage.removeItem("smartstock_user");
+    ++epoch.current;
+    try { const response = await fetch("/api/v1/auth/logout", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}", signal: AbortSignal.timeout(15000) }); setSessionError(response.ok ? "" : "Signed out locally. Server-side revocation could not be confirmed."); }
+    catch { setSessionError("Sign-out could not reach the API. Retry when it is available."); }
+    finally { setUser(null); }
   };
-
-  const refreshSession = async () => {
-    const storedAccess = localStorage.getItem("smartstock_access_token");
-    if (storedAccess) {
-      try {
-        const current = await fetch(`${API_BASE_URL}/api/v1/auth/me`, {
-          headers: { Authorization: `Bearer ${storedAccess}` }, signal: AbortSignal.timeout(15000),
-        });
-        if (current.ok) {
-          const currentUser = await current.json();
-          setUser(currentUser);
-          localStorage.setItem("smartstock_user", JSON.stringify(currentUser));
-          return;
-        }
-        if (current.status !== 401) return;
-      } catch { return; }
-    }
-    const storedRefresh = localStorage.getItem("smartstock_refresh_token");
-    if (!storedRefresh) return;
-
-    try {
-      const res = await fetch(`${API_BASE_URL}/api/v1/auth/refresh`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ refresh_token: storedRefresh }),
-      });
-
-      if (res.ok) {
-        const data = await res.json();
-        setAccessToken(data.access_token);
-        setUser(data.user);
-        localStorage.setItem("smartstock_access_token", data.access_token);
-        localStorage.setItem("smartstock_refresh_token", data.refresh_token);
-        localStorage.setItem("smartstock_user", JSON.stringify(data.user));
-      } else {
-        await logout();
-      }
-    } catch {
-      // Keep offline cache if server temporarily unavailable
-    }
-  };
-
-  return (
-    <AuthContext.Provider
-      value={{
-        user,
-        accessToken,
-        loading,
-        login,
-        registerUser,
-        logout,
-        refreshSession,
-      }}
-    >
-      {children}
-    </AuthContext.Provider>
-  );
+  const refreshSession = useCallback(async () => {
+    const generation = epoch.current;
+    const value = await currentSession(AbortSignal.timeout(20000));
+    setSessionError("");
+    if (generation === epoch.current) setUser(value);
+  }, []);
+  return <AuthContext.Provider value={{ user, accessToken: user ? `cookie-session:${user.id}` : null, loading, login, registerUser, logout, refreshSession }}>{sessionError && <div role="alert" className="m-3 rounded-md border border-border p-3 text-sm">{sessionError}<button className="ml-3 underline" onClick={() => { void refreshSession().catch(() => setSessionError("Session unavailable. Retry when the API is available.")); }}>Retry session</button></div>}{children}</AuthContext.Provider>;
 }
-
 export function useAuth() {
   const context = useContext(AuthContext);
-  if (!context) {
-    throw new Error("useAuth must be used within an AuthProvider");
-  }
+  if (!context) throw new Error("useAuth must be used within an AuthProvider");
   return context;
 }

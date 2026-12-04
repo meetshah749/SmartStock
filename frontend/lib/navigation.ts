@@ -11,6 +11,7 @@ import {
   Scale,
   ShieldCheck,
   Wallet,
+  FileText,
 } from "lucide-react";
 
 export const navigation = [
@@ -22,6 +23,7 @@ export const navigation = [
       { href: "/watchlists", label: "Watchlists", icon: Bookmark },
       { href: "/screener", label: "Screener", icon: Filter },
       { href: "/alerts", label: "Alerts", icon: Bell },
+      { href: "/reports", label: "Reports", icon: FileText },
       { href: "/compare", label: "Compare stocks", icon: Scale },
     ],
   },

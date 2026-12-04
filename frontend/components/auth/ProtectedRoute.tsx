@@ -31,5 +31,5 @@ export function ProtectedRoute({ children }: { children: React.ReactNode }) {
     return null;
   }
 
-  return <>{children}</>;
+  return <React.Fragment key={user.id}>{children}</React.Fragment>;
 }

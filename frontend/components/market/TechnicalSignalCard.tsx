@@ -2,7 +2,7 @@
 
 import { API_BASE_URL } from "@/lib/api-config";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Sparkles, TrendingUp, TrendingDown, Minus, Info, AlertTriangle, ShieldAlert, Target, RefreshCw } from "lucide-react";
 
 interface FeatureAttribution {
@@ -41,24 +41,20 @@ export function TechnicalSignalCard({ symbol }: { symbol: string }) {
   const [error, setError] = useState<string | null>(null);
   const [selectedHorizon, setSelectedHorizon] = useState<"1d" | "5d" | "30d">("5d");
 
-  const fetchPrediction = async () => {
-    setLoading(true);
-    setError(null);
+  const pending = useRef<AbortController | null>(null);
+  const fetchPrediction = useCallback(async () => {
+    pending.current?.abort();
+    const controller = new AbortController(); pending.current = controller;
+    setLoading(true); setError(null);
     try {
-      const res = await fetch(`${API_BASE_URL}/api/v1/stocks/${symbol}/prediction`);
+      const res = await fetch(`${API_BASE_URL}/api/v1/stocks/${encodeURIComponent(symbol)}/prediction`, { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(20000)]) });
       if (!res.ok) throw new Error("Could not load the technical signal.");
       const data = await res.json();
-      setPrediction(data);
-    } catch (err: any) {
-      setError(err.message || "Failed to load prediction.");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchPrediction();
+      if (!controller.signal.aborted) setPrediction(data);
+    } catch (cause) { if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : "Signal unavailable"); }
+    finally { if (!controller.signal.aborted) setLoading(false); }
   }, [symbol]);
+  useEffect(() => { void Promise.resolve().then(fetchPrediction); return () => pending.current?.abort(); }, [fetchPrediction]);
 
   if (loading) {
     return (
