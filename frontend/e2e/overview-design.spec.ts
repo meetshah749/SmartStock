@@ -11,7 +11,7 @@ test("redesigned overview shows owned virtual cash and provider history across t
   const market = page.getByRole("region", { name: "Market pulse", exact: true });
   await expect(market.getByRole("img", { name: /historical closing prices/ })).toBeVisible();
   await expect(market).toContainText("DEVELOPMENT DATA");
-  await expect(page.getByRole("region", { name: "Available virtual cash", exact: true })).toContainText("₹500.00");
+  await expect(page.getByRole("region", { name: "Paper portfolio", exact: true })).toContainText("₹500.00");
   for (const theme of ["light", "dark"]) {
     if (!(await page.locator("html").getAttribute("class"))?.split(" ").includes(theme)) await page.getByRole("button", { name: "Toggle Theme", exact: true }).click();
     for (const width of [1440, 768, 390]) {

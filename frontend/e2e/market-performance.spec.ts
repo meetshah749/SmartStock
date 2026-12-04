@@ -9,7 +9,7 @@ test("cached navigation restores scroll and corrupt records recover from the net
   await expect.poll(() => cards(page).count()).toBeGreaterThanOrEqual(20);
   await page.evaluate(() => window.scrollTo(0, 650));
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(500);
-  await page.getByRole("link", { name: "Compare stocks", exact: true }).click();
+  await page.getByRole("link", { name: "Overview", exact: true }).click();
   await page.getByRole("link", { name: "Markets", exact: true }).click();
   await expect(cards(page).first()).toBeAttached();
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(500);

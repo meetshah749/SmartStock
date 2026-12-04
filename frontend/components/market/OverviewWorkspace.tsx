@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useId, useState } from "react";
-import { ArrowDownLeft, ArrowUpRight, ChevronRight, Layers3, Wallet, ShieldCheck } from "lucide-react";
+import { useEffect, useState } from "react";
+import { ArrowDownLeft, ArrowUpRight, ChevronRight, Layers3 } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { DataState } from "@/components/ui/DataState";
 
@@ -17,7 +17,6 @@ export function OverviewMarketChart() {
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<{ key: string; points: Point[]; quote: Quote | null; error: string }>({ key: "", points: [], quote: null, error: "" });
   const [selected, setSelected] = useState<number | null>(null);
-  const id = useId().replaceAll(":", "");
   const key = `${symbol}-${period}-${attempt}`;
   useEffect(() => {
     const controller = new AbortController();
@@ -51,48 +50,74 @@ export function OverviewMarketChart() {
     </div>
     <div className="px-5 pt-5 sm:px-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div><p className="text-xs text-txt-muted">{symbol} <span className="mx-1">/</span> Historical closing price</p><p className="mt-2 font-numeric text-3xl font-semibold tracking-tight">{loading ? "—" : point ? money(point.close) : "Unavailable"}</p><p className={`mt-2 text-xs font-medium ${change === null ? "text-txt-muted" : change < 0 ? "text-financial-loss" : "text-financial-profit"}`}>{change === null ? "Waiting for source data" : `${change >= 0 ? "+" : ""}${change.toFixed(2)}% over displayed history`}</p></div>
+        <div><p className="text-xs text-txt-muted">{symbol} <span className="mx-1">/</span> Historical closing price</p><p className="mt-2 font-numeric text-[30px] font-semibold tracking-tight">{loading ? "—" : point ? money(point.close) : "Unavailable"}</p><p className={`mt-2 text-xs font-medium ${change === null ? "text-txt-muted" : change < 0 ? "text-financial-loss" : "text-financial-profit"}`}>{change === null ? "Waiting for source data" : `${change >= 0 ? "+" : ""}${change.toFixed(2)}% over displayed history`}</p></div>
         <div className="flex gap-1 rounded-lg bg-surface-elevated p-1" aria-label="Chart period">{["1W", "1M", "3M", "1Y"].map(value => <button key={value} aria-pressed={period === value} onClick={() => { setPeriod(value); setSelected(null); }} className={`rounded-md px-2.5 py-1.5 text-xs font-semibold ${period === value ? "bg-surface-card text-txt-primary shadow-sm" : "text-txt-muted hover:text-txt-primary"}`}>{value}</button>)}</div>
       </div>
       <div className="mt-4 min-h-[230px]">
         {loading ? <DataState loading title="Loading price history…" /> : state.error || points.length < 2 ? <DataState title="Price history unavailable" description={state.error || "At least two source observations are needed to draw a chart."} onRetry={() => setAttempt(value => value + 1)} /> : <>
           <svg viewBox="0 0 760 235" role="img" aria-label={`${symbol} historical closing prices, ${points.length} source observations`} className="h-[230px] w-full" preserveAspectRatio="none">
-            <defs><linearGradient id={`price-fill-${id}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="var(--brand-bright)" stopOpacity=".25" /><stop offset="100%" stopColor="var(--brand-bright)" stopOpacity="0" /></linearGradient></defs>
             {[40, 95, 150, 210].map(y => <line key={y} x1="20" x2="740" y1={y} y2={y} stroke="var(--border)" strokeDasharray="3 6" />)}
-            <path d={`${path} L740,225 L20,225 Z`} fill={`url(#price-fill-${id})`} /><path d={path} fill="none" stroke="var(--brand-bright)" strokeWidth="2.5" vectorEffect="non-scaling-stroke" />
+            <path d={path} fill="none" stroke="var(--brand-primary)" strokeWidth="2.5" vectorEffect="non-scaling-stroke" />
           </svg>
-          <div className="flex justify-between text-[11px] text-txt-muted"><span>{new Date(first.timestamp).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}</span><span>{new Date(last.timestamp).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}</span></div>
-          <label className="mt-3 flex items-center gap-3 text-[11px] text-txt-muted"><span className="shrink-0">Inspect history</span><input aria-label="Inspect historical observation" type="range" min="0" max={points.length - 1} value={selected ?? points.length - 1} onChange={event => setSelected(Number(event.target.value))} className="min-w-0 flex-1 accent-brand-primary" /><span>{point && new Date(point.timestamp).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}</span></label>
+          <div className="flex justify-between text-xs text-txt-muted"><span>{new Date(first.timestamp).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}</span><span>{new Date(last.timestamp).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}</span></div>
+          <label className="mt-3 flex items-center gap-3 text-xs text-txt-muted"><span className="shrink-0">Inspect history</span><input aria-label="Inspect historical observation" type="range" min="0" max={points.length - 1} value={selected ?? points.length - 1} onChange={event => setSelected(Number(event.target.value))} className="min-w-0 flex-1 accent-brand-primary" /><span>{point && new Date(point.timestamp).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}</span></label>
         </>}
       </div>
-      <div className="my-5 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4"><p className="max-w-[75%] text-[10px] leading-relaxed text-txt-muted">{loading ? "Loading source…" : `${status} · ${source}`}</p><Link href={`/stocks/${symbol}`} className="workspace-link">Full research <ArrowUpRight aria-hidden="true" className="h-3.5 w-3.5" /></Link></div>
+      <div className="my-5 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4"><p className="max-w-[75%] text-xs leading-relaxed text-txt-muted">{loading ? "Loading source…" : `${status} · ${source}`}</p><Link href={`/stocks/${symbol}`} className="workspace-link">Full research <ArrowUpRight aria-hidden="true" className="h-3.5 w-3.5" /></Link></div>
     </div>
   </section>;
 }
 
 export function OverviewAccount() {
-  const { user, accessToken } = useAuth();
-  const [snapshot, setSnapshot] = useState<{ owner: string; balance: number; reserved: number } | null>(null);
+  const { user, accessToken, loading } = useAuth();
+  const [snapshot, setSnapshot] = useState<{ owner: string; balance: number; reserved: number; total: number | null; holdings: number | null } | null>(null);
   useEffect(() => {
     if (!accessToken || !user) return;
     const controller = new AbortController();
-    fetch("/api/v1/wallet/balance", { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(12000)]) }).then(async response => { if (!response.ok) throw new Error(); return response.json(); }).then(value => {
-      if (!Number.isSafeInteger(value.available_paise) || !Number.isSafeInteger(value.reserved_paise)) throw new Error();
-      if (!controller.signal.aborted) setSnapshot({ owner: user.id, balance: value.available_paise, reserved: value.reserved_paise });
+    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(12000)]);
+    Promise.all([
+      fetch("/api/v1/wallet/balance", { signal }).then(async response => { if (!response.ok) throw new Error(); return response.json(); }),
+      fetch("/api/v1/portfolio", { signal }).then(async response => response.ok ? response.json() : null).catch(() => null),
+    ]).then(([wallet, portfolio]) => {
+      if (!Number.isSafeInteger(wallet.available_paise) || !Number.isSafeInteger(wallet.reserved_paise)) throw new Error();
+      const total = Number.isFinite(portfolio?.current_value_rupees) && Number.isFinite(portfolio?.wallet_balance_rupees) ? portfolio.current_value_rupees + portfolio.wallet_balance_rupees : null;
+      if (!controller.signal.aborted) setSnapshot({ owner: user.id, balance: wallet.available_paise, reserved: wallet.reserved_paise, total, holdings: Number.isSafeInteger(portfolio?.holdings_count) ? portfolio.holdings_count : null });
     }).catch(() => { if (!controller.signal.aborted) setSnapshot(null); });
     return () => controller.abort();
   }, [accessToken, user]);
   const owned = user && snapshot?.owner === user.id ? snapshot : null;
-  return <section aria-labelledby="paper-account-heading" className="overflow-hidden rounded-2xl bg-[#153b2b] p-6 text-white">
-    <div className="flex items-center justify-between"><span className="rounded-full border border-white/20 px-2.5 py-1 text-[10px] font-semibold tracking-wide text-[#d3f5ad]">PAPER ACCOUNT</span><Wallet aria-hidden="true" className="h-5 w-5 text-[#b3d3bd]" /></div>
-    <h2 id="paper-account-heading" className="mt-6 text-sm text-[#c0d6c7]">{user ? "Available virtual cash" : "Ideas deserve a practice run."}</h2>
-    <p className="mt-2 font-numeric text-4xl font-semibold tracking-tight">{user ? owned ? money(owned.balance / 100) : "Unavailable" : "Your research.\nYour perspective."}</p>
-    <p className="mt-3 text-xs leading-relaxed text-[#c0d6c7]">{user ? owned ? `${money(owned.reserved / 100)} reserved for pending orders.` : "Your wallet will appear when its balance can be verified." : "Build a watchlist, explore companies and practice your strategy with virtual funds."}</p>
-    <Link href={user ? "/portfolio" : "/register"} className="mt-6 flex min-h-11 items-center justify-between rounded-xl bg-[#d3f5ad] px-4 py-3 text-sm font-semibold text-[#143523]">{user ? "Open portfolio" : "Create your workspace"}<ArrowUpRight aria-hidden="true" className="h-4 w-4" /></Link>
-    <p className="mt-4 flex items-center gap-2 text-[10px] text-[#c0d6c7]"><ShieldCheck aria-hidden="true" className="h-3.5 w-3.5" />Virtual funds only. No real broker orders.</p>
+  return <section aria-labelledby="paper-account-heading" className="workspace-panel flex flex-col justify-between gap-6 p-5 sm:p-6 lg:flex-row lg:items-center">
+    <div><p className="eyebrow mb-1">Virtual funds only</p><h2 id="paper-account-heading" className="workspace-heading">{user ? "Paper portfolio" : "Your research, in one place"}</h2><p className="mt-1 text-xs text-txt-muted">{loading ? "Verifying your account..." : user ? "Owned balances and simulated holdings." : "Follow companies and practice with a private paper account."}</p></div>
+    {user && <dl className="flex flex-wrap items-end gap-x-7 gap-y-4 font-numeric">
+      <div><dt className="text-xs text-txt-muted">Account value</dt><dd className="financial-value">{owned?.total != null ? money(owned.total) : "Unavailable"}</dd></div>
+      <div><dt className="text-xs text-txt-muted">Available virtual cash</dt><dd className="text-xl font-semibold">{owned ? money(owned.balance / 100) : "Unavailable"}</dd></div>
+      <div className="hidden sm:block"><dt className="text-xs text-txt-muted">Reserved</dt><dd className="text-xl font-semibold">{owned ? money(owned.reserved / 100) : "Unavailable"}</dd></div>
+      <div className="hidden xl:block"><dt className="text-xs text-txt-muted">Holdings</dt><dd className="text-xl font-semibold">{owned?.holdings ?? "Unavailable"}</dd></div>
+    </dl>}
+    <Link href={user ? "/portfolio" : "/register"} className="workspace-button shrink-0">{user ? "Open portfolio" : "Create your workspace"}<ArrowUpRight aria-hidden="true" className="h-4 w-4" /></Link>
+  </section>;
+}
+
+export function OverviewWatchlist() {
+  const { user, accessToken } = useAuth();
+  const [state, setState] = useState<{ owner: string; lists: { id: string; name: string; items: { id: string; instrument: { symbol: string; company_name: string; exchange: string } }[] }[] } | null>(null);
+  const [error, setError] = useState(false);
+  useEffect(() => {
+    if (!user || !accessToken) return;
+    const controller = new AbortController();
+    fetch("/api/v1/watchlists", { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(12000)]) }).then(async response => { if (!response.ok) throw new Error(); return response.json(); }).then(lists => {
+      if (!Array.isArray(lists) || !lists.every(list => Array.isArray(list.items))) throw new Error();
+      if (!controller.signal.aborted) { setState({ owner: user.id, lists }); setError(false); }
+    }).catch(() => { if (!controller.signal.aborted) setError(true); });
+    return () => controller.abort();
+  }, [user, accessToken]);
+  const list = user && state?.owner === user.id ? state.lists[0] : null;
+  return <section aria-labelledby="overview-watchlist-heading" className="workspace-panel p-5 sm:p-6">
+    <div className="flex items-center justify-between gap-3"><h2 id="overview-watchlist-heading" className="workspace-heading">Watchlist</h2><Link href="/watchlists" className="workspace-link">Manage</Link></div>
+    {list?.items.length ? <ul className="mt-4 divide-y divide-border">{list.items.slice(0, 4).map(item => <li key={item.id}><Link href={`/stocks/${encodeURIComponent(item.instrument.symbol + (item.instrument.exchange === "BSE" ? ".BO" : ""))}`} className="flex items-center justify-between gap-3 py-3"><span className="min-w-0"><span className="block text-sm font-medium">{item.instrument.symbol}<span className="ml-2 text-xs text-txt-muted">{item.instrument.exchange}</span></span><span className="block truncate text-xs text-txt-muted">{item.instrument.company_name}</span></span><ChevronRight className="h-4 w-4 shrink-0 text-txt-muted" /></Link></li>)}</ul> : <div className="py-6 text-center"><Layers3 className="mx-auto mb-3 h-6 w-6 text-txt-muted" /><p className="text-sm font-medium">{error ? "Watchlist unavailable" : user ? "No companies followed yet" : "Keep your companies close"}</p><p className="mt-2 text-xs text-txt-muted">{error ? "Your saved companies remain available when the connection recovers." : "Organize a personal watchlist to return to your research."}</p><Link href={user ? "/watchlists" : "/login"} className="secondary-button mt-4 w-full">{user ? "Create watchlist" : "Sign in to save companies"}</Link></div>}
   </section>;
 }
 
 export function ResearchDesk() {
-  return <section className="workspace-panel p-5 sm:p-6"><div className="mb-3 flex items-center justify-between"><h2 className="workspace-heading">Your research desk</h2><Layers3 aria-hidden="true" className="h-4 w-4 text-txt-muted" /></div><p className="mb-2 text-xs text-txt-muted">Move from an idea to a clearer view.</p>{[{ href: "/watchlists", name: "Follow your companies", detail: "Organize a personal watchlist", icon: ArrowDownLeft }, { href: "/screener", name: "Find your next idea", detail: "Screen with the metrics that matter", icon: ArrowUpRight }, { href: "/reports", name: "Keep your perspective", detail: "Save research and source snapshots", icon: Layers3 }].map(({ href, name, detail, icon: Icon }) => <Link href={href} key={href} className="group flex items-center gap-3 border-b border-border py-4 last:border-0 last:pb-0"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-surface-elevated text-brand-bright"><Icon aria-hidden="true" className="h-4 w-4" /></span><span className="min-w-0 flex-1"><span className="block text-xs font-semibold">{name}</span><span className="mt-1 block text-[11px] leading-relaxed text-txt-muted">{detail}</span></span><ChevronRight aria-hidden="true" className="h-4 w-4 text-txt-muted transition-transform group-hover:translate-x-0.5" /></Link>)}</section>;
+  return <section className="workspace-panel p-5 sm:p-6"><div className="mb-3 flex items-center justify-between"><h2 className="workspace-heading">Your research desk</h2><Layers3 aria-hidden="true" className="h-4 w-4 text-txt-muted" /></div><p className="mb-2 text-xs text-txt-muted">Move from an idea to a clearer view.</p>{[{ href: "/watchlists", name: "Follow your companies", detail: "Organize a personal watchlist", icon: ArrowDownLeft }, { href: "/screener", name: "Find your next idea", detail: "Screen with the metrics that matter", icon: ArrowUpRight }, { href: "/reports", name: "Keep your perspective", detail: "Save research and source snapshots", icon: Layers3 }].map(({ href, name, detail, icon: Icon }) => <Link href={href} key={href} className="group flex items-center gap-3 border-b border-border py-4 last:border-0 last:pb-0"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-surface-elevated text-brand-bright"><Icon aria-hidden="true" className="h-4 w-4" /></span><span className="min-w-0 flex-1"><span className="block text-xs font-semibold">{name}</span><span className="mt-1 block text-xs leading-relaxed text-txt-muted">{detail}</span></span><ChevronRight aria-hidden="true" className="h-4 w-4 text-txt-muted transition-transform group-hover:translate-x-0.5" /></Link>)}</section>;
 }

@@ -85,7 +85,7 @@ export function MarketIndicesBar() {
     >
       <div className="contents">
         {state.indices.map((index) => (
-          <div key={index.symbol} className="workspace-panel min-w-0 px-5 py-4">
+          <div key={index.symbol} className="market-index-cell min-w-0 px-4 py-4 sm:px-5">
             <p className="text-xs font-medium text-txt-secondary">
               {index.name}
             </p>
@@ -100,7 +100,7 @@ export function MarketIndicesBar() {
                 {index.change_percent.toFixed(2)}%
               </span>
             </p>
-            <p className="mt-1 text-[10px] text-txt-muted">
+            <p className="mt-1 text-xs text-txt-muted">
               {index.data_status}
               {index.source ? ` · ${index.source}` : ""}
               {index.timestamp && !Number.isNaN(Date.parse(index.timestamp))

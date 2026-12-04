@@ -2,77 +2,24 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { TrendingUp, TrendingDown, ArrowUpRight, Database, Globe2 } from "lucide-react";
-import { StockSearch } from "@/components/market/StockSearch";
+import { TrendingUp, TrendingDown, ArrowUpRight, Scale } from "lucide-react";
+import { DiscoveryOverview } from "@/components/market/DiscoveryOverview";
+import { PageHeader } from "@/components/ui/Workspace";
 import { MarketIndicesBar } from "@/components/market/MarketIndicesBar";
 import { DataState } from "@/components/ui/DataState";
 import { useMarketDirectory, useMarketSync, marketScroll, saveMarketScroll } from "@/lib/market-store";
 import type { MarketRecord } from "@/lib/market-cache";
+import { formatMarketPrice } from "@/lib/market-client";
 
 const StockCard = React.memo(function StockCard({ s, stale }: { s: MarketRecord; stale: boolean }) {
   const isPositive = (s.change_percent ?? 0) >= 0;
-  return (
-    <Link
-      data-market-symbol={s.symbol}
-      prefetch={false}
-      href={`/stocks/${s.symbol}`}
-      className="p-4 rounded-md bg-surface-card border border-border hover:border-brand-primary transition-colors flex flex-col justify-between gap-4 group"
-    >
-      <div className="flex items-start justify-between">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="font-extrabold text-lg text-txt-primary group-hover:text-brand-bright transition-colors">
-              {s.symbol}
-            </span>
-            <span className="text-[10px] uppercase font-bold px-2 py-0.5 rounded bg-surface-elevated border border-border text-txt-muted">
-              {(s.listing_exchanges || [s.exchange]).filter(Boolean).join(" / ")}
-            </span>
-          </div>
-          <span className="text-xs text-txt-muted truncate max-w-[180px] block mt-0.5">
-            {s.company_name}
-          </span>
-        </div>
-
-        <ArrowUpRight className="w-5 h-5 text-txt-muted group-hover:text-brand-bright transition-colors" />
-      </div>
-
-      <div className="flex items-baseline justify-between pt-2 border-t border-border/50 font-numeric">
-        <div className="flex flex-col">
-          <span className="text-xs text-txt-muted uppercase font-semibold">Current Price</span>
-          {typeof s.price === "number" ? (
-            <span className="flex h-7 items-center text-xl font-extrabold text-txt-primary">
-              {s.currency === "INR" ? "₹" : "$"}{s.price.toFixed(2)}
-            </span>
-          ) : (
-            <span className="flex h-7 items-center text-[10px] font-semibold text-brand-bright">Open for latest available quote</span>
-          )}
-        </div>
-
-        <div className="flex flex-col items-end">
-          <span className="text-xs text-txt-muted uppercase font-semibold">Session change</span>
-          <div
-            className={`flex items-center gap-1 text-sm font-bold ${
-              (s.change_percent ?? 0) >= 0 ? "text-financial-profit" : "text-financial-loss"
-            }`}
-          >
-            {typeof s.change_percent === "number" ? (
-              <>
-                {isPositive ? <TrendingUp className="w-4 h-4" /> : <TrendingDown className="w-4 h-4" />}
-                <span>{isPositive ? "+" : ""}{s.change_percent}%</span>
-              </>
-            ) : <span className="text-txt-muted">Quote on open</span>}
-          </div>
-        </div>
-      </div>
-
-      <div className="flex items-center justify-between text-[10px] font-mono text-txt-muted pt-1">
-        <span>Sector: {s.sector}</span>
-        <span className="px-1.5 py-0.5 rounded bg-financial-warning/10 text-financial-warning border border-financial-warning/20">
-          {stale ? "STALE SNAPSHOT" : s.data_status || "QUOTE ON DEMAND"}
-        </span>
-      </div>
-    </Link>
-  );
+  return <tr data-market-symbol={s.symbol} className="group border-b border-border last:border-0 hover:bg-surface-main">
+    <td className="py-4"><Link prefetch={false} href={`/stocks/${encodeURIComponent(s.symbol)}`} className="inline-flex items-center gap-2 text-sm font-semibold text-txt-primary hover:text-brand-bright">{s.symbol}<ArrowUpRight className="h-3.5 w-3.5 text-txt-muted" /></Link><span className="mt-1 block max-w-[150px] truncate text-xs text-txt-muted sm:max-w-[240px]" title={s.company_name}>{s.company_name}</span><span className="mt-1 block text-xs text-txt-muted md:hidden">{stale ? "Stale snapshot" : s.data_status || "Quote on open"}</span></td>
+    <td className="hidden py-4 text-txt-secondary lg:table-cell">{s.sector}<span className="mt-1 block text-xs text-txt-muted">{(s.listing_exchanges || [s.exchange]).join(" / ")}</span></td>
+    <td className="py-4 text-right font-numeric font-medium">{typeof s.price === "number" ? formatMarketPrice(s.price, s.currency || "INR") : <span className="text-xs font-normal text-txt-muted">On demand</span>}</td>
+    <td className="py-4 text-right font-numeric"><span className={`inline-flex items-center gap-1 ${typeof s.change_percent !== "number" ? "text-txt-muted" : isPositive ? "text-financial-profit" : "text-financial-loss"}`}>{typeof s.change_percent === "number" ? <>{isPositive ? <TrendingUp className="hidden h-3.5 w-3.5 sm:block" /> : <TrendingDown className="hidden h-3.5 w-3.5 sm:block" />}{isPositive ? "+" : ""}{s.change_percent.toFixed(2)}%</> : <span className="text-xs">—</span>}</span></td>
+    <td className="hidden py-4 text-right text-xs text-txt-muted md:table-cell"><span>{stale ? "Stale snapshot" : s.data_status || "Quote on demand"}</span>{s.timestamp && <time className="mt-1 block" dateTime={s.timestamp}>{new Date(s.timestamp).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })} IST</time>}</td>
+  </tr>;
 });
 
 export default function ExploreStocksPage() {
@@ -142,23 +89,10 @@ export default function ExploreStocksPage() {
   return (
     <div className="space-y-8">
 
-      {/* Ticker Bar */}
+      <PageHeader title="Markets" description="Market context and a curated company directory. Global search also covers provider-supported listings." action={<Link href="/compare" className="secondary-button"><Scale className="h-4 w-4" />Compare stocks</Link>} />
       <MarketIndicesBar />
-
-      {/* Hero Search Header */}
-      <div className="flex flex-col items-start gap-3">
-        <h1 className="text-2xl font-semibold text-txt-primary tracking-tight">Markets</h1>
-        <p className="text-xs sm:text-sm text-txt-muted max-w-xl">
-          Browse a broad directory of popular NSE/BSE companies. Use search to find additional exchange-listed shares, including international tickers; open any listing for its latest available quote and history.
-        </p>
-
-        <StockSearch />
-        <div className="flex flex-wrap justify-center gap-2 text-[10px] text-txt-muted">
-          <span className="inline-flex items-center gap-1 rounded-full border border-border bg-surface-card px-2.5 py-1"><Database className="h-3 w-3 text-brand-bright" /> 100+ curated Indian equities</span>
-          <span className="inline-flex items-center gap-1 rounded-full border border-border bg-surface-card px-2.5 py-1"><Globe2 className="h-3 w-3 text-ai-light" /> Search provider-supported listings</span>
-        </div>
-      </div>
-
+      <DiscoveryOverview />
+      <div className="flex flex-wrap items-end justify-between gap-4"><div><h2 className="section-heading">Company directory</h2><p className="mt-1 text-xs text-txt-muted">Search and sort the complete curated directory. Quotes follow the companies in view.</p></div></div>
       <div className="flex flex-wrap gap-3">
         <label className="text-xs text-txt-muted">Filter directory<input aria-label="Filter directory" value={query} onChange={event => setQuery(event.target.value)} className="ml-2 rounded border border-border bg-surface-card px-3 py-2" /></label>
         <label className="text-xs text-txt-muted">Sort directory<select aria-label="Sort directory" value={sort} onChange={event => setSort(event.target.value)} className="ml-2 rounded border border-border bg-surface-card px-3 py-2"><option value="symbol">Symbol</option><option value="company_name">Company name</option><option value="sector">Sector</option></select></label>
@@ -199,9 +133,9 @@ export default function ExploreStocksPage() {
           <div>
           <p role="status" className="mb-4 text-xs text-txt-muted">{sync.status}{sync.updatedAt ? ` · Last quote ${new Date(sync.updatedAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })} IST` : " · Quotes load as companies enter view"}</p>
           {error && <p role="alert" className="mb-4 text-sm text-txt-muted">{error} <button onClick={() => void retry()}>Retry directory</button></p>}
-          <div ref={grid} className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
+          <div ref={grid} className="workspace-panel table-scroll p-4 sm:px-5" role="region" aria-label="Company directory" tabIndex={0}><table className="w-full text-left"><thead><tr className="border-b border-border"><th className="pb-3">Company</th><th className="hidden pb-3 lg:table-cell">Sector / listing</th><th className="pb-3 text-right">Last price</th><th className="pb-3 text-right">Session</th><th className="hidden pb-3 text-right md:table-cell">Freshness</th></tr></thead><tbody>
             {filteredStocks.map(s => <StockCard key={s.instrument_id} s={s} stale={!!s.timestamp && (sync.status !== "Live" || !sync.checkedAt || sync.checkedAt - Date.parse(s.timestamp) > 60000)} />)}
-          </div>
+          </tbody></table></div>
           <div ref={sentinel} className="py-5 text-center text-xs text-txt-muted">
             {nextCursor && <button disabled={pending} onClick={() => void loadNext()}>{pending ? "Loading more companies..." : "Load more companies"}</button>}
           </div></div>
