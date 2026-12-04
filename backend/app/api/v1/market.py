@@ -27,6 +27,13 @@ from app.services.market_sync_service import catalog, get_market_hub
 router = APIRouter(prefix="/market", tags=["Market discovery"])
 
 
+@router.get("/research-shortlist")
+async def research_shortlist(provider=Depends(get_market_provider)):
+    from app.services.assessment_service import shortlist
+
+    return await shortlist(provider)
+
+
 @router.get("/catalog")
 async def market_catalog(
     q: str = Query("", max_length=100),
@@ -67,8 +74,15 @@ async def local_quote_snapshots(request: Request, symbols: str = Query("", max_l
     Streaming remains owner authenticated. Public/production instances cannot
     expose the configured personal provider through this preview endpoint.
     """
-    if settings.ENVIRONMENT != "development" or settings.MARKET_DATA_USAGE != "private" or not request.client or request.client.host not in {"127.0.0.1", "::1"}:
-        raise HTTPException(403, "Quote previews are only available in private localhost development.")
+    if (
+        settings.ENVIRONMENT != "development"
+        or settings.MARKET_DATA_USAGE != "private"
+        or not request.client
+        or request.client.host not in {"127.0.0.1", "::1"}
+    ):
+        raise HTTPException(
+            403, "Quote previews are only available in private localhost development."
+        )
     selected = sync_symbols(symbols)
     if not 1 <= len(selected) <= 20:
         raise HTTPException(422, "Preview one to twenty visible companies.")

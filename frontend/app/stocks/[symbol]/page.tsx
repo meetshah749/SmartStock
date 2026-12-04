@@ -19,6 +19,7 @@ import { MarketNewsFeed } from "@/components/market/MarketNewsFeed";
 import { WatchlistPicker } from "@/components/market/WatchlistPicker";
 import { ResearchWorkspace } from "@/components/market/ResearchWorkspace";
 import { WorkspaceTabs } from "@/components/ui/Workspace";
+import { SmartStockAssessment } from "@/components/market/SmartStockAssessment";
 import { useAuth } from "@/lib/auth-context";
 
 interface StockDetails {
@@ -184,6 +185,7 @@ export default function StockDetailPage() {
       </div>
 
       {/* Main Grid: Chart & Indicators */}
+      <SmartStockAssessment symbol={details.symbol} />
       {(["NSE", "BSE"].includes(details.exchange)) && <WatchlistPicker symbol={details.symbol} exchange={details.exchange} />}
       <ResearchWorkspace symbol={details.symbol} exchange={details.exchange} renderSections={panels => (
         <WorkspaceTabs label="Company research" items={[

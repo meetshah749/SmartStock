@@ -6,6 +6,7 @@ import { DiscoveryOverview } from "@/components/market/DiscoveryOverview";
 import { PreferredWorkspace } from "@/components/market/PreferredWorkspace";
 import { OverviewMarketChart, OverviewAccount, OverviewWatchlist, ResearchDesk } from "@/components/market/OverviewWorkspace";
 import { PageHeader, ResponsiveDisclosure } from "@/components/ui/Workspace";
+import { ResearchShortlist } from "@/components/market/SmartStockAssessment";
 
 const tasks = [
   { href: "/stocks", icon: Search, title: "Research a stock", detail: "Go beyond the price. Explore companies and technical indicators.", number: "01" },
@@ -18,6 +19,7 @@ export default function HomePage() {
     <PreferredWorkspace />
     <PageHeader title="Overview" description="Your account, the market, and your next decision." action={<Link href="/stocks" className="secondary-button"><Compass className="h-4 w-4" />Explore markets<ArrowUpRight className="h-4 w-4" /></Link>} />
     <OverviewAccount />
+    <ResearchShortlist />
     <MarketIndicesBar />
     <div className="grid min-w-0 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
       <OverviewMarketChart />

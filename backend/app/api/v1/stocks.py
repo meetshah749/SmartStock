@@ -8,6 +8,15 @@ from app.services.market_data_service import BaseMarketDataProvider, get_market_
 router = APIRouter(prefix="/stocks", tags=["Market Data & Stocks"])
 
 
+@router.get("/{symbol}/assessment", response_model=dict)
+async def stock_assessment(
+    symbol: str, provider: BaseMarketDataProvider = Depends(get_market_provider)
+):
+    from app.services.assessment_service import assessment
+
+    return await assessment(provider, symbol)
+
+
 @router.get("/status", response_model=dict)
 async def get_market_operational_status(
     provider: BaseMarketDataProvider = Depends(get_market_provider),
