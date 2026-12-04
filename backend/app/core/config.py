@@ -78,6 +78,7 @@ class Settings(BaseSettings):
     # Market Data Provider & Live Data Integration
     MARKET_DATA_PROVIDER: str = "upstox"
     MARKET_DATA_USAGE: str = "private"
+    MARKET_HEARTBEAT_SECONDS: int = Field(default=20, ge=15, le=30)
     UPSTOX_ACCESS_TOKEN: str = Field(default="", repr=False)
     # Application user UUID allowed to consume personal streaming. Never a broker ID.
     UPSTOX_PERSONAL_USER_ID: str = ""

@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+import random
 import time
 from collections import Counter
 from datetime import datetime, timezone
@@ -54,6 +55,7 @@ class UpstoxStream:
         self.references: Counter[str] = Counter()
         self.symbol_keys: dict[str, str] = {}
         self.listeners: set[asyncio.Queue] = set()
+        self.observers: set = set()
         self.changed = asyncio.Event()
         self.task: asyncio.Task | None = None
         self.connected = False
@@ -63,6 +65,8 @@ class UpstoxStream:
         return self.connected and self.last_tick > 0 and time.monotonic() - self.last_tick < 45
 
     def publish(self, event: dict):
+        for observer in self.observers:
+            observer(event)
         for queue in self.listeners:
             if queue.full():
                 queue.get_nowait()
@@ -174,7 +178,7 @@ class UpstoxStream:
                 self.last_tick = 0.0
             if self.references:
                 failures += 1
-                await asyncio.sleep(min(30, 2 ** min(failures - 1, 5)))
+                await asyncio.sleep(min(30, 2 ** min(failures - 1, 5)) * random.uniform(0.8, 1.2))
 
     async def close(self):
         if self.task and self.task is not asyncio.current_task():

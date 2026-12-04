@@ -64,6 +64,8 @@ async def close_market_provider() -> None:
     """Release provider resources and allow a fresh application lifecycle."""
     global _singleton_provider
     provider, _singleton_provider = _singleton_provider, None
+    if provider is not None and hasattr(provider, "market_hub"):
+        await provider.market_hub.close()
     if isinstance(provider, UpstoxProvider):
         await provider.close()
     if isinstance(provider, TrueDataProvider):
