@@ -1,5 +1,5 @@
 from datetime import datetime, timezone
-from typing import Optional
+from typing import Any, Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -26,6 +26,11 @@ class OrderOut(BaseModel):
     status: str
     is_virtual: bool
     created_at: datetime
+    fee_paise: int | None = None
+    cash_delta_paise: int | None = None
+    instrument_id: str | None = None
+    fee_schedule: dict[str, Any] | None = None
+    provenance: dict[str, Any] | None = None
 
     @field_validator("created_at")
     @classmethod
@@ -82,3 +87,17 @@ class WalletLedgerOut(BaseModel):
     transaction_type: str
     reference_id: Optional[str] = None
     created_at: datetime
+
+
+class SimulationFeesInput(BaseModel):
+    flat_paise: int = Field(ge=0, le=1000000, strict=True)
+    basis_points: int = Field(ge=0, le=1000, strict=True)
+
+
+class LimitIntentInput(BaseModel):
+    symbol: str = Field(min_length=1, max_length=20, pattern=r"^[A-Za-z0-9&._-]+$")
+    exchange: Literal["NSE", "BSE"] = "NSE"
+    side: Literal["BUY", "SELL"]
+    quantity: int = Field(gt=0, le=1000000, strict=True)
+    limit_price_paise: int = Field(gt=0, le=100000000000, strict=True)
+    client_key: str = Field(min_length=1, max_length=100, pattern=r"^[\x21-\x7e]+$")

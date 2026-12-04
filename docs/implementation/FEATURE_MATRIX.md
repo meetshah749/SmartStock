@@ -88,3 +88,11 @@ including real-proxy workspace imports/fixture separation, saved screens/compari
 alerts/preferences and empty risk. Screener/alerts/research fit three viewport sizes
 in both themes; six mobile Chromium screenshots inspected. This supersedes the
 earlier deferred-browser status for these journeys, not the source/model limitations.
+
+Phase 8 implementation: existing market simulation now records exact configurable
+charges and execution source/identity snapshots; separate owned limit intents reserve
+cash/shares, evaluate explicitly, fill once and cancel without cash movement.
+Portfolio controls expose schedules, reservation-aware spendable cash, pending and
+terminal orders, recorded sources/charges and immutable equity observations. Wallet
+and trade dialog disclose unreserved cash. Legacy holdings remain symbol-based;
+true return accounting, public/live acceptance and PostgreSQL verification remain.

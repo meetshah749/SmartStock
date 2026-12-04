@@ -11,7 +11,7 @@ from tests.conftest import TestSessionLocal
 async def test_liquidation_conserves_exact_cost_basis(monkeypatch):
     prices = iter([1.00, 1.01, 1.02, 1.02])
     async def quote(symbol):
-        return {'symbol': 'TEST', 'company_name': 'Test', 'currency': 'INR', 'price': next(prices)}
+        return {'symbol': 'TEST', 'company_name': 'Test', 'currency': 'INR', 'price': next(prices), 'data_status': 'DEVELOPMENT DATA', 'source': 'Explicit accounting fixture', 'exchange': 'NSE'}
     monkeypatch.setattr(orders.market_provider, 'get_stock_quote', quote)
     async with AsyncClient(transport=ASGITransport(app=app), base_url='http://test') as client:
         reg = await client.post('/api/v1/auth/register', json={
@@ -51,7 +51,7 @@ def test_reject_non_inr_execution():
 async def test_concurrent_buys_cannot_spend_the_same_wallet_balance(monkeypatch):
     import asyncio
     async def quote(symbol):
-        return {"symbol": "TEST", "company_name": "Test", "currency": "INR", "price": 100}
+        return {"symbol": "TEST", "company_name": "Test", "currency": "INR", "price": 100, "data_status": "DEVELOPMENT DATA", "source": "Explicit concurrent fixture", "exchange": "NSE"}
     monkeypatch.setattr(orders.market_provider, "get_stock_quote", quote)
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         reg = await client.post("/api/v1/auth/register", json={

@@ -1,10 +1,96 @@
-LATEST SESSION OVERRIDE - 4 December 2026
-The user explicitly re-enabled Playwright testing and authorized PR merges and
-bringing main up to date. Full tool access is enabled; do not request routine
-permission. The no-browser/no-automatic-merge statements below are historical.
-PRs #5/#6/#8/#9 were merged into their parent branches, not main. PR #10 is now
-retargeted to main to integrate that whole tested continuation. Preserve merge
-history; inspect actual GitHub state. See latest PROGRESS.md before continuing.
+CURRENT CHECKPOINT - 4 December 2026
+Continue SmartStock AI in D:\SmartStock. Work autonomously and preserve user data.
+
+LATEST USER AUTHORIZATION
+- Playwright testing and PR merges are explicitly authorized. Full access is enabled.
+- Do not ask routine permission or repeatedly request credentials. Never expose secrets.
+- Earlier no-Playwright/no-merge instructions below are historical and superseded.
+- Use coherent implementation batches, focused corrections and an appropriate gate.
+
+FIRST READ
+Git status/log and actual GitHub PR/main state, applicable AGENTS.md, latest PROGRESS.md,
+FEATURE_MATRIX, KNOWN_LIMITATIONS, PHASE_PLAN, TEST_STRATEGY, API_CONTRACTS and the
+relevant specs. Do not restart or duplicate implemented features.
+
+REPOSITORY AND INTEGRATION
+Repository https://github.com/meetshah749/SmartStock.
+PR #10 merged into main at c2c1efd with backend/frontend CI passing. This brought in
+all missing continuation code from parent PRs #5/#6/#8/#9, which were closed after
+merging into parent branches rather than main. The old merge dependency is resolved.
+Phase 8 branch modernization/phase-8-virtual-trading is based on integrated main.
+Phase 8 PR is https://github.com/meetshah749/SmartStock/pull/11, base main.
+The current session is authorized to push/review/merge its PR after CI. Inspect the
+actual remote state first; it may already be merged. Continue from updated main.
+Git's stored credential works for GitHub REST; do not print it. A session-local
+ignored tmp/github_ops.py supports sanitized PR metadata and exact-SHA merge.
+
+PHASE 8 IMPLEMENTED
+Read specs/PHASE_8.md, trading_policy.py, simulation_service.py and trading_service.py.
+- Owned versioned simulation schedules: flat paise + basis points, integer HALF_UP.
+  Defaults free. Buy basis includes charges, sell realization uses net proceeds.
+- ExecutionSnapshot freezes actual charges/cash movement/source/identity. Legacy
+  order snapshots stay null; historical records and cost basis are not rewritten.
+- Separate LimitIntent with canonical Instrument UUID, frozen fees, client key,
+  PENDING/FILLED/CANCELLED, buy cash/share-sell reservations, explicit evaluation.
+  Wallet lock serializes all market/limit/admin paths. Concurrent terminal replay
+  never executes twice; failed fills roll back and retain reservations.
+- Real fills need matching INR NSE/BSE source with exchange timestamp <=15 minutes
+  old (60-second future tolerance). Unknown Yahoo timestamps cannot execute.
+  Selected nonproduction benchmark fixtures remain explicitly DEVELOPMENT DATA.
+- Immutable current equity observations, not actual cash-flow-adjusted returns.
+- Portfolio order book/fee controls, recorded execution source/charges, snapshots;
+  Wallet and trade dialog disclose available cash after reservations.
+- Additive migration e6b8a2531c55 follows d5a7f1420b44 and adds four tables only.
+  Existing development DB was NOT migrated/reset; only disposable SQLite was used.
+- Legacy holdings/orders still store symbols. New executions/intents carry canonical
+  IDs, but a complete legacy identity migration is not implemented. No scheduler,
+  partial fills, exchange-hours simulation, actual broker taxes or broker routing.
+
+LATEST CHECKS
+- Complete backend+ML: 147 passed, one existing warning, 346.25s, including migration
+  preservation/schema comparison, fees, reservations, concurrency, source/ownership.
+- Complete Chromium/Firefox: 44 passed. Final Wallet reservation correction and
+  expected-error logging change followed by fresh build and 4 targeted real-proxy
+  journeys passing in both browsers (39.1s). Not a second full browser rerun.
+- Build/type/Ruff/format pass; lint 0 errors/14 existing warnings. Both mobile
+  order-book themes visually inspected. All tests disable SMTP/AI/model artifacts.
+- Final admin lock compatibility adjustment passed 2 focused tests, preserving
+  missing-wallet 404 and legacy/concurrent reservation accounting.
+- PostgreSQL locking, actual Upstox, real model quality, FinBERT and SMTP unverified.
+
+NEXT WORK
+1. Verify current PR/main state, finish any required CI/merge and keep main current.
+2. Remaining Phase 3-7 internal gaps: shareholding/research breadth, fundamental and
+   sentiment screening, broader alert types, model promotion policy and actual
+   cash-flow-adjusted account performance. These are not credential-only blockers.
+3. Phase 9: extend existing no-code/custom-rule backtesting, saved strategy reuse/
+   editing/export and benchmark/adjustment methodology. Preserve older run results.
+4. Phase 10: saved research/report pipeline, stock/portfolio/risk CSV/PDF exports,
+   settings/preferences and source-grounded assistant boundaries. Reuse safe CSV.
+5. Phase 11: security/integration/accessibility/error/performance acceptance. Browser
+   testing is allowed. LocalStorage XSS exposure, public trusted-proxy attribution
+   and PostgreSQL remain. Never treat fixtures as live acceptance.
+6. Keep specs, progress, contracts, calculations, limitations and this prompt current.
+   The eleven-phase product is NOT finished; report actual remaining internal work.
+
+NONNEGOTIABLES AND EXTERNAL ACCESS
+- Preserve modular FastAPI/async SQLAlchemy/Alembic + Next.js/React18 graphite UI and
+  smartstock_ml pure modules. Write a short technical spec before each feature.
+- Integer paise and Decimal HALF_UP; no invented balances, quotes, metrics/citations.
+- Additive reviewed migrations only. Never reset/recreate/stamp the user database.
+- Keep secrets backend-only in backend/.env; never dump .env/editor open files.
+- Private local research without paid subscriptions. Upstox preferred; no automatic
+  Yahoo/fixture fallback. Upstox historical corporate-action adjustment UNVERIFIED;
+  prediction/risk require adjusted data, no bypass to make metrics appear.
+- Real Upstox acceptance needs backend UPSTOX_ACCESS_TOKEN/personal owner identity;
+  user will notify. Do not repeatedly ask or stop independent implementation.
+- Licensed Indian fundamentals/shareholding/events/news coverage, representative
+  labelled evaluation, real model artifacts, verified SMTP and PostgreSQL are open.
+- Offline LR/RF/XGBoost pipeline, FinBERT adapter, statement/news imports, screener,
+  alerts and risk scenario from Phase 3-7 already exist. Reuse them; see historical
+  details below. No real evaluated prediction model is active.
+
+HISTORICAL HANDOFF (superseded where the checkpoint above differs)
 
 Continue implementing SmartStock AI in D:\SmartStock. This is the complete handoff
 from the preceding session. Work autonomously, preserve existing functionality and

@@ -47,3 +47,12 @@ Preserve this modular monolith and UI stack. Extend existing services and contra
 no separate prototype, microservices, database replacement or React upgrade in Phase 1.
 Use the existing design tokens to reach all pages. Add persistence with Alembic and
 ownership tests when the relevant phase begins. Do not add routes for absent features.
+
+Phase 8 extension: trading_policy shares exact fee, reservation and source checks
+between the existing trading_service and simulation_service. Separate limit_intents
+preserve the meaning of legacy filled orders. execution_snapshots freeze fee/source
+metadata and canonical IDs for new fills; legacy holdings remain symbol-based.
+simulation_fee_schedules are owned/versioned; equity_snapshots are immutable current
+observations. Wallet locking covers all execution paths and admin adjustments;
+reservations constrain spendable cash/shares without changing ledger balances.
+Portfolio risk remains a historical scenario, independent of equity observations.

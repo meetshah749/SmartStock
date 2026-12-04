@@ -19,6 +19,7 @@ import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 import { TradeModal } from "@/components/trading/TradeModal";
 import { DataState } from "@/components/ui/DataState";
 import { PortfolioRisk } from "@/components/market/PortfolioRisk";
+import { VirtualOrderBook } from "@/components/trading/VirtualOrderBook";
 
 interface HoldingItem {
   id: string;
@@ -328,6 +329,7 @@ function PortfolioContent() {
 
       {/* Trade Modal Trigger */}
       <PortfolioRisk />
+      <VirtualOrderBook onFilled={fetchData} />
 
       {activeTrade && (
         <TradeModal

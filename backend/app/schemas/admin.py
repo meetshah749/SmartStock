@@ -15,7 +15,13 @@ class AdminUserOut(BaseModel):
 
 
 class WalletAdjustRequest(BaseModel):
-    amount_rupees: float = Field(..., description="Amount in Rupees to set or credit/debit")
+    amount_rupees: float = Field(
+        ...,
+        allow_inf_nan=False,
+        ge=-1000000000,
+        le=1000000000,
+        description="Amount in Rupees to set or credit/debit",
+    )
     mode: str = Field("set", description="'set' to overwrite balance, or 'add' to credit balance")
     reason: Optional[str] = Field("Admin balance adjustment", description="Audit log reason")
 

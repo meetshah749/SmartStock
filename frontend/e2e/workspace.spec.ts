@@ -35,6 +35,10 @@ const user = {
 async function fixtureApi(page: Page) {
   await page.route("**/api/v1/**", async (route) => {
     const path = new URL(route.request().url()).pathname;
+    if (path.endsWith("/orders/fees")) {
+      await route.fulfill({ json: { version: 0, flat_paise: 0, basis_points: 0, methodology: "Explicit free test simulation" } });
+      return;
+    }
     // New sourced-workspace routes need their actual envelopes. Returning [] for
     // an object contract crashes the authenticated research component.
     if (path.startsWith("/api/v1/research/")) {
@@ -53,7 +57,7 @@ async function fixtureApi(page: Page) {
       });
       return;
     }
-    const data = path.endsWith("/wallet/balance") ? { balance_paise: 50000, currency: "INR" } : path.endsWith("/stocks/indices")
+    const data = path.endsWith("/wallet/balance") ? { balance_paise: 50000, available_paise: 50000, reserved_paise: 0, currency: "INR" } : path.endsWith("/stocks/indices")
       ? [index]
       : path.endsWith("/stocks/search")
         ? [stock]

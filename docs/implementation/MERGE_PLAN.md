@@ -1,34 +1,28 @@
-# Review and merge dependencies
+# Integration status and merge policy
 
-The user authorized PR merges on 4 December 2026. Completion of the eleven-phase
-rollout is not claimed. The numbered chain below describes the historical stack.
+The user authorized PR merges and Playwright testing on 4 December 2026.
+Completion of the eleven-phase product is not claimed.
 
-Latest remote inspection: #7 merged into main; #5/#6/#8/#9 merged only into their
-respective parent branches. #10 is retargeted to main and its branch includes
-origin/main via a content-conflict-free merge. Integrate #10 with a merge commit
-after current checks pass, preserving all earlier commits. Later work starts from
-the integrated main. Do not try to merge the already-closed parent PRs again.
+PR #10 merged into main at c2c1efd after backend/frontend CI success. This
+integrates all missing continuation code. Earlier PRs #5/#6/#8/#9 had been
+closed after merging into parent branches; they no longer need separate merges.
+The historical dependency stack is resolved. Do not re-merge those closed PRs.
 
-1. [PR #7](https://github.com/meetshah749/SmartStock/pull/7): integrate the Phase 1
-   foundation into `main`. PR #4 was merged into the audit branch **after** #3 merged
-   audit into main, so main still lacks that foundation. #7 bridges this gap.
-2. [PR #5](https://github.com/meetshah749/SmartStock/pull/5): market discovery,
-   private Upstox adapter, proxy and watchlists. Currently based on Phase 1.
-3. [PR #6](https://github.com/meetshah749/SmartStock/pull/6): partial research
-   indicators and statement normalization. Based on Phase 2.
-4. [PR #8](https://github.com/meetshah749/SmartStock/pull/8): financial integrity,
-   idempotency and session revocation; based on Phase 3. Apply its two additive
-   migrations before deployment. Existing development data was not migrated/reset.
-5. [PR #9](https://github.com/meetshah749/SmartStock/pull/9): provider-aware
-   backtesting and explicit adjustment consent, stacked on integrity work.
-6. [PR #10](https://github.com/meetshah749/SmartStock/pull/10): Phase 3–7 coding
-   batch, stacked on #9. Additive research/workspace migration and new UI; no
-   Playwright acceptance per the user's preference. Real feed/model acceptance
-   and documented internal gaps remain open.
+[PR #11](https://github.com/meetshah749/SmartStock/pull/11) contains Phase 8 on
+modernization/phase-8-virtual-trading, based on integrated main. Local acceptance:
+147 backend/ML tests, 44 browser checks plus 4 final targeted browser checks and
+2 final admin/legacy concurrency checks; build/type/Ruff/format pass. Lint has
+0 errors and 14 existing warnings. If the PR is still open, merge the exact
+reviewed head with a merge commit only after current GitHub checks pass. If
+already merged, continue subsequent work from updated main. Always inspect actual
+remote state before choosing a branch/base; local main should match origin/main.
 
-After each parent lands, retarget/rebase the next child onto updated main and
-check its diff and required checks before merging. Avoid squash/rebase of stacked
-parents without rebasing descendants; otherwise inherited changes may reappear.
-Keep draft status until each PR's stated scope is reviewed. Live Upstox and licensed
-fundamentals/news/event acceptance remain external blockers. Internal unfinished
-features across phases 3–11 remain work, not merely credential blockers.
+Additive revision e6b8a2531c55 follows the research revision d5a7f1420b44. Apply
+reviewed migrations before deployment. Existing development/user data has not
+been migrated, reset or recreated; preservation checks used disposable SQLite.
+
+Phase 8 provides user-defined simulation charges, reservations, explicit limit
+lifecycle and equity observations. Legacy canonical migration, actual performance,
+remaining Phase 3-7 breadth/model policy and Phases 9-11 remain open. Live Upstox,
+licensed feeds, real evaluated models, SMTP and PostgreSQL acceptance stay separate
+from fixture-backed integration evidence.
