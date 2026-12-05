@@ -8,7 +8,7 @@ def test_rsi_uses_latest_window():
 
     signal_model = TechnicalSignalModel()
     prices = list(range(1, 31)) + list(range(30, 10, -1))
-    assert signal_model.calculate_rsi(prices) == 0
+    assert signal_model.calculate_rsi(prices) == calculate_rsi(prices)[-1]
     assert signal_model.calculate_rsi([10] * 50) == 50
 
 

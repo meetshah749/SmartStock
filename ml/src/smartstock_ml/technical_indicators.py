@@ -1,6 +1,6 @@
 import math
 from datetime import datetime, timedelta, timezone
-from statistics import pstdev
+from statistics import pstdev, stdev
 from typing import Any, Dict, List, Optional
 
 
@@ -221,6 +221,87 @@ def calculate_session_vwap(history: List[Dict[str, Any]], *, intraday: bool = Fa
     return result
 
 
+def calculate_adx(history, period=14):
+    """Wilder DM/TR sums seeded with period-1 differences (TA-Lib convention).
+
+    DI starts at index period; ADX at 2*period-1. Equal directional moves
+    contribute zero to both DM series. Invalid OHLC resets all warmup state.
+    """
+    _period(period)
+    if period < 2:
+        raise ValueError("ADX period must be at least two")
+    plus, minus, adx = ([None] * len(history) for _ in range(3))
+    previous = None
+    count, tr_sum, p_sum, m_sum, dx_sum, average = 0, 0.0, 0.0, 0.0, 0.0, None
+    for i, row in enumerate(history):
+        values = _ohlcv(row)
+        if values is None:
+            previous = None
+            count, tr_sum, p_sum, m_sum, dx_sum, average = 0, 0.0, 0.0, 0.0, 0.0, None
+            continue
+        if previous is None:
+            previous = values
+            continue
+        high, low, _ = values
+        up, down = high - previous[0], previous[1] - low
+        p, m = (up if up > down and up > 0 else 0), (down if down > up and down > 0 else 0)
+        tr = max(high - low, abs(high - previous[2]), abs(low - previous[2]))
+        previous = values
+        count += 1
+        if count < period:
+            tr_sum, p_sum, m_sum = tr_sum + tr, p_sum + p, m_sum + m
+            continue
+        tr_sum, p_sum, m_sum = (
+            tr_sum * (1 - 1 / period) + tr,
+            p_sum * (1 - 1 / period) + p,
+            m_sum * (1 - 1 / period) + m,
+        )
+        pdi, mdi = (100 * p_sum / tr_sum, 100 * m_sum / tr_sum) if tr_sum else (0, 0)
+        plus[i], minus[i] = round(pdi, 6), round(mdi, 6)
+        dx = 100 * abs(pdi - mdi) / (pdi + mdi) if pdi + mdi else 0
+        if count <= 2 * period - 1:
+            dx_sum += dx
+            if count == 2 * period - 1:
+                average = dx_sum / period
+        else:
+            average = (average * (period - 1) + dx) / period
+        if average is not None:
+            adx[i] = round(average, 6)
+    return {"adx": adx, "plus_di": plus, "minus_di": minus}
+
+
+def calculate_relative_volume(history, period=20):
+    """Current completed volume / mean of preceding period volumes, excluding current."""
+    _period(period)
+    result = []
+    for i in range(len(history)):
+        window = history[max(0, i - period) : i + 1]
+        values = [_ohlcv(row, volume=True) for row in window]
+        if len(window) != period + 1 or any(value is None for value in values):
+            result.append(None)
+            continue
+        baseline = sum(value[3] for value in values[:-1]) / period
+        result.append(round(values[-1][3] / baseline, 6) if baseline else None)
+    return result
+
+
+def calculate_historical_volatility(prices, period=20):
+    """Sample stdev of period log returns * sqrt(252) * 100; annualized percent."""
+    _period(period)
+    if period < 2:
+        raise ValueError("Volatility needs at least two returns")
+    result = [None] * len(prices)
+    for i in range(period, len(prices)):
+        window = prices[i - period : i + 1]
+        if all(
+            isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) and v > 0
+            for v in window
+        ):
+            returns = [math.log(b / a) for a, b in zip(window, window[1:])]
+            result[i] = round(stdev(returns) * math.sqrt(252) * 100, 6)
+    return result
+
+
 def compute_indicators_series(
     history: List[Dict[str, Any]], *, intraday: bool = False
 ) -> Dict[str, Any]:
@@ -237,6 +318,7 @@ def compute_indicators_series(
 
     sma20 = calculate_sma(closes, 20)
     sma50 = calculate_sma(closes, 50)
+    sma200 = calculate_sma(closes, 200)
     ema12 = calculate_ema(closes, 12)
     ema26 = calculate_ema(closes, 26)
     rsi14 = calculate_rsi(closes, 14)
@@ -263,16 +345,21 @@ def compute_indicators_series(
     bollinger = calculate_bollinger(closes)
     atr = calculate_atr(history)
     vwap = calculate_session_vwap(history, intraday=intraday)
+    adx = calculate_adx(history)
 
     return {
         "sma20": sma20,
         "sma50": sma50,
+        "sma200": sma200,
         "ema12": ema12,
         "ema26": ema26,
         "rsi14": rsi14,
         "macd": macd,
         "bollinger20": bollinger,
         "atr14": atr,
+        "adx14": adx,
+        "relative_volume20": calculate_relative_volume(history),
+        "historical_volatility20": calculate_historical_volatility(closes),
         "session_vwap": vwap,
         "methodology": {
             "bollinger": "20 bars; population standard deviation; 2 deviations",
