@@ -4,26 +4,17 @@ import math
 from datetime import datetime, timezone
 from typing import Any, Dict, List
 
+from smartstock_ml.technical_indicators import calculate_rsi
+
 
 class TechnicalSignalModel:
     """Rule-based technical signals; scores are not calibrated probabilities."""
 
     def calculate_rsi(self, prices: List[float], period: int = 14) -> float:
-        if len(prices) < period + 1:
-            return 50.0
-        gains, losses = 0.0, 0.0
-        for i in range(len(prices) - period, len(prices)):
-            change = prices[i] - prices[i - 1]
-            if change > 0:
-                gains += change
-            else:
-                losses += abs(change)
-        avg_gain = gains / period
-        avg_loss = losses / period
-        if avg_loss == 0:
-            return 100.0 if avg_gain > 0 else 50.0
-        rs = avg_gain / avg_loss
-        return round(100.0 - (100.0 / (1.0 + rs)), 2)
+        values = calculate_rsi(prices, period)
+        if not values or values[-1] is None:
+            raise ValueError("Insufficient history for Wilder RSI")
+        return values[-1]
 
     def calculate_sma(self, prices: List[float], period: int) -> float:
         if len(prices) < period:

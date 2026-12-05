@@ -347,3 +347,23 @@ continue subsequent work from integrated main and inspect actual remote PR state
 Phase 8 PR: https://github.com/meetshah749/SmartStock/pull/11 (base main).
 Final admin compatibility correction preserves 404 for a missing adjustment wallet;
 two focused reservation/admin and legacy concurrent-market checks passed afterward.
+
+
+## Technical assessment v2 ? 5 December 2026
+
+Extended the existing pure assessment/service/API/component flow with separate
+trend, momentum, volume, volatility and Nifty-relative dimensions; SMA200
+warmup, Wilder ADX, relative volume, annualized volatility, confirmed historical
+levels/events, measurable monitoring conditions and previous-session changes.
+Preserved the Slate & Cobalt presentation and legacy API fields. No new market
+provider, model, database migration, confidence probability or financial/news
+composite score. Detailed formulas, thresholds, caching, examples and gaps:
+[TECHNICAL_ASSESSMENT_V2.md](TECHNICAL_ASSESSMENT_V2.md).
+
+Validation: combined backend/ML suite 203 passed, 1 skipped; final focused math
+suite 27 passed; API/provider/cache checks 21 passed. Chromium/Firefox research
+and assessment checks 8 passed, final assessment rerun 4 passed; type/lint/build
+and Ruff checks pass. Configured Upstox smoke check produced 304 completed TCS
+observations and all five dimension outputs. Complete calendar/adjustment
+verification, sector benchmark coverage and predictive validation remain open;
+these are disclosed limitations, not claimed completed features.
